@@ -9178,10 +9178,10 @@
             const msg = () => inviteMessage(ev, link);
             addBtn('fi fi-brands-whatsapp', 'WhatsApp', () => openExternalUrl('https://wa.me/?text=' + encodeURIComponent(msg())));
             addBtn('fas fa-paper-plane', 'Telegram', () => openExternalUrl('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(msg().split('\n')[0])));
-            addBtn('fas fa-envelope', 'Correo', () => openExternalUrl('mailto:?subject=' + encodeURIComponent('Plan: ' + ev.title) + '&body=' + encodeURIComponent(msg())));
-            if (navigator.share) addBtn('fas fa-share-nodes', 'Otras apps…', () => { navigator.share({ title: 'Plan: ' + ev.title, text: msg() }).catch(() => { }); });
-            addBtn('fas fa-copy', 'Copiar mensaje', () => copyText(msg(), 'Mensaje copiado: pégalo en Instagram o donde quieras'));
-            addBtn('fas fa-calendar-plus', 'Archivo .ics', () => {
+            addBtn('fi fi-sr-envelope', 'Correo', () => openExternalUrl('mailto:?subject=' + encodeURIComponent('Plan: ' + ev.title) + '&body=' + encodeURIComponent(msg())));
+            if (navigator.share) addBtn('fi fi-ss-share', 'Otras apps…', () => { navigator.share({ title: 'Plan: ' + ev.title, text: msg() }).catch(() => { }); });
+            addBtn('fi fi-sr-duplicate', 'Copiar mensaje', () => copyText(msg(), 'Mensaje copiado: pégalo en Instagram o donde quieras'));
+            addBtn('fi fi-sr-calendar-star', 'Archivo .ics', () => {
                 const text = buildICSText([ev], { catName: 'Planes', calName: 'Plan: ' + ev.title, resolvePlaces: true });
                 const safeName = ev.title.replace(/[^a-z0-9áéíóúñü\-_ ]/gi, '').trim().slice(0, 50) || 'Plan';
                 downloadText(text, 'Plan - ' + safeName + '.ics', 'text/calendar;charset=utf-8');
