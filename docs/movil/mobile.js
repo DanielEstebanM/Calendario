@@ -111,11 +111,18 @@
         clearTimeout(ntTimer);
         ntTimer = setTimeout(() => document.documentElement.classList.remove('m-notrans'), 450);
     }
+    // Cambio claro/oscuro: sin transiciones mientras se repinta (en iOS las transiciones con desenfoque van a tirones)
     function themeFade() {
         const h = document.documentElement;
-        h.classList.add('m-theme');
+        h.classList.add('m-notrans');
         clearTimeout(thTimer);
-        thTimer = setTimeout(() => h.classList.remove('m-theme'), 350);
+        void document.body.offsetHeight;
+        // Pequeño empujón de repintado para que iOS no se quede "pillado" hasta el siguiente toque
+        requestAnimationFrame(() => {
+            document.body.style.opacity = '0.999';
+            requestAnimationFrame(() => { document.body.style.opacity = ''; });
+        });
+        thTimer = setTimeout(() => h.classList.remove('m-notrans'), 200);
     }
     const dmb = document.getElementById('darkModeBtn');
     if (dmb) dmb.addEventListener('click', themeFade, true);
@@ -133,8 +140,27 @@
     }
     [['menuUpcoming', 'upcoming'], ['menuAgenda', 'agenda'], ['menuDocuments', 'docs'], ['menuSettings', 'settings'], ['menuAddEvent', 'add']].forEach(([id, key]) => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('click', () => closeOthers(key), true);
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+            // Pulsar otra vez el icono de un panel abierto lo cierra (Eventos, Agenda y Documentos)
+            let wasOpen = false;
+            g(() => {
+                if (key === 'upcoming' && sidebarOpen) { closeSidebarFunc(); wasOpen = true; }
+                else if (key === 'agenda' && agendaPopupOpen) { closeAgendaFunc(); wasOpen = true; }
+                else if (key === 'docs' && documentsSidebarOpen) { document.getElementById('closeDocumentsSidebar').click(); wasOpen = true; }
+            });
+            if (wasOpen) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+            closeOthers(key);
+        }, true);
     });
+    // Al cerrarse el submenú de ajustes, se van con él los colores y el menú de importar/exportar
+    (function () {
+        const cs = document.getElementById('configSubmenu') || document.querySelector('.config-submenu');
+        if (!cs) return;
+        new MutationObserver(() => {
+            if (!cs.classList.contains('open')) { g(() => closeColorSubmenu()); g(() => closeIoMenu()); }
+        }).observe(cs, { attributes: true, attributeFilter: ['class'] });
+    })();
     // Colores y exportar/importar comparten sitio: abrir uno cierra el otro
     const byId = (id) => document.getElementById(id);
     if (byId('bgColorBtn')) byId('bgColorBtn').addEventListener('click', () => g(() => closeIoMenu()), true);

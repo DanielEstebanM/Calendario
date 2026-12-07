@@ -260,7 +260,7 @@ body .io-menu {
     left: 12px !important; right: 12px !important; top: auto !important; max-width: none !important; min-width: 0 !important;
     bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 76px + env(safe-area-inset-bottom)) !important;
     padding: 8px !important; gap: 4px !important; border-radius: 22px !important; transform: translateY(10px) !important;
-    background: var(--m-sheet-solid) !important; border: 0 !important;
+    background: var(--m-glass) !important; border: 1px solid var(--m-glass-edge) !important;
     -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
     box-shadow: 0 14px 40px rgba(35, 14, 19, 0.3) !important; z-index: 1100 !important;
 }
@@ -355,8 +355,6 @@ body #documentsSidebar .doc-search input { background: transparent !important; b
 body #documentsSidebar .doc-search i { color: var(--m-ink2) !important; position: static !important; }
 body #documentsSidebar .doc-search { display: flex !important; align-items: center; }
 body #documentsSidebar .doc-order-toggle { width: 100%; }
-body .config-submenu, body .color-submenu { background: rgba(255, 244, 243, 0.95) !important; }
-body.dark-mode .config-submenu, body.dark-mode .color-submenu { background: rgba(26, 14, 17, 0.95) !important; }
 
 /* ==========================================================================
    v3  (móvil <= 600px / tablet >= 601px)
@@ -365,9 +363,6 @@ body.dark-mode .config-submenu, body.dark-mode .color-submenu { background: rgba
 body.dark-mode { --m-shadow-pop: 0 10px 34px rgba(255, 255, 255, 0.16); }
 
 /* ---- Cambio claro/oscuro con transición (como en el PC) ---- */
-html.m-theme *, html.m-theme *::before, html.m-theme *::after {
-    transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, fill .18s ease, stroke .18s ease !important;
-}
 
 /* ---- Sin hover/giros: los botones de la barra inferior nunca giran ---- */
 body .left-menu .left-menu-icon, body .left-menu .left-menu-icon i,
@@ -608,3 +603,48 @@ body.dark-mode #documentsSidebar .doc-search { background: rgba(255, 255, 255, 0
 /* Submenú de configuración con 6 botones: reparte el ancho y nunca se sale de la pantalla */
 body .config-submenu { justify-content: space-evenly !important; padding: 0 6px !important; gap: 0 !important; box-sizing: border-box; }
 body .config-submenu .config-submenu-item { flex: 1 1 0 !important; min-width: 0 !important; max-width: 52px; width: auto !important; }
+
+
+/* ==========================================================================
+   v6  (iPhone)
+   ========================================================================== */
+:root { --m-top: env(safe-area-inset-top, 0px); }
+
+/* Selector de colores: una sola línea */
+body .color-submenu { flex-wrap: nowrap !important; gap: 2px !important; padding: 8px 10px !important; justify-content: space-between !important; }
+body .color-submenu .color-submenu-item { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: 40px; height: auto !important; aspect-ratio: 1 / 1; font-size: 20px !important; }
+
+/* Dots: empiezan por abajo (el último queda arriba) */
+.m-dots { flex-wrap: wrap-reverse !important; }
+
+/* Modo oscuro: botones de día/ocultar y de la Agenda sin sombra y con fondo un poco más claro */
+body.dark-mode #dayEventsModal .day-step, body.dark-mode #dayEventsModal #mDockHide, body.dark-mode #dayEventsModal .day-events-toggle,
+body.dark-mode .agenda-popup .agenda-actions button, body.dark-mode .agenda-popup .agenda-close {
+    box-shadow: none !important; background: rgba(255, 255, 255, 0.16) !important; border-color: transparent !important;
+}
+body.dark-mode #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; }
+
+/* Fecha y hora: recuadro visible también en iOS */
+body input[type="date"], body input[type="time"] {
+    -webkit-appearance: none !important; appearance: none !important;
+    display: block !important; width: 100% !important; min-height: 50px !important; box-sizing: border-box !important;
+    background-color: var(--card-bg) !important; color: var(--text-color) !important;
+    border: 0 !important; border-radius: 10px !important; box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1) !important;
+    line-height: 1.2; margin: 0;
+}
+body input[type="date"]::-webkit-date-and-time-value, body input[type="time"]::-webkit-date-and-time-value { min-height: 1.4em; text-align: left; }
+body.dark-mode input[type="date"], body.dark-mode input[type="time"] { box-shadow: 0 3px 10px rgba(255, 255, 255, 0.1) !important; }
+
+@media (max-width: 600px) {
+    /* Contenido por debajo de la hora / la isla dinámica */
+    body { padding-top: calc(12px + var(--m-top)) !important; }
+    body #eventModal .modal-content { padding-top: calc(24px + var(--m-top)) !important; }
+    body .agenda-popup { padding-top: calc(18px + var(--m-top)) !important; }
+    #upcomingSidebar, #documentsSidebar { padding-top: var(--m-top) !important; }
+
+    /* Agenda: llega hasta abajo para que no se vea el hueco detrás de la barra */
+    body .agenda-popup {
+        bottom: 0 !important;
+        padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + 12px + env(safe-area-inset-bottom)) !important;
+    }
+}
