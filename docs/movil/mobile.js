@@ -150,6 +150,12 @@
                 else if (key === 'docs' && documentsSidebarOpen) { document.getElementById('closeDocumentsSidebar').click(); wasOpen = true; }
             });
             if (wasOpen) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+            // Agenda <-> Documentos: el panel que se va desaparece al instante (en iOS dos paneles a pantalla completa animándose a la vez van lentos)
+            if (key === 'agenda' || key === 'docs') {
+                const h = document.documentElement;
+                h.classList.add('m-swap'); clearTimeout(window.__mSwap);
+                window.__mSwap = setTimeout(() => h.classList.remove('m-swap'), 450);
+            }
             closeOthers(key);
         }, true);
     });
@@ -165,6 +171,16 @@
     const byId = (id) => document.getElementById(id);
     if (byId('bgColorBtn')) byId('bgColorBtn').addEventListener('click', () => g(() => closeIoMenu()), true);
     ['exportBtn', 'importBtn'].forEach((id) => { if (byId(id)) byId(id).addEventListener('click', () => g(() => closeColorSubmenu()), true); });
+
+    // ===== Título de Documentos igual que el de Agenda (icono + texto) =====
+    (function () {
+        const ds = document.getElementById('documentsSidebar');
+        if (!ds || ds.querySelector('.m-doc-title')) return;
+        const t = document.createElement('div');
+        t.className = 'm-doc-title';
+        t.innerHTML = '<i class="fi fi-sr-document"></i><span>Documentos</span>';
+        ds.insertBefore(t, ds.firstChild);
+    })();
 
     // ===== Color de cada carpeta (para su chapa) =====
     const dc = document.getElementById('documentsContent');

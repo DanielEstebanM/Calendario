@@ -305,10 +305,7 @@ body #documentsSidebar .doc-search {
     background: var(--m-glass-soft) !important; border: 0 !important; box-shadow: none !important;
 }
 body #documentsSidebar .doc-search input { font-size: 16px; font-weight: 600; color: var(--m-ink) !important; }
-body #documentsSidebar::after { /* título */
-    content: 'Documentos'; order: 0; display: block; order: -1; padding: 22px 70px 0 20px; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1;
-    color: var(--m-ink); position: relative; height: 48px; box-sizing: content-box;
-}
+body #documentsSidebar::after { content: none !important; }
 body #documentsSidebar .documents-content { order: 3; padding: 14px 14px 10px !important; flex: 1; min-height: 0; overflow-y: auto; }
 
 /* (Carpetas: ver el bloque v3 al final) */
@@ -619,7 +616,7 @@ body .color-submenu .color-submenu-item { flex: 1 1 0 !important; min-width: 0 !
 
 /* Modo oscuro: botones de día/ocultar y de la Agenda sin sombra y con fondo un poco más claro */
 body.dark-mode #dayEventsModal .day-step, body.dark-mode #dayEventsModal #mDockHide, body.dark-mode #dayEventsModal .day-events-toggle,
-body.dark-mode .agenda-popup .agenda-actions button, body.dark-mode .agenda-popup .agenda-close {
+body.dark-mode .agenda-popup .agenda-actions button {
     box-shadow: none !important; background: rgba(255, 255, 255, 0.16) !important; border-color: transparent !important;
 }
 body.dark-mode #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; }
@@ -647,4 +644,40 @@ body.dark-mode input[type="date"], body.dark-mode input[type="time"] { box-shado
         bottom: 0 !important;
         padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + 12px + env(safe-area-inset-bottom)) !important;
     }
+}
+
+
+/* ==========================================================================
+   v7
+   ========================================================================== */
+/* Los submenús de ajustes quedan por encima de Agenda y Documentos */
+body .config-submenu { z-index: 1012 !important; }
+body .color-submenu { z-index: 1011 !important; }
+
+/* Cambio Agenda <-> Documentos sin animación */
+html.m-swap .agenda-popup, html.m-swap .documents-sidebar, html.m-swap #documentsSidebar::before { transition: none !important; }
+
+/* Título de Documentos como el de Agenda */
+body #documentsSidebar .m-doc-title {
+    order: -1; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 18px 70px 0 14px; font-size: 24px; font-weight: 400; line-height: 32px; color: var(--m-ink);
+}
+body #documentsSidebar .m-doc-title i { color: var(--m-ink); opacity: 0.8; font-size: 22px; width: 22px; text-align: center; }
+body #documentsSidebar .documents-topbar { padding-top: 14px !important; }
+
+/* La X de cerrar es igual en todas las secciones: sin recuadro */
+body .agenda-close, body #documentsSidebar .close-documents-sidebar, body .close-sidebar, body #eventModal .close {
+    background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+    width: 32px !important; height: 32px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    display: flex !important; align-items: center; justify-content: center; color: var(--m-ink) !important; opacity: 1 !important;
+    transform: none !important; transition: none !important;
+}
+body .agenda-close i, body #documentsSidebar .close-documents-sidebar i, body .close-sidebar i { color: var(--m-ink) !important; font-size: 18px !important; }
+body #eventModal .close { font-size: 28px !important; line-height: 1; }
+body #documentsSidebar .close-documents-sidebar { position: absolute !important; top: calc(var(--m-top) + 18px) !important; right: 16px !important; }
+
+/* Documentos: sin desenfoque a pantalla completa (muy lento en iPhone); fondo casi opaco */
+body #documentsSidebar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; }
+@media (max-width: 600px) {
+    body #documentsSidebar { padding-top: var(--m-top) !important; }
 }
