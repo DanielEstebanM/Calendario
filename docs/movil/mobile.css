@@ -728,3 +728,14 @@ body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px;
         pointer-events: none; font-size: 16px; color: var(--text-light); opacity: 0.8; line-height: 1;
     }
 }
+
+/* v10: «Invitar» ocupa solo lo que mide su texto; los otros dos se reparten el resto en una línea */
+@media (max-width: 600px) {
+  body #eventModal .form-actions button { flex: 1 1 auto !important; padding-left: 8px !important; padding-right: 8px !important; }
+  body #eventModal .form-actions #saveTemplateBtn { white-space: nowrap !important; font-size: 12px !important; }
+  body #eventModal .form-actions > button:last-child, body #eventModal .form-actions #inviteBtn { flex: 0 0 auto !important; }
+}
+@media (max-width: 340px) {
+  body #eventModal .form-actions button { font-size: 11px !important; padding-left: 5px !important; padding-right: 5px !important; gap: 3px !important; }
+  body #eventModal .form-actions #saveTemplateBtn { font-size: 11px !important; }
+}
