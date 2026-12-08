@@ -729,13 +729,12 @@ body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px;
     }
 }
 
-/* v10: «Invitar» ocupa solo lo que mide su texto; los otros dos se reparten el resto en una línea */
+/* v10: los 3 botones miden lo que mide su texto (con más aire y separación del icono) y se centran en la fila */
 @media (max-width: 600px) {
-  body #eventModal .form-actions button { flex: 1 1 auto !important; padding-left: 8px !important; padding-right: 8px !important; }
-  body #eventModal .form-actions #saveTemplateBtn { white-space: nowrap !important; font-size: 12px !important; }
-  body #eventModal .form-actions > button:last-child, body #eventModal .form-actions #inviteBtn { flex: 0 0 auto !important; }
+  body #eventModal .form-actions { justify-content: center !important; gap: 8px !important; }
+  body #eventModal .form-actions button { flex: 0 1 auto !important; width: auto !important; padding: 10px 14px 11px !important; gap: 8px !important; font-size: 12px !important; white-space: nowrap !important; }
 }
-@media (max-width: 340px) {
-  body #eventModal .form-actions button { font-size: 11px !important; padding-left: 5px !important; padding-right: 5px !important; gap: 3px !important; }
-  body #eventModal .form-actions #saveTemplateBtn { font-size: 11px !important; }
+@media (max-width: 350px) {
+  body #eventModal .form-actions { gap: 5px !important; }
+  body #eventModal .form-actions button { padding: 10px 7px 11px !important; gap: 5px !important; font-size: 11px !important; }
 }
