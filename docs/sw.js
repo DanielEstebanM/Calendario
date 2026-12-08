@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261208100700';
+const VERSION = '20261208144407';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
