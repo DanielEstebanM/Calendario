@@ -1849,7 +1849,7 @@
 
                 const timeText = event.timeLabel || (event.startTime && event.endTime
                     ? event.startTime.substring(0, 5) + ' - ' + event.endTime.substring(0, 5)
-                    : '');
+                    : (event.startTime ? event.startTime.substring(0, 5) : ''));
 
                 eventElement.innerHTML =
                     (timeText ? '<div class="dropdown-event-time">' + timeText + '</div>' : '') +
@@ -10340,7 +10340,7 @@
             extChangeBusy[f.id] = true;
             try {
                 const buf = await readStoredBufferRetry(f);
-                f.size = buf.byteLength;
+                f.size = buf.byteLength; f.updatedAt = Date.now();
                 lastSnap = snapState();      // no cuenta como cambio para Deshacer
                 persistToFile();
                 indexAttachmentText(f.id, buf.slice(0), 'docx');
@@ -11883,7 +11883,8 @@
             const FILE = 'calendario-sync.json';
             const loadCfg = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || null; } catch (e) { return null; } };
             const saveCfg = () => { try { if (cfg) localStorage.setItem(LS_KEY, JSON.stringify(cfg)); else localStorage.removeItem(LS_KEY); } catch (e) { } };
-            let cfg = loadCfg();   // { owner, repo, token, sha, at, dirty }
+            let cfg = loadCfg();   // { owner, repo, token, sha, at, dirty, att }
+            if (cfg && !cfg.attV2) { cfg.attV2 = true; cfg.dirty = true; saveCfg(); }   // primera vez con adjuntos: se suben en la próxima comprobación
             let applying = false, pushing = false, checking = false, promptOpen = false, snoozeSha = null, pushTimer = null;
             const deviceName = () => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'Móvil' : 'PC');
             const fmtDT = iso => { try { return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -11920,22 +11921,100 @@
                 let data = null; try { data = JSON.parse(text); } catch (e) { }
                 return { sha: j.sha, text, data, info: (data && data.sync) || {} };
             }
-            async function buildPayload() {
+            async function buildPayload(manifest) {
                 const payload = JSON.parse(JSON.stringify(getFilePayload()));
                 if (window.store && window.store.readImage) {   // las imágenes viajan dentro del archivo
                     const rd = async v => (typeof v === 'string' && v.startsWith('calimg://')) ? ((await window.store.readImage(v)) || v) : v;
                     for (const c of payload.categories) { if (c.icon) c.icon = await rd(c.icon); if (c.backgroundImage) c.backgroundImage = await rd(c.backgroundImage); }
                     for (const f of payload.folders) { if (f.icon) f.icon = await rd(f.icon); }
                 }
-                payload.sync = { savedAt: new Date().toISOString(), device: deviceName() };
+                payload.sync = { savedAt: new Date().toISOString(), device: deviceName(), att: manifest || {} };
                 return JSON.stringify(payload);
             }
+
+            // ---- Documentos adjuntos (PDF / Word): cada uno se guarda aparte en la carpeta «adjuntos» del repositorio ----
+            const MAX_ATT = 50 * 1024 * 1024;
+            const attVersion = f => (f.size || 0) + ':' + (f.updatedAt || 0);
+            const attPath = f => 'adjuntos/' + f.id + '.' + f.ext;
+            const bufToB64 = buf => { const b = new Uint8Array(buf); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(bin); };
+            async function listRemoteAtt() {
+                const res = await api('/contents/adjuntos');
+                if (res.status === 404) return {};
+                if (!res.ok) throw new Error(await errText(res));
+                const arr = await res.json(), m = {};
+                (Array.isArray(arr) ? arr : []).forEach(x => { m[x.name] = x.sha; });
+                return m;
+            }
+            async function uploadAttachments() {
+                cfg.att = cfg.att || {};
+                const manifest = {};
+                const list = files.filter(f => f.kind === 'attachment' && f.stored && f.ext);
+                const need = [];
+                list.forEach(f => {
+                    const h = cfg.att[f.id];
+                    if (h && h.v === attVersion(f)) manifest[f.id] = { v: h.rv || h.v }; else need.push(f);
+                });
+                if (!need.length) return manifest;
+                const remote = await listRemoteAtt();
+                showToast('Subiendo ' + need.length + (need.length === 1 ? ' documento' : ' documentos') + ' a GitHub…', 'ok');
+                let big = 0, failed = 0;
+                for (const f of need) {
+                    try {
+                        const buf = await readStoredBuffer(f);
+                        if (buf.byteLength > MAX_ATT) { big++; continue; }
+                        const name = f.id + '.' + f.ext;
+                        const body = { message: 'Documento ' + f.id, content: bufToB64(buf) };
+                        if (remote[name]) body.sha = remote[name];
+                        const res = await api('/contents/' + attPath(f), { method: 'PUT', body: JSON.stringify(body) });
+                        if (!res.ok) { failed++; console.warn(await errText(res)); continue; }
+                        const j = await res.json(); remote[name] = j.content.sha;
+                        const v = attVersion(f);
+                        cfg.att[f.id] = { v, rv: v, stored: f.stored }; manifest[f.id] = { v }; saveCfg();
+                    } catch (e) { failed++; console.warn('No se pudo subir el documento', f.id, e); }
+                }
+                if (big) showToast(big + (big === 1 ? ' documento supera' : ' documentos superan') + ' los 50 MB y no se sincroniza(n).');
+                if (failed) showToast(failed + (failed === 1 ? ' documento no se pudo subir' : ' documentos no se pudieron subir') + '; se reintentará.');
+                return manifest;
+            }
+            // Descarga los adjuntos que este dispositivo no tiene (o que cambiaron) y actualiza `files` antes de guardar
+            async function pullAttachments(manifest) {
+                cfg.att = cfg.att || {};
+                manifest = manifest || {};
+                const need = [];
+                files.filter(f => f.kind === 'attachment').forEach(f => {
+                    const m = manifest[f.id]; if (!m) return;
+                    const h = cfg.att[f.id];
+                    if (h && h.rv === m.v && h.stored) { f.stored = h.stored; return; }
+                    need.push(f);
+                });
+                if (!need.length) return;
+                if (!(window.store && window.store.saveDocument)) return;
+                showToast('Descargando ' + need.length + (need.length === 1 ? ' documento' : ' documentos') + ' de GitHub…', 'ok');
+                let failed = 0;
+                for (const f of need) {
+                    try {
+                        const res = await api('/contents/' + attPath(f), { headers: { 'Accept': 'application/vnd.github.raw+json' } });
+                        if (!res.ok) throw new Error(await errText(res));
+                        const buf = await res.arrayBuffer();
+                        const base = String(f.origName || f.title || 'documento').replace(/\.[^.]+$/, '');
+                        const sv = await window.store.saveDocument({ name: base + '.' + f.ext, data: buf });
+                        if (!sv || !sv.ok) throw new Error((sv && sv.error) || 'No se pudo guardar');
+                        f.stored = sv.stored; f.size = sv.size;
+                        cfg.att[f.id] = { v: attVersion(f), rv: manifest[f.id].v, stored: sv.stored }; saveCfg();
+                        if (f.ext === 'pdf' || f.ext === 'docx') { try { indexAttachmentText(f.id, buf.slice(0), f.ext); } catch (e) { } }
+                    } catch (e) { failed++; console.warn('No se pudo descargar el documento', f.id, e); }
+                }
+                if (failed) showToast(failed + (failed === 1 ? ' documento no se pudo descargar' : ' documentos no se pudieron descargar') + '.');
+            }
+
             // Sube los datos de este dispositivo. Devuelve 'ok' | 'conflict'
             async function push() {
                 if (pushing) return 'busy';
                 pushing = true;
                 try {
-                    const body = { message: 'Calendario: ' + deviceName() + ' ' + new Date().toISOString(), content: toB64(await buildPayload()) };
+                    let manifest = {};
+                    try { manifest = await uploadAttachments(); } catch (e) { console.warn('Adjuntos', e); manifest = {}; Object.keys(cfg.att || {}).forEach(k => { manifest[k] = { v: cfg.att[k].rv || cfg.att[k].v }; }); }
+                    const body = { message: 'Calendario: ' + deviceName() + ' ' + new Date().toISOString(), content: toB64(await buildPayload(manifest)) };
                     if (cfg.sha) body.sha = cfg.sha;
                     const res = await api('/contents/' + FILE, { method: 'PUT', body: JSON.stringify(body) });
                     if (res.status === 409 || res.status === 422) return 'conflict';
@@ -11945,7 +12024,7 @@
                     return 'ok';
                 } finally { pushing = false; }
             }
-            function applyRemote(r) {
+            async function applyRemote(r) {
                 const res = parseBackupText(JSON.stringify(r.data));
                 if (!res.ok) { showToast('Los datos de GitHub no son válidos: ' + res.error); return false; }
                 const d = res.data;
@@ -11953,6 +12032,7 @@
                 try {
                     events = d.events; categories = d.categories; templates = d.templates; folders = d.folders; files = d.files;
                     places = d.places || [];
+                    await pullAttachments((r.data && r.data.sync && r.data.sync.att) || {});
                     ensureDefaultCategories();
                     safeSave('calendarEvents', events); safeSave('eventCategories', categories);
                     safeSave('calendarFolders', folders); safeSave('calendarFiles', files);
@@ -12008,8 +12088,8 @@
                     }
                     if (!r.data) { if (manual) showToast('El archivo de GitHub no se puede leer.'); return; }
                     if (!manual && snoozeSha === r.sha) return;
-                    if (!cfg.sha) { if (localIsEmpty()) applyRemote(r); else promptChoice(r, true); return; }
-                    if (!cfg.dirty) applyRemote(r); else promptChoice(r, false);
+                    if (!cfg.sha) { if (localIsEmpty()) await applyRemote(r); else promptChoice(r, true); return; }
+                    if (!cfg.dirty) await applyRemote(r); else promptChoice(r, false);
                 } catch (e) { if (manual) showToast((e && e.message) || 'No se pudo comprobar GitHub.'); }
                 finally { checking = false; }
             }
