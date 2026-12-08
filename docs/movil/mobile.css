@@ -755,3 +755,8 @@ body .left-menu .m-sel-pill.on { opacity: 1; }
 body .left-menu .m-sel-pill.m-nomove { transition: opacity .2s ease; }
 body.dark-mode .left-menu .m-sel-pill { background: rgba(255, 255, 255, 0.1); }
 body .left-menu .left-menu-icon { position: relative; z-index: 1; }
+
+/* v13: rendimiento — cada archivo de Documentos llevaba su propio desenfoque (blur 3px): 14 capas a la vez. Sin él, el panel abre rápido */
+body .file-item, body .folder-item, body .folder-header, body .file-item::before, body .file-item::after {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
