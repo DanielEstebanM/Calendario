@@ -738,3 +738,20 @@ body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px;
   body #eventModal .form-actions { gap: 5px !important; }
   body #eventModal .form-actions button { padding: 10px 7px 11px !important; gap: 5px !important; font-size: 11px !important; }
 }
+
+/* v11: barra inferior — iconos claros; el seleccionado se oscurece y lleva un recuadro muy transparente (el «+» ya no tiene recuadro propio) */
+body .left-menu .left-menu-icon, body .left-menu #menuAddEvent { background: transparent !important; transition: background-color .2s ease, color .2s ease; }
+body .left-menu .left-menu-icon i, body .left-menu #menuAddEvent i { color: rgba(43, 26, 30, 0.62) !important; font-size: 22px !important; transition: color .2s ease; }
+body .left-menu .left-menu-icon:active { background: rgba(43, 26, 30, 0.07) !important; }
+body .left-menu .left-menu-icon.m-sel i, body .left-menu .left-menu-icon:active i { color: #000 !important; }
+body.dark-mode .left-menu .left-menu-icon i, body.dark-mode .left-menu #menuAddEvent i { color: rgba(251, 239, 240, 0.66) !important; }
+body.dark-mode .left-menu .left-menu-icon:active { background: rgba(255, 255, 255, 0.1) !important; }
+body.dark-mode .left-menu .left-menu-icon.m-sel i, body.dark-mode .left-menu .left-menu-icon:active i { color: #fff !important; }
+
+/* v12: recuadro único que se desliza hasta el botón seleccionado */
+body .left-menu .m-sel-pill { position: absolute; top: 0; left: 0; border-radius: 26px; background: rgba(43, 26, 30, 0.07); opacity: 0; pointer-events: none; z-index: 0;
+  transition: transform .32s cubic-bezier(.4, 0, .2, 1), width .32s cubic-bezier(.4, 0, .2, 1), opacity .2s ease; will-change: transform; }
+body .left-menu .m-sel-pill.on { opacity: 1; }
+body .left-menu .m-sel-pill.m-nomove { transition: opacity .2s ease; }
+body.dark-mode .left-menu .m-sel-pill { background: rgba(255, 255, 255, 0.1); }
+body .left-menu .left-menu-icon { position: relative; z-index: 1; }

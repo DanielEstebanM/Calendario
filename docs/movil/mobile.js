@@ -190,12 +190,6 @@
         ['input', 'change', 'click', 'focusout'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target && e.target.matches && e.target.matches('input[type="date"], input[type="time"]')) mark(e.target); else setTimeout(all, 0); }, true));
     })();
 
-    // "Guardar como plantilla" -> "Guardar plantilla" (cabe en una línea con los otros dos botones)
-    (function () {
-        const b = document.getElementById('saveTemplateBtn');
-        if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = ' Guardar plantilla';
-    })();
-
     // ===== Título de Documentos igual que el de Agenda (icono + texto) =====
     (function () {
         const ds = document.getElementById('documentsSidebar');
@@ -395,4 +389,48 @@
             try { history.replaceState(null, '', location.pathname); } catch (e) { }
         }
     })();
+})();
+
+// ===== Barra inferior: marca el botón del panel abierto (.m-sel) y desliza un recuadro hasta él =====
+(function () {
+    const map = [['menuUpcoming', 'upcomingSidebar'], ['menuAgenda', 'agendaPopup'], ['menuDocuments', 'documentsSidebar'], ['menuSettings', 'configSubmenu'], ['menuAddEvent', 'eventModal']];
+    const menu = document.querySelector('.left-menu');
+    if (!menu) return;
+    const pill = document.createElement('span');
+    pill.className = 'm-sel-pill';
+    menu.insertBefore(pill, menu.firstChild);
+    const isOpen = (el) => !!el && (el.id === 'eventModal' ? getComputedStyle(el).display !== 'none' : (el.classList.contains('open') || el.classList.contains('active') || el.classList.contains('show')));
+    let wasOn = false;
+    function place(animate) {
+        const sel = menu.querySelector('.left-menu-icon.m-sel');
+        if (!sel) { pill.classList.remove('on'); wasOn = false; return; }
+        const m = menu.getBoundingClientRect(), r = sel.getBoundingClientRect();
+        const first = !wasOn || !animate;
+        if (first) pill.classList.add('m-nomove');
+        pill.style.width = r.width + 'px'; pill.style.height = r.height + 'px';
+        pill.style.transform = 'translate(' + (r.left - m.left - 1) + 'px,' + (r.top - m.top - 1) + 'px)';
+        if (first) { void pill.offsetWidth; pill.classList.remove('m-nomove'); }
+        pill.classList.add('on'); wasOn = true;
+    }
+    let prevOpen = [], current = null;
+    let syncT = null;
+    function sync(animate) {
+        // Al cambiar de panel, el anterior se cierra un instante antes de que se abra el nuevo: se espera a que se asiente
+        clearTimeout(syncT);
+        if (animate === false) { doSync(false); return; }
+        syncT = setTimeout(() => doSync(true), 60);
+    }
+    function doSync(animate) {
+        const open = map.filter(([b, p]) => isOpen(document.getElementById(p))).map(([b]) => b);
+        const fresh = open.filter((b) => prevOpen.indexOf(b) < 0);
+        if (fresh.length) current = fresh[fresh.length - 1];
+        else if (open.indexOf(current) < 0) current = open.length ? open[open.length - 1] : null;
+        prevOpen = open;
+        map.forEach(([b]) => { const bt = document.getElementById(b); if (bt) bt.classList.toggle('m-sel', b === current); });
+        place(animate !== false);
+    }
+    map.forEach(([b, p]) => { const el = document.getElementById(p); if (el) new MutationObserver(() => sync(true)).observe(el, { attributes: true, attributeFilter: ['class', 'style'] }); });
+    window.addEventListener('resize', () => place(false));
+    window.addEventListener('orientationchange', () => setTimeout(() => place(false), 300));
+    sync(false);
 })();
