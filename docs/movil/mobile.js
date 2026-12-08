@@ -172,6 +172,30 @@
     if (byId('bgColorBtn')) byId('bgColorBtn').addEventListener('click', () => g(() => closeIoMenu()), true);
     ['exportBtn', 'importBtn'].forEach((id) => { if (byId(id)) byId(id).addEventListener('click', () => g(() => closeColorSubmenu()), true); });
 
+    // Fecha/hora vacías: iOS no muestra nada en estos inputs; se pinta un marcador (--:-- / dd/mm/aaaa) sobre el recuadro
+    (function () {
+        const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (!desc || !desc.get || !desc.set) return;
+        const PH = { time: '--:--', date: 'dd/mm/aaaa' };
+        function mark(el) {
+            if (el.type !== 'date' && el.type !== 'time') return;
+            const w = el.parentElement; if (!w) return;
+            w.classList.add('m-ph-wrap'); w.setAttribute('data-ph', PH[el.type]);
+            w.classList.toggle('m-empty', !desc.get.call(el));
+        }
+        const all = () => document.querySelectorAll('input[type="date"], input[type="time"]').forEach(mark);
+        all();
+        // la app asigna .value por código (plantillas, limpiar, editar…): se revisa a menudo mientras el formulario está abierto
+        setInterval(() => { const m = document.getElementById('eventModal'); if (m && m.style.display !== 'none' && getComputedStyle(m).display !== 'none') all(); }, 250);
+        ['input', 'change', 'click', 'focusout'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target && e.target.matches && e.target.matches('input[type="date"], input[type="time"]')) mark(e.target); else setTimeout(all, 0); }, true));
+    })();
+
+    // "Guardar como plantilla" -> "Guardar plantilla" (cabe en una línea con los otros dos botones)
+    (function () {
+        const b = document.getElementById('saveTemplateBtn');
+        if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = ' Guardar plantilla';
+    })();
+
     // ===== Título de Documentos igual que el de Agenda (icono + texto) =====
     (function () {
         const ds = document.getElementById('documentsSidebar');

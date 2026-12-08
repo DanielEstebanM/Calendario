@@ -681,3 +681,50 @@ body #documentsSidebar { -webkit-backdrop-filter: none !important; backdrop-filt
 @media (max-width: 600px) {
     body #documentsSidebar { padding-top: var(--m-top) !important; }
 }
+
+
+/* ==========================================================================
+   v8
+   ========================================================================== */
+/* Fondos más transparentes: Documentos como Eventos, Agenda un poco menos */
+body #documentsSidebar { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+body #documentsSidebar::before { background: rgba(255, 246, 245, 0.42) !important; }
+body.dark-mode #documentsSidebar::before { background: rgba(24, 12, 15, 0.5) !important; }
+@media (max-width: 600px) {
+    body .agenda-popup { background: rgba(255, 244, 243, 0.62) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+    body.dark-mode .agenda-popup { background: rgba(26, 14, 17, 0.68) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+}
+
+/* Cabeceras sin color de fondo propio (en oscuro se notaba) */
+body .ev-topbar, body.dark-mode .ev-topbar { background: none !important; }
+body #documentsSidebar .documents-topbar, body.dark-mode #documentsSidebar .documents-topbar { background: none !important; background-image: none !important; }
+
+/* Títulos de Agenda y Documentos del mismo tamaño */
+body .agenda-header h2 { font-size: 22px !important; }
+body .agenda-header h2 i { font-size: 20px !important; }
+body #documentsSidebar .m-doc-title { font-size: 22px; }
+body #documentsSidebar .m-doc-title i { font-size: 20px; }
+
+/* Fecha y hora: contenido centrado en vertical (también en iOS) */
+body input[type="date"], body input[type="time"] {
+    height: 50px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 50px !important; overflow: hidden;
+}
+body input[type="date"]::-webkit-date-and-time-value, body input[type="time"]::-webkit-date-and-time-value {
+    margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: 50px !important; line-height: 50px !important; text-align: left;
+}
+body input[type="date"]::-webkit-datetime-edit, body input[type="time"]::-webkit-datetime-edit { padding: 0 !important; line-height: 50px !important; }
+
+/* Los tres botones del formulario de evento en una sola línea */
+body #eventModal .form-actions { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; }
+body #eventModal .form-actions button { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; padding: 10px 4px 11px !important; font-size: 12px !important; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px; }
+body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px; }
+
+
+/* Marcador de fecha/hora vacía (solo iOS: allí el input vacío no muestra nada) */
+@supports (-webkit-touch-callout: none) {
+    body .m-ph-wrap { position: relative; }
+    body .m-ph-wrap.m-empty::after {
+        content: attr(data-ph); position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+        pointer-events: none; font-size: 16px; color: var(--text-light); opacity: 0.8; line-height: 1;
+    }
+}
