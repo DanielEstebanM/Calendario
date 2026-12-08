@@ -11906,11 +11906,17 @@
                 if (res.status === 404) return 'No se encuentra el repositorio, o el token no tiene acceso a él.';
                 return 'Error de GitHub (' + res.status + '). ' + m;
             }
-            async function remoteGet() {
-                const res = await api('/contents/' + FILE);
+            let lastDocPull = 0;   // los documentos que faltan se reintentan como mucho cada 10 minutos (salvo al sincronizar a mano)
+            let lastEtag = null;   // { sha, etag } del último archivo de datos leído entero
+            async function remoteGet(conditional) {
+                const useEtag = conditional && lastEtag && cfg && lastEtag.sha === cfg.sha;
+                const res = await api('/contents/' + FILE, useEtag ? { headers: { 'If-None-Match': lastEtag.etag } } : {});
+                if (res.status === 304) return { unchanged: true, sha: cfg.sha };   // sin cambios: no se descarga ni se procesa nada
                 if (res.status === 404) return { missing: true };
                 if (!res.ok) throw new Error(await errText(res));
+                const et = res.headers && res.headers.get && res.headers.get('ETag');
                 const j = await res.json();
+                lastEtag = et ? { sha: j.sha, etag: et } : null;
                 let b64 = j.content;
                 if (!b64 || j.encoding !== 'base64') {   // archivos de más de 1 MB: se leen como "blob"
                     const bres = await api('/git/blobs/' + j.sha);
@@ -12001,7 +12007,7 @@
                         if (!sv || !sv.ok) throw new Error((sv && sv.error) || 'No se pudo guardar');
                         f.stored = sv.stored; f.size = sv.size;
                         cfg.att[f.id] = { v: attVersion(f), rv: manifest[f.id].v, stored: sv.stored }; saveCfg();
-                        if (f.ext === 'pdf' || f.ext === 'docx') { try { indexAttachmentText(f.id, buf.slice(0), f.ext); } catch (e) { } }
+                        if (!f.searchText && (f.ext === 'pdf' || f.ext === 'docx')) { try { indexAttachmentText(f.id, buf.slice(0), f.ext); } catch (e) { } }   // el texto ya viaja en los datos: no se vuelve a extraer (cuesta mucho en el móvil)
                     } catch (e) { failed++; console.warn('No se pudo descargar el documento', f.id, e); }
                 }
                 if (failed) showToast(failed + (failed === 1 ? ' documento no se pudo descargar' : ' documentos no se pudieron descargar') + '.');
@@ -12075,7 +12081,11 @@
                 if (!cfg || checking || applying) return;
                 checking = true;
                 try {
-                    const r = await remoteGet();
+                    const r = await remoteGet(!manual);
+                    if (r.unchanged) {
+                        if (cfg.dirty) { const out = await push(); if (out === 'conflict') setTimeout(() => check(false), 1500); }
+                        return;
+                    }
                     if (r.missing) {   // todavía no hay archivo: se crea con lo de este dispositivo
                         cfg.sha = null; const out = await push();
                         if (out === 'ok' && manual) showToast('Sincronización lista: datos subidos a GitHub', 'ok');
@@ -12087,7 +12097,8 @@
                             const rm = (r.data && r.data.sync && r.data.sync.att) || {};
                             const loc = files.filter(f => f.kind === 'attachment');
                             if (!cfg.dirty && loc.some(f => f.stored && f.ext && !rm[f.id])) { cfg.dirty = true; saveCfg(); }
-                            if (!cfg.dirty && loc.some(f => rm[f.id] && !(cfg.att && cfg.att[f.id] && cfg.att[f.id].rv === rm[f.id].v && cfg.att[f.id].stored))) {
+                            if (!cfg.dirty && (manual || Date.now() - lastDocPull > 600000) && loc.some(f => rm[f.id] && !(cfg.att && cfg.att[f.id] && cfg.att[f.id].rv === rm[f.id].v && cfg.att[f.id].stored))) {
+                                lastDocPull = Date.now();
                                 applying = true;
                                 try { await pullAttachments(rm); safeSave('calendarFiles', files); if (typeof persistToFile === 'function') persistToFile(); } finally { applying = false; }
                                 try { renderDocuments(); } catch (e) { }
