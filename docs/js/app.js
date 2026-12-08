@@ -12082,6 +12082,19 @@
                         return;
                     }
                     if (r.sha === cfg.sha) {
+                        // Aunque los datos no cambien, se revisan los documentos: los que faltan en GitHub se suben y los que faltan aquí se bajan
+                        try {
+                            const rm = (r.data && r.data.sync && r.data.sync.att) || {};
+                            const loc = files.filter(f => f.kind === 'attachment');
+                            if (!cfg.dirty && loc.some(f => f.stored && f.ext && !rm[f.id])) { cfg.dirty = true; saveCfg(); }
+                            if (!cfg.dirty && loc.some(f => rm[f.id] && !(cfg.att && cfg.att[f.id] && cfg.att[f.id].rv === rm[f.id].v && cfg.att[f.id].stored))) {
+                                applying = true;
+                                try { await pullAttachments(rm); safeSave('calendarFiles', files); if (typeof persistToFile === 'function') persistToFile(); } finally { applying = false; }
+                                try { renderDocuments(); } catch (e) { }
+                                if (manual) showToast('Documentos sincronizados', 'ok');
+                                return;
+                            }
+                        } catch (e) { console.warn('Revisión de documentos', e); }
                         if (cfg.dirty) { const out = await push(); if (out === 'conflict') setTimeout(() => check(false), 1500); }
                         else if (manual) showToast('Estás al día', 'ok');
                         return;
