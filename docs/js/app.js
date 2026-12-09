@@ -11906,17 +11906,41 @@
                 if (res.status === 404) return 'No se encuentra el repositorio, o el token no tiene acceso a él.';
                 return 'Error de GitHub (' + res.status + '). ' + m;
             }
+            // ---- Diagnóstico (se ve en la ventana de sincronización): ayuda a localizar lentitud ----
+            const D = { t0: Date.now(), checks: 0, full: 0, n304: 0, pushes: 0, applies: 0, docsDown: 0, stalls: [], maxStall: 0, nStall: 0, ev: null };
+            const dEv = type => { D.ev = { type, t: Date.now() }; };
+            let stallOn = false;
+            function startStallMonitor() {
+                if (stallOn) return; stallOn = true;
+                let last = performance.now();
+                setInterval(() => {
+                    const n = performance.now(), drift = n - last - 250; last = n;
+                    if (drift > 400) {
+                        const near = D.ev && (Date.now() - D.ev.t) < 4000 ? D.ev.type : 'ninguno';
+                        D.nStall++; if (drift > D.maxStall) D.maxStall = drift;
+                        D.stalls.push({ t: Date.now(), ms: Math.round(drift), near }); if (D.stalls.length > 6) D.stalls.shift();
+                    }
+                }, 250);
+            }
+            const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 90 ? s + ' s' : Math.round(s / 60) + ' min'; };
+            function diagText() {
+                const bad = D.stalls.map(x => '  hace ' + ago(x.t) + ': ' + (x.ms / 1000).toFixed(1) + ' s (tras: ' + x.near + ')').join('\n');
+                return 'Diagnóstico (activo hace ' + ago(D.t0) + ')\n' +
+                    'comprobaciones ' + D.checks + ' · descargas completas ' + D.full + ' · sin cambios ' + D.n304 + '\n' +
+                    'subidas ' + D.pushes + ' · cambios recibidos ' + D.applies + ' · documentos bajados ' + D.docsDown + '\n' +
+                    'bloqueos del móvil > 0,4 s: ' + D.nStall + (D.nStall ? ' (máx ' + (D.maxStall / 1000).toFixed(1) + ' s)\n' + bad : '');
+            }
             let lastDocPull = 0;   // los documentos que faltan se reintentan como mucho cada 10 minutos (salvo al sincronizar a mano)
             let lastEtag = null;   // { sha, etag } del último archivo de datos leído entero
             async function remoteGet(conditional) {
                 const useEtag = conditional && lastEtag && cfg && lastEtag.sha === cfg.sha;
                 const res = await api('/contents/' + FILE, useEtag ? { headers: { 'If-None-Match': lastEtag.etag } } : {});
-                if (res.status === 304) return { unchanged: true, sha: cfg.sha };   // sin cambios: no se descarga ni se procesa nada
+                if (res.status === 304) { D.n304++; return { unchanged: true, sha: cfg.sha }; }   // sin cambios: no se descarga ni se procesa nada
                 if (res.status === 404) return { missing: true };
                 if (!res.ok) throw new Error(await errText(res));
                 const et = res.headers && res.headers.get && res.headers.get('ETag');
                 const j = await res.json();
-                lastEtag = et ? { sha: j.sha, etag: et } : null;
+                lastEtag = et ? { sha: j.sha, etag: et } : null; D.full++;
                 let b64 = j.content;
                 if (!b64 || j.encoding !== 'base64') {   // archivos de más de 1 MB: se leen como "blob"
                     const bres = await api('/git/blobs/' + j.sha);
@@ -11995,6 +12019,7 @@
                 });
                 if (!need.length) return;
                 if (!(window.store && window.store.saveDocument)) return;
+                D.docsDown += need.length; dEv('descarga de documentos');
                 showToast('Descargando ' + need.length + (need.length === 1 ? ' documento' : ' documentos') + ' de GitHub…', 'ok');
                 let failed = 0;
                 for (const f of need) {
@@ -12016,7 +12041,7 @@
             // Sube los datos de este dispositivo. Devuelve 'ok' | 'conflict'
             async function push() {
                 if (pushing) return 'busy';
-                pushing = true;
+                pushing = true; D.pushes++; dEv('subida');
                 try {
                     let manifest = {};
                     try { manifest = await uploadAttachments(); } catch (e) { console.warn('Adjuntos', e); manifest = {}; Object.keys(cfg.att || {}).forEach(k => { manifest[k] = { v: cfg.att[k].rv || cfg.att[k].v }; }); }
@@ -12031,6 +12056,7 @@
                 } finally { pushing = false; }
             }
             async function applyRemote(r) {
+                D.applies++; dEv('cambios recibidos');
                 const res = parseBackupText(JSON.stringify(r.data));
                 if (!res.ok) { showToast('Los datos de GitHub no son válidos: ' + res.error); return false; }
                 const d = res.data;
@@ -12079,7 +12105,8 @@
             const localIsEmpty = () => !(events && events.length) && !(files && files.length);
             async function check(manual) {
                 if (!cfg || checking || applying) return;
-                checking = true;
+                remoteNew = false;
+                checking = true; D.checks++; dEv('comprobación');
                 try {
                     const r = await remoteGet(!manual);
                     if (r.unchanged) {
@@ -12117,35 +12144,53 @@
                 } catch (e) { if (manual) showToast((e && e.message) || 'No se pudo comprobar GitHub.'); }
                 finally { checking = false; }
             }
+            // Sincronización MANUAL: los cambios locales solo se marcan como «sin subir»; se suben y se bajan al pulsar «Guardar y sincronizar ahora».
+            let ghReady = false; setTimeout(() => { ghReady = true; }, 2000);   // el arranque de la app guarda cosas por su cuenta: no cuenta como cambio del usuario
             window.__ghChanged = () => {
-                if (!cfg || applying) return;
-                cfg.dirty = true; saveCfg();
-                clearTimeout(pushTimer); pushTimer = setTimeout(() => check(false), 5000);
+                if (!cfg || applying || !ghReady) return;
+                if (!cfg.dirty) { cfg.dirty = true; saveCfg(); }
             };
+            // Al abrir la app (o volver a ella) solo se AVISA si hay cambios nuevos en GitHub; no se carga ni se sube nada solo.
+            let lastPeek = 0, remoteNew = false;
+            async function peek() {
+                if (!cfg || checking || applying || Date.now() - lastPeek < 30000) return;
+                lastPeek = Date.now(); dEv('aviso');
+                try {
+                    const r = await remoteGet(true);
+                    if (r.unchanged || r.missing || !r.sha) return;
+                    if (r.sha !== cfg.sha && r.data) {
+                        remoteNew = true;
+                        if (snoozeSha !== r.sha) showToast('Hay cambios nuevos en GitHub', 'ok', { label: 'Sincronizar', fn: () => check(true) });
+                    }
+                } catch (e) { }
+            }
             let timersOn = false;
             function startTimers() {
-                if (timersOn) return; timersOn = true;
-                setInterval(() => { if (!document.hidden) check(false); }, 60000);
-                document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
-                window.addEventListener('online', () => check(false));
+                if (timersOn) return; timersOn = true; startStallMonitor();
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) peek(); });
             }
-            if (cfg) { setTimeout(() => check(false), 2500); startTimers(); }
+            if (cfg) { setTimeout(peek, 2500); startTimers(); }
 
             // ---- Ventana de configuración ----
             const modal = document.getElementById('ghSyncModal');
             const form = document.getElementById('ghSyncForm');
             const fOwner = document.getElementById('ghOwner'), fRepo = document.getElementById('ghRepo'), fToken = document.getElementById('ghToken');
-            const statusEl = document.getElementById('ghSyncStatus'), offBtn = document.getElementById('ghSyncOff'), submitBtn = document.getElementById('ghSyncSubmit');
-            const closeM = () => { modal.style.display = 'none'; };
+            const statusEl = document.getElementById('ghSyncStatus'); statusEl.style.whiteSpace = 'pre-line'; const offBtn = document.getElementById('ghSyncOff'), submitBtn = document.getElementById('ghSyncSubmit');
+            const diagEl = document.createElement('div');
+            diagEl.style.cssText = 'font-size:11px;opacity:.75;white-space:pre-line;margin:0 0 10px;line-height:1.5';
+            statusEl.parentNode.insertBefore(diagEl, statusEl.nextSibling);
+            let diagTimer = null;
+            const paintDiag = () => { diagEl.textContent = cfg ? diagText() : ''; };
+            const closeM = () => { modal.style.display = 'none'; clearInterval(diagTimer); };
             function paintStatus() {
-                if (cfg) { statusEl.textContent = 'Conectado a ' + cfg.owner + '/' + cfg.repo + (cfg.at ? ' · último intercambio: ' + fmtDT(cfg.at) : ''); }
+                if (cfg) { statusEl.textContent = 'Conectado a ' + cfg.owner + '/' + cfg.repo + (cfg.at ? ' · último intercambio: ' + fmtDT(cfg.at) : '') + '\n' + (cfg.dirty ? '● Hay cambios en este dispositivo sin subir.\n' : '') + (remoteNew ? '● Hay cambios nuevos en GitHub sin cargar.\n' : '') + 'La sincronización es manual: pulsa «Guardar y sincronizar ahora» para subir y bajar los cambios.'; }
                 else statusEl.textContent = '';
                 offBtn.style.display = cfg ? '' : 'none';
                 submitBtn.lastChild.textContent = cfg ? ' Guardar y sincronizar ahora' : ' Conectar y sincronizar';
             }
             function openModal() {
                 fOwner.value = cfg ? cfg.owner : ''; fRepo.value = cfg ? cfg.repo : ''; fToken.value = cfg ? cfg.token : '';
-                paintStatus();
+                paintStatus(); paintDiag(); clearInterval(diagTimer); diagTimer = setInterval(paintDiag, 1000);
                 modal.style.display = 'flex';
             }
             document.getElementById('closeGhSyncModal').addEventListener('click', closeM);
@@ -12156,7 +12201,7 @@
             });
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const next = { owner: fOwner.value.trim(), repo: fRepo.value.trim().replace(/\.git$/, ''), token: fToken.value.trim(), sha: null, at: null, dirty: false };
+                const next = { owner: fOwner.value.trim(), repo: fRepo.value.trim().replace(/\.git$/, ''), token: fToken.value.trim(), sha: null, at: null, dirty: false, attV2: true };
                 if (cfg && cfg.owner === next.owner && cfg.repo === next.repo) { next.sha = cfg.sha; next.at = cfg.at; next.dirty = cfg.dirty; }
                 const prev = cfg; cfg = next;
                 statusEl.textContent = 'Comprobando…'; submitBtn.disabled = true;
