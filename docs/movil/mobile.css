@@ -760,3 +760,38 @@ body .left-menu .left-menu-icon { position: relative; z-index: 1; }
 body .file-item, body .folder-item, body .folder-header, body .file-item::before, body .file-item::after {
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
+
+/* v14: rendimiento — Documentos sin ningún desenfoque (el de 26px a pantalla completa era lo que lo hacía ir lento).
+   Para que se siga leyendo bien sin desenfoque, el fondo es algo más opaco */
+body #documentsSidebar, body #documentsSidebar *, body #documentsSidebar::before, body #documentsSidebar::after,
+body .documents-float-buttons, body .documents-float-buttons * {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body #documentsSidebar { will-change: auto !important; }
+
+body .documents-float-buttons { background: rgba(255, 246, 245, 0.92) !important; }
+body.dark-mode .documents-float-buttons { background: rgba(40, 24, 28, 0.94) !important; }
+
+/* v15: Documentos translúcido sin desenfoque: fondo al 85% y el calendario de detrás se atenúa para que no se lea a través */
+body #documentsSidebar::before { background: rgba(255, 246, 245, 0.85) !important; }
+body.dark-mode #documentsSidebar::before { background: rgba(24, 12, 15, 0.86) !important; }
+body .container, body #calendarHeader, body #dayEventsModal { transition: opacity 0.2s ease; }
+body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open #dayEventsModal { opacity: 0.08 !important; }
+
+/* v16: Word/PDF — un solo botón de opciones que despliega los demás; iconos blancos en oscuro */
+.file-item .file-actions.m-acts { position: relative; display: flex !important; align-items: center; justify-content: flex-end; flex: 0 0 36px; width: 36px; transition: width .26s cubic-bezier(.3, 1, .4, 1), flex-basis .26s cubic-bezier(.3, 1, .4, 1); }
+.file-item.m-open .file-actions.m-acts { flex-basis: 116px; width: 116px; }
+.file-item .file-actions.m-acts .file-action-btn:not(.m-opt) { position: absolute; right: 0; top: 50%; margin-top: -18px; opacity: 0; pointer-events: none; transform: translateX(0) scale(0.5);
+  transition: transform .26s cubic-bezier(.3, 1, .4, 1), opacity .18s ease; }
+.file-item.m-open .file-actions.m-acts .m-a1 { opacity: 1; pointer-events: auto; transform: translateX(-40px) scale(1); }
+.file-item.m-open .file-actions.m-acts .m-a2 { opacity: 1; pointer-events: auto; transform: translateX(-80px) scale(1); transition-delay: .03s; }
+.file-item .file-actions.m-acts .m-opt { position: relative; flex: 0 0 36px; }
+.file-item .m-opt i { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -8px; width: 16px; height: 16px; line-height: 16px; text-align: center; transition: opacity .18s ease, transform .26s ease; }
+.file-item .m-opt .m-ic-opt { font-size: 20px; margin: -10px 0 0 -10px; width: 20px; height: 20px; line-height: 20px; opacity: 1; }
+.file-item .m-opt .m-ic-del { opacity: 0; transform: scale(0.4) rotate(-90deg); }
+.file-item.m-open .m-opt .m-ic-opt { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.file-item.m-open .m-opt .m-ic-del { opacity: 1; transform: none; }
+/* el título puede ocupar todo el ancho disponible */
+.file-item .file-info { min-width: 0; }
+body.dark-mode .file-item .file-action-btn, body.dark-mode .file-item .file-action-btn i { color: #fff !important; }
+body.dark-mode .file-item .file-action-btn { background: rgba(255, 255, 255, 0.12) !important; }

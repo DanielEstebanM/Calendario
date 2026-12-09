@@ -292,12 +292,38 @@
         };
     });
 
+    // ===== Word / PDF: un solo botón de opciones que despliega «abrir con», «renombrar» y «quitar» =====
+    function closeActs(except) { document.querySelectorAll('.file-item.m-open').forEach((x) => { if (x !== except) x.classList.remove('m-open'); }); }
+    function setupActs(el, file) {
+        const acts = el.querySelector('.file-actions');
+        const old = acts && acts.querySelector('.danger');
+        if (!old || !isAttachment(file)) return;
+        acts.classList.add('m-acts');
+        const nb = old.cloneNode(false);   // sin los listeners originales
+        nb.className = 'file-action-btn danger m-opt';
+        nb.title = 'Opciones';
+        nb.innerHTML = '<i class="fi fi-sr-angle-small-left m-ic-opt"></i><i class="fi fi-sr-trash m-ic-del"></i>';
+        nb.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (!el.classList.contains('m-open')) { closeActs(el); el.classList.add('m-open'); }
+            else { el.classList.remove('m-open'); deleteAttachment(file); }
+        });
+        old.replaceWith(nb);
+        acts.querySelectorAll('.file-action-btn:not(.m-opt)').forEach((b, i) => b.classList.add(i === 0 ? 'm-a2' : 'm-a1'));
+    }
+    // Al tocar fuera del documento desplegado, se vuelve a un solo botón
+    document.addEventListener('pointerdown', (e) => {
+        const open = document.querySelector('.file-item.m-open');
+        if (open && !open.contains(e.target)) open.classList.remove('m-open');
+    }, true);
+
     // Marca en la lista los documentos cuyo archivo no está aquí
     const origCreate = window.createFileElement;
     if (typeof origCreate === 'function') {
         window.createFileElement = function (file) {
             const el = origCreate.apply(this, arguments);
             try {
+                setupActs(el, file);
                 if (isMissing(file)) {
                     el.classList.add('doc-missing');
                     const d = el.querySelector('.file-description');
@@ -433,4 +459,13 @@
     window.addEventListener('resize', () => place(false));
     window.addEventListener('orientationchange', () => setTimeout(() => place(false), 300));
     sync(false);
+})();
+
+// ===== Mientras Documentos está abierto, se atenúa el calendario de detrás (el panel es translúcido sin desenfoque) =====
+(function () {
+    const ds = document.getElementById('documentsSidebar');
+    if (!ds) return;
+    const f = () => document.body.classList.toggle('m-docs-open', ds.classList.contains('open'));
+    new MutationObserver(f).observe(ds, { attributes: true, attributeFilter: ['class'] });
+    f();
 })();
