@@ -1,0 +1,15 @@
+Cambios de velocidad (21/12/2026)
+
+docs/index.html          Fuera la hoja del CDN de Flaticon, la familia regular-rounded (sin uso), la hoja vacía
+                         chubby-fallback y los <script> de librerías del <head>. Las familias chubby y solid-straight
+                         se sustituyen por movil/iconos/iconos-mini.css.
+docs/movil/shim.js       Carga icon-list.js y app.js en orden; jsPDF, pdf.js, html2canvas, JSZip y docx-preview
+                         se cargan cuando el calendario ya se ve. El service worker se registra 3 s después.
+docs/movil/mobile.css    Fondo de color quieto (sin animación) y el icono de WhatsApp desde Font Awesome.
+docs/movil/iconos/       Iconos reducidos a los que usa la interfaz (≈10 KB en lugar de ≈2 MB).
+docs/sw.js               Versión nueva; ya no precachea .woff, copias sueltas, familias sustituidas ni Fondos/
+                         (las imágenes de fondo se guardan la primera vez que se usan).
+optimizar.js (nuevo)     Reglas de todo lo anterior. generar.js las aplica al regenerar.
+generar.js               Usa optimizar.js, copia movil/iconos y avisa si falta un icono fi-sc-/fi-rc-/fi-ss- nuevo.
+src/                     Completado con lo que generar.js necesitaba y no estaba (shim.js, sw.js, manifest, iconos,
+                         y mobile.js/mobile.css actualizados a los publicados en docs/).
