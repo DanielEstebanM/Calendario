@@ -1,0 +1,1893 @@
+/* Calendario (versión móvil): ajustes que solo existen aquí. Va después de styles.css. */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+/* No hay ventana propia: se quitan los botones y la zona de arrastre de la barra de título */
+.window-controls, #windowControlsContainer, .window-drag-region { display: none !important; }
+/* Respeta el notch y la barra de gestos */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+input, select, textarea { font-size: max(16px, 1em); }   /* evita el zoom automático de iOS al escribir */
+/* Zona táctil de la barra superior un poco más grande */
+.header-activator { height: 22px; }
+
+/* Documentos importados: los botones (abrir con, renombrar/mover, quitar) siempre visibles, sin pasar el ratón */
+.file-item .file-actions { opacity: 1 !important; }
+.file-item .file-action-btn { width: 36px !important; height: 36px !important; font-size: 14px !important; }
+/* Documento cuyo archivo no está en este móvil */
+.file-item.doc-missing .file-description { color: #c2410c; }
+.file-item.doc-missing > i { opacity: 0.55; }
+.file-item.doc-missing .file-description { white-space: normal; font-weight: 600; }
+
+
+/* ==========================================================================
+   REDISEÑO MÓVIL (cristal)
+   Solo CSS: no cambia ningún icono ni ninguna función de la app.
+   ========================================================================== */
+:root {
+    --m-nav-h: 64px;
+    --m-nav-gap: 14px;
+    --m-ink: #1c1c20;
+    --m-ink2: #3f3f46;
+    --m-glass: rgba(255, 255, 255, 0.52);
+    --m-glass-soft: rgba(255, 255, 255, 0.30);
+    --m-glass-edge: transparent;
+    --m-sheet: rgba(255, 255, 255, 0.6);
+    --m-sheet-solid: #ffffff;
+    --m-shadow: 0 12px 32px rgba(20, 20, 30, 0.14);
+}
+body.dark-mode {
+    --m-ink: #f4f4f6;
+    --m-ink2: #d3d3d9;
+    --m-glass: rgba(20, 20, 23, 0.58);
+    --m-glass-soft: rgba(255, 255, 255, 0.09);
+    --m-glass-edge: transparent;
+    --m-sheet: rgba(18, 18, 20, 0.62);
+    --m-sheet-solid: #18181b;
+    --m-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Cabecera siempre visible ---------- */
+.header-activator { display: none !important; }
+body .calendar-header {
+    position: relative !important; top: auto !important; left: auto !important;
+    transform: none !important; opacity: 1 !important; visibility: visible !important;
+    width: auto !important; max-width: none !important; margin: 0 !important;
+    padding: 18px 16px 0 20px !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important;
+    border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px 8px; cursor: default;
+}
+body .calendar-header .nav-container { order: 1; }
+body .calendar-header .month-year {
+    font-size: clamp(18px, 5.6vw, 24px) !important; font-weight: 800 !important; line-height: 1.1; letter-spacing: -0.4px;
+    margin: 0 !important; color: var(--m-ink) !important;
+    white-space: nowrap !important; width: auto; max-width: 100%; text-transform: capitalize;
+}
+body .calendar-header .calendar-nav {
+    order: 2; margin: 0 !important; gap: 4px !important; flex: 0 0 auto !important; width: auto !important;
+    display: flex !important; flex-wrap: nowrap !important; align-items: center;
+}
+body .calendar-header .nav-container { width: auto !important; flex: 1 1 0 !important; min-width: 0 !important; }
+body .calendar-header .calendar-nav .nav-button,
+body .calendar-header .calendar-nav .search-toggle {
+    width: 36px !important; height: 36px !important; min-width: 0 !important; flex: 0 0 36px !important; padding: 0 !important;
+    border-radius: 50% !important; display: flex !important; align-items: center; justify-content: center;
+    background: var(--m-glass-soft) !important; color: var(--m-ink) !important;
+    border: 1px solid var(--m-glass-edge) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+body .calendar-header .calendar-nav .nav-button span { display: none !important; }
+body .calendar-header .calendar-nav .nav-button i,
+body .calendar-header .calendar-nav .search-toggle i { margin: 0 !important; color: var(--m-ink) !important; font-size: 15px; }
+body .calendar-header #addEventBtn { display: none !important; }   /* el + de la barra inferior hace lo mismo */
+body .calendar-header .search-container { order: 3; }
+
+/* ---------- Días de la semana + cuadrícula ---------- */
+body .weekdays-mobile {
+    display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px !important; padding: 14px 12px 0 !important; margin: 0 !important;
+    font-size: 12px; font-weight: 800; color: var(--m-ink2) !important; text-align: center;
+}
+body .calendar-container, body .calendar-container.search-mode { padding-top: 0 !important; }
+body .calendar {
+    gap: 6px !important; padding: 6px 12px 0 !important;
+    grid-auto-rows: clamp(54px, calc((100dvh - 126px - var(--m-nav-h) - var(--m-nav-gap) - 24px) / 6), 98px);
+}
+body .calendar-day {
+    min-height: 0 !important; height: auto; padding: 0 !important; border-radius: 12px !important;
+    display: flex; flex-direction: column; align-items: center; position: relative;
+    background-color: var(--m-glass-soft) !important; border: 1px solid var(--m-glass-edge) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.025) !important;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+body .calendar-day:not(.current-month) { background-color: rgba(255, 255, 255, 0.12) !important; }
+body.dark-mode .calendar-day:not(.current-month) { background-color: rgba(255, 255, 255, 0.04) !important; }
+body .calendar-day .day-header { width: 100%; display: flex; justify-content: center; padding-top: 6px; }
+body .calendar-day .day-number {
+    text-align: center !important; font-size: 15px !important; font-weight: 700; line-height: 18px;
+    color: var(--m-ink); width: auto; height: auto; background: none; box-shadow: none; padding: 0;
+}
+body .calendar-day:not(.current-month) .day-number { color: var(--m-ink2); opacity: 0.7; }
+body .calendar-day .extra-events-indicator {
+    position: absolute; left: 0; right: 0; bottom: 5px; margin: 0 auto !important; width: auto !important;
+    display: flex; justify-content: center; align-items: center; gap: 3px !important; flex-wrap: wrap; max-width: 44px;
+}
+body .calendar-day .event-dot {
+    width: 8px !important; height: 8px !important; min-width: 8px; min-height: 8px; flex: 0 0 8px;
+    border-radius: 50% !important; aspect-ratio: 1 / 1; margin: 0 !important;
+}
+/* Hoy: baldosa oscura de cristal (sin la banda que se difuminaba) */
+body .calendar-day.today:not(.holiday)::before { display: none !important; }
+body .calendar-day.today:not(.holiday) {
+    background-color: rgba(24, 24, 28, 0.88) !important; border-color: transparent !important;
+    box-shadow: 0 8px 20px rgba(24, 24, 28, 0.32) !important;
+}
+body .calendar-day.today:not(.holiday) .day-number { color: #fff !important; background: none !important; box-shadow: none !important; font-size: 15px !important; }
+body.dark-mode .calendar-day.today:not(.holiday) { background-color: rgba(255, 255, 255, 0.92) !important; }
+body.dark-mode .calendar-day.today:not(.holiday) .day-number { color: #121212 !important; }
+
+/* ---------- Menú izquierdo -> barra inferior flotante (mismos iconos) ---------- */
+.left-menu-toggle { display: none !important; }
+body .left-menu {
+    position: fixed !important; left: 12px !important; right: 12px !important; top: auto !important;
+    bottom: calc(var(--m-nav-gap) + env(safe-area-inset-bottom)) !important;
+    transform: none !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+    width: auto !important; height: var(--m-nav-h) !important; margin: 0 !important; padding: 0 4px !important;
+    flex-direction: row !important; align-items: center; justify-content: space-around; gap: 0 !important;
+    border-radius: 32px !important; z-index: 1010 !important;
+    background: var(--m-glass) !important; border: 1px solid var(--m-glass-edge) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+    box-shadow: var(--m-shadow) !important;
+}
+body .left-menu .left-menu-icon {
+    flex: 1 1 0; min-width: 0; height: 52px !important; width: auto !important; margin: 0 2px; padding: 0 !important;
+    border-radius: 26px !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: transparent !important; box-shadow: none !important; color: var(--m-ink) !important;
+}
+body .left-menu .left-menu-icon i { font-size: 20px !important; margin: 0 !important; color: var(--m-ink) !important; }
+#menuAddEvent { background: var(--m-ink) !important; }
+#menuAddEvent i, body .left-menu #menuAddEvent i { color: var(--m-glass-edge) !important; color: #fff !important; font-size: 24px !important; }
+body.dark-mode #menuAddEvent i { color: #121212 !important; }
+body.dark-mode #menuAddEvent { background: #f4f4f6 !important; }
+body .left-menu .left-menu-icon[data-tooltip]::before { display: none !important; }
+
+/* Ajustes y colores: se abren hacia arriba, sobre la barra */
+body .config-submenu {
+    position: fixed !important; left: 12px !important; right: 12px !important; top: auto !important;
+    bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 10px + env(safe-area-inset-bottom)) !important;
+    width: auto !important; height: 56px !important; flex-direction: row !important; justify-content: space-around;
+    border-radius: 28px !important; padding: 0 8px !important; transform-origin: bottom center;
+    background: var(--m-glass) !important; border: 1px solid var(--m-glass-edge) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+    box-shadow: var(--m-shadow) !important;
+}
+body .config-submenu .config-submenu-item { width: 48px !important; height: 48px !important; margin: 0 !important; }
+body .color-submenu {
+    position: fixed !important; left: 12px !important; right: 12px !important; top: auto !important;
+    bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 76px + env(safe-area-inset-bottom)) !important;
+    width: auto !important; height: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center;
+    gap: 10px !important; border-radius: 24px !important; padding: 12px !important;
+    background: var(--m-glass) !important; border: 1px solid var(--m-glass-edge) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+    box-shadow: var(--m-shadow) !important;
+}
+
+/* Paneles (próximos eventos, documentos): dejan sitio a la barra */
+#upcomingSidebar, #documentsSidebar { padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 16px) !important; }
+body .documents-float-buttons { bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 14px + env(safe-area-inset-bottom)) !important; }
+body { padding-bottom: 0 !important; }
+
+
+/* ---------- Ventanas como hojas de cristal desde abajo ---------- */
+body .modal:not(#confirmModal):not(#eventModal) { align-items: flex-end !important; padding: 0 !important; }
+body .modal:not(#confirmModal):not(#eventModal) .modal-content {
+    width: 100% !important; max-width: none !important; margin: 0 !important;
+    max-height: 92dvh !important; overflow-y: auto;
+    border-radius: 28px 28px 0 0 !important; border: 1px solid var(--m-glass-edge); border-bottom: 0;
+    background-color: var(--m-sheet) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(1.4); backdrop-filter: blur(30px) saturate(1.4);
+    padding: 10px 18px calc(22px + env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -12px 40px rgba(10, 10, 20, 0.22) !important;
+}
+body .modal:not(#confirmModal):not(#eventModal) .modal-content::before {
+    content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; margin: 0 auto 10px;
+    background: rgba(40, 40, 48, 0.28);
+}
+body.dark-mode .modal:not(#confirmModal):not(#eventModal) .modal-content::before { background: rgba(255, 255, 255, 0.3); }
+body .modal-header { margin-bottom: 14px !important; align-items: center; }
+body .modal-title { font-size: 20px !important; font-weight: 800 !important; }
+
+/* Eventos del día */
+body #dayEventsModal .modal-title { font-size: 19px !important; line-height: 1.2; }
+body #dayEventsModal .modal-title::first-letter { text-transform: uppercase; }
+body #dayEventsModal .day-events { gap: 8px; }
+body #addEventToDay {
+    width: 100%; margin-top: 14px !important; padding: 13px !important; font-size: 14px !important;
+    border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+/* Al buscar la cuadrícula crece: se puede desplazar hasta ver la última fila sobre la barra */
+body .calendar-container.search-mode { padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 16px) !important; }
+/* Avisos (deshacer, etc.) por encima de la barra inferior */
+body .toast-host { bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 14px + env(safe-area-inset-bottom)) !important; }
+
+/* ---------- Hoja de eventos acoplada bajo el calendario (día seleccionado) ---------- */
+body.m-dock { --m-dock-h: 252px; }
+body.m-dock .calendar {
+    grid-auto-rows: clamp(54px, calc((100dvh - 126px - var(--m-nav-h) - var(--m-nav-gap) - 24px) / 6), 98px) !important;
+}
+body.m-dock main { padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + var(--m-dock-h) + 12px) !important; }
+body.m-dock #dayEventsModal {
+    position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important;
+    bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + env(safe-area-inset-bottom)) !important;
+    height: auto !important; width: auto !important; background: transparent !important;
+    pointer-events: none; z-index: 900 !important;
+}
+body.m-dock #dayEventsModal .modal-content {
+    pointer-events: auto; display: flex !important; flex-direction: column;
+    height: var(--m-dock-h); max-height: var(--m-dock-h) !important; overflow: hidden !important;
+    margin: 0 8px !important; width: calc(100% - 16px) !important; border-radius: 26px !important; border-bottom: 1px solid var(--m-glass-edge) !important;
+    padding: 8px 14px 12px !important;
+}
+body.m-dock #dayEventsModal .modal-content::before { margin-bottom: 6px; flex: none; }
+body.m-dock #dayEventsModal .modal-header { flex: none; margin-bottom: 8px !important; }
+body.m-dock #dayEventsModal .modal-title { font-size: 17px !important; }
+body.m-dock #closeDayEventsModal { display: none !important; }
+body.m-dock #dayEventsModal .day-events { flex: 1; min-height: 0; overflow-y: auto; max-height: none !important; }
+body.m-dock #dayEventsModal #addEventToDay { flex: none; margin-top: 8px !important; padding: 8px !important; }
+body.m-dock .calendar-container.search-mode ~ #dayEventsModal { display: none !important; }
+
+/* ==========================================================================
+   v2: transiciones, sin bordes, documentos, menús
+   ========================================================================== */
+/* Cambio claro/oscuro (y color de fondo) al instante: mobile.js pone esta clase unos instantes */
+html.m-notrans *, html.m-notrans *::before, html.m-notrans *::after { transition: none !important; animation-duration: 0s !important; }
+/* En el móvil no hay "hover": no deja casillas levantadas tras tocarlas */
+@media (hover: none) {
+    body .calendar-day:hover { transform: none !important; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.025) !important; }
+}
+body .calendar-day { transition: background-color 0.15s ease !important; }
+body .left-menu .left-menu-icon { gap: 0; }
+body .left-menu .left-menu-icon i { font-size: 22px !important; }
+
+/* Tirador de la hoja de eventos: zona grande para arrastrar */
+body.m-dock #dayEventsModal .modal-content::before { width: 44px; height: 5px; margin-bottom: 8px; }
+body.m-dock #dayEventsModal .modal-content { touch-action: pan-y; }
+body.m-dock #dayEventsModal .modal-content.m-dragging { transition: none !important; }
+body.m-dock #dayEventsModal .modal-header { touch-action: none; }
+
+/* ---------- Importar / Exportar (menú flotante): hoja legible sobre la barra ---------- */
+body .io-menu {
+    left: 12px !important; right: 12px !important; top: auto !important; max-width: none !important; min-width: 0 !important;
+    bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 76px + env(safe-area-inset-bottom)) !important;
+    padding: 8px !important; gap: 4px !important; border-radius: 22px !important; transform: translateY(10px) !important;
+    background: var(--m-glass) !important; border: 1px solid var(--m-glass-edge) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+    box-shadow: 0 14px 40px rgba(24, 24, 28, 0.3) !important; z-index: 1100 !important;
+}
+body .io-menu.open { transform: none !important; }
+body .io-menu-item { padding: 12px 14px !important; border-radius: 14px !important; color: var(--m-ink) !important; font-size: 15px !important; font-weight: 800 !important; }
+body .io-menu-item:hover, body .io-menu-item:active { background: var(--m-glass-soft) !important; box-shadow: none !important; color: var(--m-ink) !important; }
+body .io-menu-icon { width: 24px !important; opacity: 1 !important; }
+body .io-menu-icon i { color: var(--m-ink) !important; font-size: 20px !important; }
+body .io-menu-text small { font-size: 12px !important; font-weight: 600 !important; opacity: 0.8 !important; }
+
+/* ---------- Documentos (diseño de cristal) ---------- */
+body #documentsSidebar {
+    width: 100vw !important; left: 0 !important; right: 0 !important; top: 0 !important; height: 100dvh !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 0 calc(var(--m-nav-h) + var(--m-nav-gap) + 16px) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
+    transform: translateY(24px); opacity: 0; transition: transform 0.28s ease, opacity 0.22s ease, visibility 0s linear 0.28s !important;
+}
+body #documentsSidebar::before { /* fondo de la pantalla */
+    content: ''; position: absolute; inset: 0; z-index: -1; background: var(--m-sheet);
+}
+body #documentsSidebar.open { transform: none; opacity: 1; transition: transform 0.28s ease, opacity 0.22s ease, visibility 0s linear 0s !important; }
+body #documentsSidebar .documents-topbar,
+body #documentsSidebar .doc-search,
+body #documentsSidebar .documents-content { transition: none !important; }
+body #documentsSidebar .documents-topbar { order: 2; padding: 10px 16px 0 !important; margin: 0 !important; display: block; position: static; }
+body #documentsSidebar .doc-order-toggle {
+    height: 42px; box-sizing: border-box; padding: 4px !important; border-radius: 15px !important; gap: 4px;
+    background: var(--m-glass-soft) !important; border: 0 !important; box-shadow: none !important;
+}
+body #documentsSidebar .doc-order-toggle hr { display: none !important; }
+body #documentsSidebar .doc-order-btn { border-radius: 11px !important; font-size: 14px !important; font-weight: 700; color: var(--m-ink2) !important; padding: 0 !important; }
+body #documentsSidebar .doc-order-btn.active { background: rgba(255, 255, 255, 0.85) !important; color: #1c1c20 !important; font-weight: 800; box-shadow: 0 2px 8px rgba(20, 20, 30, 0.14) !important; }
+body.dark-mode #documentsSidebar .doc-order-btn.active { background: rgba(255, 255, 255, 0.2) !important; color: #fff !important; }
+body #documentsSidebar .close-documents-sidebar {
+    position: absolute !important; top: 18px; right: 16px; width: 44px; height: 44px; margin: 0 !important; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; background: var(--m-glass-soft) !important; color: var(--m-ink) !important;
+    border: 0 !important; box-shadow: none !important; z-index: 3;
+}
+body #documentsSidebar .close-documents-sidebar i { color: var(--m-ink) !important; }
+body #documentsSidebar .doc-search {
+    order: 1; margin: 14px 16px 0 !important; height: 46px; border-radius: 23px !important; padding: 0 16px !important; box-sizing: border-box;
+    background: var(--m-glass-soft) !important; border: 0 !important; box-shadow: none !important;
+}
+body #documentsSidebar .doc-search input { font-size: 16px; font-weight: 600; color: var(--m-ink) !important; }
+body #documentsSidebar::after { content: none !important; }
+body #documentsSidebar .documents-content { order: 3; padding: 14px 14px 10px !important; flex: 1; min-height: 0; overflow-y: auto; }
+
+/* (Carpetas: ver el bloque v3 al final) */
+
+/* Botones flotantes (nuevo archivo / carpeta / importar): píldora de cristal */
+body .documents-float-buttons {
+    left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%);
+    flex-direction: row !important; gap: 4px !important; padding: 6px 10px !important; border-radius: 28px !important;
+    background: var(--m-glass) !important; border: 0 !important; box-shadow: var(--m-shadow) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); z-index: 1004 !important;
+}
+body .documents-float-buttons .doc-float-btn { width: 48px !important; height: 48px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--m-ink) !important; }
+body .documents-float-buttons .doc-float-btn i { color: var(--m-ink) !important; }
+body.docs-expanded .documents-float-buttons.visible { right: auto !important; top: auto !important; }
+.doc-expand-toggle { display: none !important; }
+
+/* ---------- Editor de documentos ---------- */
+body .doc-editor-topbar {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 12px 10px 0 14px !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; gap: 6px;
+}
+body .doc-editor-title { font-size: 18px !important; font-weight: 800 !important; color: var(--m-ink) !important; }
+body .doc-control-buttons { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 2px !important; }
+body .doc-editor-pages > *, body .doc-viewer-pages > * { border-radius: 8px; }
+body .doc-format-bar {
+    border-radius: 30px !important; border: 0 !important; background: var(--m-glass) !important; box-shadow: var(--m-shadow) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+}
+/* ---------- Visor de PDF ---------- */
+body .pdf-viewer-topbar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 12px 10px 0 14px !important; }
+body .pdf-viewer-title { font-size: 17px !important; font-weight: 800 !important; color: var(--m-ink) !important; }
+body .pdf-float-bar {
+    border-radius: 30px !important; border: 0 !important; background: var(--m-glass) !important; box-shadow: var(--m-shadow) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important;
+}
+body .pdf-float-bar button, body .pdf-float-bar input { color: var(--m-ink) !important; }
+
+/* ---------- Importar documento (hoja) ---------- */
+body #importDocModal .modal-title { font-size: 17px !important; text-align: center; }
+body #importDocModal .modal-content { padding-bottom: 0 !important; }
+body #documentsSidebar::before { background: var(--m-sheet-solid) !important; }
+body #documentsSidebar * { text-shadow: none !important; }
+body #documentsSidebar .doc-search input { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: 0; padding-left: 8px !important; }
+body #documentsSidebar .doc-search i { color: var(--m-ink2) !important; position: static !important; }
+body #documentsSidebar .doc-search { display: flex !important; align-items: center; }
+body #documentsSidebar .doc-order-toggle { width: 100%; }
+
+/* ==========================================================================
+   v3  (móvil <= 600px / tablet >= 601px)
+   ========================================================================== */
+:root { --m-shadow-pop: 0 10px 34px rgba(0, 0, 0, 0.32); }
+body.dark-mode { --m-shadow-pop: 0 10px 34px rgba(255, 255, 255, 0.16); }
+
+/* ---- Cambio claro/oscuro con transición (como en el PC) ---- */
+
+/* ---- Sin hover/giros: los botones de la barra inferior nunca giran ---- */
+body .left-menu .left-menu-icon, body .left-menu .left-menu-icon i,
+body .config-submenu .config-submenu-item, body .config-submenu .config-submenu-item i,
+body .documents-float-buttons .doc-float-btn, body .documents-float-buttons .doc-float-btn i {
+    transform: none !important; rotate: none !important; animation: none !important;
+}
+
+/* ---- Menús de abajo: sombra (clara en oscuro, oscura en claro) y aparición con transición ---- */
+body .left-menu, body .config-submenu, body .color-submenu, body .io-menu { box-shadow: var(--m-shadow-pop) !important; }
+body .config-submenu {
+    z-index: 1005 !important; display: flex !important;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(calc(var(--m-nav-h) * .8)) scale(.96) !important; transform-origin: bottom center;
+    transition: transform .34s cubic-bezier(.2, .8, .2, 1), opacity .26s ease, visibility 0s linear .34s !important;
+}
+body .config-submenu.open {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none !important;
+    transition: transform .34s cubic-bezier(.2, .8, .2, 1), opacity .26s ease, visibility 0s !important;
+}
+body .color-submenu { z-index: 1004 !important; }
+
+/* ---- Botones de la cabecera sin hover (también en pantallas táctiles que lo simulan) ---- */
+body .calendar-header .calendar-nav .nav-button, body .calendar-header .calendar-nav .search-toggle { transition: none !important; }
+body .calendar-header .calendar-nav .nav-button:hover, body .calendar-header .calendar-nav .search-toggle:hover,
+body .calendar-header .calendar-nav .nav-button:active, body .calendar-header .calendar-nav .search-toggle:active {
+    background: var(--m-glass-soft) !important; color: var(--m-ink) !important; transform: none !important; box-shadow: none !important; filter: none !important;
+}
+
+/* ---- Buscador: sin días de la semana, y la X siempre roja con la cruz blanca ---- */
+body .calendar-container.search-mode .weekdays, body .calendar-container.search-mode .weekdays-mobile { display: none !important; }
+body .close-search, body .close-search:hover, body .close-search:active, body.dark-mode .close-search, body.dark-mode .close-search:hover {
+    background: #e53935 !important; color: #fff !important; box-shadow: 0 6px 16px rgba(229, 57, 53, .35) !important; transform: none !important; filter: none !important;
+}
+body .close-search i { color: #fff !important; }
+
+/* ---- Botón "Añadir evento a este día": negro con texto blanco; en oscuro, blanco con texto negro ---- */
+body #addEventToDay, body #addEventToDay:hover, body #addEventToDay:active {
+    background: #000 !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; transform: none !important; filter: none !important;
+}
+body.dark-mode #addEventToDay, body.dark-mode #addEventToDay:hover, body.dark-mode #addEventToDay:active { background: #fff !important; color: #000 !important; }
+body #addEventToDay i, body #addEventToDay span { color: inherit !important; }
+
+/* ---- Hoja de eventos del día: flota sobre el calendario y se puede ocultar con transición ---- */
+body.m-dock #dayEventsModal .modal-content {
+    transition: transform .38s cubic-bezier(.4, 0, .2, 1), opacity .28s ease !important;
+}
+body.m-dock-hidden #dayEventsModal .modal-content {
+    transform: translateY(calc(100% + var(--m-nav-h) + 50px)); opacity: 0; pointer-events: none !important;
+}
+body.m-dock main { transition: padding-bottom .38s cubic-bezier(.4, 0, .2, 1); }
+body.m-dock-hidden main { padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 30px) !important; }
+#mDockHide { font-size: 12px; }
+body.m-dock #dayEventsModal .day-step-group { margin-right: 6px; }
+.m-day-fest { display: none; margin: -2px 2px 8px; font-size: 13px; font-weight: 800; letter-spacing: .2px; align-items: center; gap: 8px; color: var(--m-ink); }
+.m-day-fest::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #111; flex: none; }
+body.dark-mode .m-day-fest::before { background: #fff; }
+.m-day-fest.on { display: flex; }
+body.m-dock #dayEventsModal .m-day-fest { flex: none; }
+
+/* ---- Documentos y agenda: botones de las tarjetas sin hover ---- */
+.file-item .file-actions { display: flex !important; animation: none !important; }
+.file-item .file-action-btn { width: 36px !important; height: 36px !important; font-size: 14px !important; }
+.event-item .event-actions-more { opacity: 1 !important; pointer-events: auto !important; transform: none !important; max-width: none !important; }
+.agenda-event-item .event-icon-sm { opacity: 1 !important; }
+
+/* ---- Carpetas (aspecto del PC: color de la carpeta; imagen a todo el icono; botones iguales a los de los documentos) ---- */
+body #documentsSidebar .folder-header { min-height: 64px; box-sizing: border-box; padding: 10px 10px 10px 12px; }
+body #documentsSidebar .folder-header .folder-toggle-icon { width: 44px !important; height: 44px !important; padding: 0 !important; overflow: hidden !important; border-radius: 50% !important; flex: none; display: flex; align-items: center; justify-content: center; }
+body #documentsSidebar .folder-header .folder-toggle-icon img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 50% !important; display: block; }
+body #documentsSidebar .folder-header .folder-name { font-size: 16px !important; font-weight: 800; }
+body #documentsSidebar .folder-actions { gap: 6px; }
+body #documentsSidebar .folder-header .folder-action-btn {
+    width: 36px !important; height: 36px !important; border-radius: 50% !important; font-size: 14px !important; padding: 0;
+    background: rgba(255, 255, 255, 0.28) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; transform: none !important;
+}
+/* Icono de la carpeta (nueva / editar): "Subir" y "Quitar" en la misma línea */
+body #folderModal .folder-icon-actions { flex-direction: row !important; align-items: stretch; gap: 8px; }
+body #folderModal .folder-icon-actions .file-input-container { flex: 1 1 0; width: auto !important; min-width: 0; }
+body #folderModal .folder-icon-actions .file-input-label { height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px !important; font-size: 12px !important; white-space: nowrap; }
+body #folderModal #removeFolderIconBtn { flex: 1 1 0; min-width: 0; width: auto; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+
+/* ---- Botones del documento: siempre como en reposo, sin hover ---- */
+.doc-control-btn, .doc-control-btn:hover { transform: none !important; filter: none !important; }
+.doc-control-btn.green, .doc-control-btn.green:hover { background: rgba(120, 200, 120, 0.55) !important; color: #0a4d0a !important; }
+.doc-control-btn.yellow, .doc-control-btn.yellow:hover { background: rgba(240, 200, 90, 0.55) !important; color: #6b4a00 !important; }
+.doc-control-btn.red, .doc-control-btn.red:hover { background: rgba(235, 110, 110, 0.55) !important; color: #6e0b0b !important; }
+.doc-control-btn.blue, .doc-control-btn.blue:hover { background: rgba(110, 150, 235, 0.55) !important; color: #0b1e6e !important; }
+.doc-actions-menu button, .doc-style-menu button, .doc-export-submenu button,
+.doc-actions-menu button:hover, .doc-style-menu button:hover, .doc-export-submenu button:hover { background: transparent !important; color: #222 !important; box-shadow: none !important; }
+.doc-actions-menu button.danger, .doc-actions-menu button.danger:hover { background: #c00 !important; color: #fff !important; }
+.doc-actions-menu button.danger i, .doc-actions-menu button.danger:hover i { color: #fff !important; opacity: 1 !important; }
+body.dark-mode .doc-actions-menu button, body.dark-mode .doc-style-menu button, body.dark-mode .doc-export-submenu button,
+body.dark-mode .doc-actions-menu button:hover, body.dark-mode .doc-style-menu button:hover, body.dark-mode .doc-export-submenu button:hover { color: #f0f0f0 !important; }
+body.dark-mode .doc-actions-menu button.danger, body.dark-mode .doc-actions-menu button.danger:hover { background: #a80000 !important; color: #fff !important; }
+
+/* ---- Calendario: puntos (móvil) ---- */
+.m-dots {
+    position: absolute; left: 0; right: 0; bottom: 6px; margin: 0 auto; width: 42px;
+    display: grid; grid-template-columns: repeat(3, 12px); gap: 3px 3px; justify-items: center; align-items: center; pointer-events: none;
+}
+.m-dots .event-dot { width: 8px !important; height: 8px !important; min-width: 8px; border-radius: 50%; margin: 0 !important; }
+.m-dots .m-more { font-size: 9px; font-weight: 800; line-height: 8px; color: var(--m-ink); padding: 0; white-space: nowrap; }
+.m-fest-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #111; z-index: 3; pointer-events: none; }
+body.dark-mode .m-fest-dot { background: #fff; }
+/* Festivos con imagen: número un poco mayor y sin que nada se suba */
+body .calendar-day.holiday .day-number { font-size: 19px !important; line-height: 22px !important; height: 22px; margin-top: 0 !important; color: #fff; }
+body .calendar-day.holiday-valentine .day-number { font-size: 24px !important; }
+body .calendar-day.holiday .m-dots, body .calendar-day.holiday .extra-events-indicator { position: absolute !important; bottom: 5px !important; top: auto !important; }
+body .calendar-day.holiday .m-more { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+
+/* ---- Móvil (<= 600px) ---- */
+@media (max-width: 600px) {
+    /* Formulario de evento: pantalla completa, igual que el del PC */
+    body #eventModal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
+    body #eventModal .modal-content {
+        width: 100vw !important; max-width: none !important; height: 100dvh !important; max-height: none !important;
+        margin: 0 !important; border-radius: 0 !important; overflow-y: auto;
+    }
+    /* Agenda: pantalla completa menos la barra de abajo */
+    body .agenda-popup {
+        position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important;
+        bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + env(safe-area-inset-bottom)) !important;
+        width: 100vw !important; max-width: none !important; height: auto !important; transform: none !important; border-radius: 0 !important;
+        z-index: 1005 !important; padding: 18px 14px 12px !important; box-shadow: none !important;
+    }
+    body .agenda-popup:not(.open) { transform: translateY(30px) !important; }
+    body .agenda-popup { transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s !important; }
+    body .agenda-popup.open { transition: opacity .3s ease, transform .3s ease, visibility 0s !important; }
+    /* Festivos: punto en la esquina (el nombre va en el listado del día) */
+    body .calendar-day .holiday-tag { display: none !important; }
+}
+
+/* ---- Tablet (>= 601px): casillas como en el PC ---- */
+@media (min-width: 601px) {
+    body .calendar { grid-auto-rows: minmax(92px, auto) !important; }
+    body.m-dock .calendar { grid-auto-rows: minmax(92px, auto) !important; }
+    body .weekdays { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px 12px 0; margin: 0; font-size: 13px; font-weight: 800; color: var(--m-ink2) !important; }
+    body .weekdays-mobile { display: none !important; }
+    body .calendar-day { align-items: stretch; padding: 6px 6px 8px !important; overflow: hidden; }
+    body .calendar-day .day-header { justify-content: flex-start; padding-top: 2px; gap: 6px; }
+    body .calendar-day .day-number { text-align: left !important; }
+    body .calendar-day .events-container { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+    body .calendar-day .events-container .event { flex: none; }
+    body .calendar-day .extra-events-indicator { position: static !important; margin: auto 0 0 !important; max-width: none; justify-content: flex-start; padding-top: 4px; }
+    body .calendar-day .extra-events-indicator .event-dot { width: 8px !important; height: 8px !important; }
+    body .m-fest-dot { display: none; }
+    body .m-day-fest { display: none !important; }
+    #mDockHide { }
+}
+
+/* ---- Ajustes tras probar ---- */
+body.m-dock { --m-dock-h: 286px; }
+.m-dots .event-dot { order: 0 !important; }
+.m-dots .m-more { order: 1; }
+body.m-dock #dayEventsModal .modal-title { font-size: 16px !important; line-height: 1.2; }
+body.m-dock #dayEventsModal .empty-state { padding: 6px 0 !important; margin: 0 !important; }
+body.m-dock #dayEventsModal .empty-state i { font-size: 34px !important; margin-bottom: 6px !important; }
+body.m-dock #dayEventsModal .empty-state p { margin: 0 !important; font-size: 14px; }
+
+/* Mientras se busca no se muestra la hoja de eventos */
+body:has(.calendar-container.search-mode) #dayEventsModal { display: none !important; }
+
+@media (max-width: 600px) {
+    body .agenda-popup, body.dark-mode .agenda-popup {
+        background: var(--m-sheet-solid) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important;
+    }
+}
+
+
+/* ==========================================================================
+   v4
+   ========================================================================== */
+/* Punto de festivo: en HOY al revés (blanco en claro, negro en oscuro); en Navidad siempre blanco */
+body .calendar-day.today .m-fest-dot { background: #fff; }
+body.dark-mode .calendar-day.today .m-fest-dot { background: #000; }
+body .calendar-day.holiday-christmas .m-fest-dot, body.dark-mode .calendar-day.holiday-christmas .m-fest-dot { background: #fff; }
+
+/* Hoja de eventos: llega hasta el borde inferior, así detrás de la barra tiene el mismo color */
+body.m-dock #dayEventsModal { bottom: 0 !important; }
+html body.m-dock #dayEventsModal#dayEventsModal .modal-content {
+    height: calc(var(--m-dock-h) + var(--m-nav-h) + var(--m-nav-gap) + 8px + env(safe-area-inset-bottom)) !important;
+    max-height: none !important; margin: 0 !important; width: 100% !important;
+    border-radius: 26px 26px 0 0 !important;
+    padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + 12px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Navidad: el botón de añadir evento siempre negro */
+body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay,
+body.dark-mode #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay,
+body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay:hover,
+body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay:active { background: #000 !important; color: #fff !important; }
+
+/* Navidad: textos y botones claros sobre la imagen */
+body #dayEventsModal .holiday-modal-christmas .m-day-fest { color: #fff !important; }
+body #dayEventsModal .holiday-modal-christmas .m-day-fest::before { background: #fff !important; }
+body #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; color: #000 !important; }
+body #dayEventsModal .holiday-modal-christmas .day-step i { color: #000 !important; }
+
+/* ==========================================================================
+   v5
+   ========================================================================== */
+/* Dots centrados: filas de 3 huecos iguales; la última fila (incompleta) queda centrada */
+.m-dots { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; width: 38px; left: 50% !important; right: auto !important; margin: 0 !important; transform: translateX(-50%); }
+.m-dots .event-dot { margin: 0 !important; flex: 0 0 8px; }
+/* wrap-reverse: «+N» en su propia línea, encima de las dos filas de puntos */
+.m-dots .m-more { flex: 0 0 100%; width: 100%; font-size: 12px; line-height: 13px; font-weight: 800; white-space: nowrap; text-align: center; }
+
+/* Submenú de configuración: iconos centrados en vertical */
+body .config-submenu { align-items: center !important; padding: 0 8px !important; }
+body .config-submenu .config-submenu-item { display: flex !important; align-items: center; justify-content: center; padding: 0 !important; line-height: 1 !important; }
+body .config-submenu .config-submenu-item i { display: flex !important; align-items: center; justify-content: center; line-height: 1 !important; margin: 0 !important; position: static !important; top: auto !important; transform: none !important; }
+
+/* Documentos en modo oscuro: nombres y fecha en blanco */
+body.dark-mode #documentsSidebar .file-title, body.dark-mode #documentsSidebar .file-description,
+body.dark-mode #documentsSidebar .file-info, body.dark-mode #documentsSidebar .file-info * { color: #fff !important; opacity: 1 !important; }
+
+/* Botones de control del editor con algo de separación */
+body .doc-control-buttons { gap: 8px !important; }
+
+/* Buscador de Documentos igual que el de Eventos (sin filtros) */
+body #documentsSidebar .doc-search { border-radius: 20px !important; height: 46px; background: rgba(255, 255, 255, 0.55) !important; border: 1px solid rgba(255, 255, 255, 0.4) !important; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08) !important; }
+body.dark-mode #documentsSidebar .doc-search { background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08) !important; }
+
+/* Tablet: como en el PC (máx. 3 eventos y los dots a la derecha, con margen) */
+@media (min-width: 601px) {
+    body .calendar-day .extra-events-indicator {
+        position: static !important; width: 100% !important; max-width: none !important; margin: 5px 0 0 !important; padding: 0 4px 0 0 !important;
+        display: flex !important; justify-content: flex-end !important; align-items: center; flex-wrap: wrap; gap: 4px !important;
+    }
+    body .calendar-day .extra-events-indicator .additional-count { margin-right: 4px; }
+}
+
+/* Tablet: el número del día con un poco de margen a la izquierda */
+@media (min-width: 601px) {
+    body .calendar-day .day-header { padding-left: 5px !important; }
+}
+
+/* Submenú de configuración con 6 botones: reparte el ancho y nunca se sale de la pantalla */
+body .config-submenu { justify-content: space-evenly !important; padding: 0 6px !important; gap: 0 !important; box-sizing: border-box; }
+body .config-submenu .config-submenu-item { flex: 1 1 0 !important; min-width: 0 !important; max-width: 52px; width: auto !important; }
+
+
+/* ==========================================================================
+   v6  (iPhone)
+   ========================================================================== */
+:root { --m-top: env(safe-area-inset-top, 0px); }
+
+/* Selector de colores: una sola línea */
+body .color-submenu { flex-wrap: nowrap !important; gap: 2px !important; padding: 8px 10px !important; justify-content: space-between !important; }
+body .color-submenu .color-submenu-item { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: 40px; height: auto !important; aspect-ratio: 1 / 1; font-size: 20px !important; }
+
+/* Dots: empiezan por abajo (el último queda arriba) */
+.m-dots { flex-wrap: wrap-reverse !important; }
+
+/* Modo oscuro: botones de día/ocultar y de la Agenda sin sombra y con fondo un poco más claro */
+body.dark-mode #dayEventsModal .day-step, body.dark-mode #dayEventsModal #mDockHide, body.dark-mode #dayEventsModal .day-events-toggle,
+body.dark-mode .agenda-popup .agenda-actions button {
+    box-shadow: none !important; background: rgba(255, 255, 255, 0.16) !important; border-color: transparent !important;
+}
+body.dark-mode #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; }
+
+/* Fecha y hora: recuadro visible también en iOS */
+body input[type="date"], body input[type="time"] {
+    -webkit-appearance: none !important; appearance: none !important;
+    display: block !important; width: 100% !important; min-height: 50px !important; box-sizing: border-box !important;
+    background-color: var(--card-bg) !important; color: var(--text-color) !important;
+    border: 0 !important; border-radius: 10px !important; box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1) !important;
+    line-height: 1.2; margin: 0;
+}
+body input[type="date"]::-webkit-date-and-time-value, body input[type="time"]::-webkit-date-and-time-value { min-height: 1.4em; text-align: left; }
+body.dark-mode input[type="date"], body.dark-mode input[type="time"] { box-shadow: 0 3px 10px rgba(255, 255, 255, 0.1) !important; }
+
+@media (max-width: 600px) {
+    /* Contenido por debajo de la hora / la isla dinámica */
+    body { padding-top: calc(12px + var(--m-top)) !important; }
+    body #eventModal .modal-content { padding-top: calc(18px + var(--m-top)) !important; }
+    body .agenda-popup { padding-top: calc(18px + var(--m-top)) !important; }
+    #upcomingSidebar, #documentsSidebar { padding-top: var(--m-top) !important; }
+
+    /* Agenda: llega hasta abajo para que no se vea el hueco detrás de la barra */
+    body .agenda-popup {
+        bottom: 0 !important;
+        padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + 12px + env(safe-area-inset-bottom)) !important;
+    }
+}
+
+
+/* ==========================================================================
+   v7
+   ========================================================================== */
+/* Los submenús de ajustes quedan por encima de Agenda y Documentos */
+body .config-submenu { z-index: 1012 !important; }
+body .color-submenu { z-index: 1011 !important; }
+
+/* Cambio Agenda <-> Documentos sin animación */
+html.m-swap .agenda-popup, html.m-swap .documents-sidebar, html.m-swap #documentsSidebar::before { transition: none !important; }
+
+/* Título de Documentos como el de Agenda */
+body #documentsSidebar .m-doc-title {
+    order: -1; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 18px 70px 0 18px;
+}
+body #documentsSidebar .documents-topbar { padding-top: 14px !important; }
+
+/* La X de cerrar es igual en todas las secciones: sin recuadro */
+body .agenda-close, body #documentsSidebar .close-documents-sidebar, body .close-sidebar, body #eventModal .close {
+    background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+    width: 32px !important; height: 32px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    display: flex !important; align-items: center; justify-content: center; color: var(--m-ink) !important; opacity: 1 !important;
+    transform: none !important; transition: none !important;
+}
+body .agenda-close i, body #documentsSidebar .close-documents-sidebar i, body .close-sidebar i { color: var(--m-ink) !important; font-size: 18px !important; }
+body #eventModal .close { font-size: 28px !important; line-height: 1; }
+body #documentsSidebar .close-documents-sidebar { position: absolute !important; top: calc(var(--m-top) + 18px) !important; right: 16px !important; }
+
+/* Documentos: sin desenfoque a pantalla completa (muy lento en iPhone); fondo casi opaco */
+body #documentsSidebar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; }
+@media (max-width: 600px) {
+    body #documentsSidebar { padding-top: var(--m-top) !important; }
+}
+
+
+/* ==========================================================================
+   v8
+   ========================================================================== */
+/* Fondos más transparentes: Documentos como Eventos, Agenda un poco menos */
+body #documentsSidebar { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+body #documentsSidebar::before { background: rgba(255, 255, 255, 0.42) !important; }
+body.dark-mode #documentsSidebar::before { background: rgba(18, 18, 20, 0.5) !important; }
+@media (max-width: 600px) {
+    body .agenda-popup { background: rgba(255, 255, 255, 0.62) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+    body.dark-mode .agenda-popup { background: rgba(18, 18, 20, 0.68) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+}
+
+/* Cabeceras sin color de fondo propio (en oscuro se notaba) */
+body .ev-topbar, body.dark-mode .ev-topbar { background: none !important; }
+body #documentsSidebar .documents-topbar, body.dark-mode #documentsSidebar .documents-topbar { background: none !important; background-image: none !important; }
+
+/* Mismo título en Ajustes, Nuevo/Editar evento, Documentos y Agenda, y sin icono */
+body #mSettings .m-set-title, body #eventModal .modal-title, body #documentsSidebar .m-doc-title, body .agenda-header h2 {
+    font-size: 24px !important; line-height: 32px !important; font-weight: 800 !important; letter-spacing: -0.3px !important; color: var(--m-ink) !important;
+}
+body .agenda-popup .agenda-header h2 { padding-left: 4px; }
+body .agenda-popup .agenda-header h2 i[class*="fi-"] { display: none !important; }
+
+/* Fecha y hora: contenido centrado en vertical (también en iOS) */
+body input[type="date"], body input[type="time"] {
+    height: 50px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 50px !important; overflow: hidden;
+}
+body input[type="date"]::-webkit-date-and-time-value, body input[type="time"]::-webkit-date-and-time-value {
+    margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: 50px !important; line-height: 50px !important; text-align: left;
+}
+body input[type="date"]::-webkit-datetime-edit, body input[type="time"]::-webkit-datetime-edit { padding: 0 !important; line-height: 50px !important; }
+
+/* Los tres botones del formulario de evento en una sola línea */
+body #eventModal .form-actions { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; }
+body #eventModal .form-actions button { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; padding: 10px 4px 11px !important; font-size: 12px !important; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px; }
+body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px; }
+
+
+/* Marcador de fecha/hora vacía (solo iOS: allí el input vacío no muestra nada) */
+@supports (-webkit-touch-callout: none) {
+    body .m-ph-wrap { position: relative; }
+    body .m-ph-wrap.m-empty::after {
+        content: attr(data-ph); position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+        pointer-events: none; font-size: 16px; color: var(--text-light); opacity: 0.8; line-height: 1;
+    }
+}
+
+/* v10: los 3 botones miden lo que mide su texto (con más aire y separación del icono) y se centran en la fila */
+@media (max-width: 600px) {
+  body #eventModal .form-actions { justify-content: center !important; gap: 8px !important; }
+  body #eventModal .form-actions button { flex: 0 1 auto !important; width: auto !important; padding: 10px 14px 11px !important; gap: 8px !important; font-size: 12px !important; white-space: nowrap !important; }
+}
+@media (max-width: 350px) {
+  body #eventModal .form-actions { gap: 5px !important; }
+  body #eventModal .form-actions button { padding: 10px 7px 11px !important; gap: 5px !important; font-size: 11px !important; }
+}
+
+/* v11: barra inferior — iconos claros; el seleccionado se oscurece y lleva un recuadro muy transparente (el «+» ya no tiene recuadro propio) */
+body .left-menu .left-menu-icon, body .left-menu #menuAddEvent { background: transparent !important; transition: background-color .2s ease, color .2s ease; }
+body .left-menu .left-menu-icon i, body .left-menu #menuAddEvent i { color: rgba(28, 28, 32, 0.62) !important; font-size: 22px !important; transition: color .2s ease; }
+body .left-menu .left-menu-icon:active { background: rgba(28, 28, 32, 0.07) !important; }
+body .left-menu .left-menu-icon.m-sel i, body .left-menu .left-menu-icon:active i { color: #000 !important; }
+body.dark-mode .left-menu .left-menu-icon i, body.dark-mode .left-menu #menuAddEvent i { color: rgba(244, 244, 246, 0.66) !important; }
+body.dark-mode .left-menu .left-menu-icon:active { background: rgba(255, 255, 255, 0.1) !important; }
+body.dark-mode .left-menu .left-menu-icon.m-sel i, body.dark-mode .left-menu .left-menu-icon:active i { color: #fff !important; }
+
+/* v12: recuadro único que se desliza hasta el botón seleccionado */
+body .left-menu .m-sel-pill { position: absolute; top: 0; left: 0; border-radius: 26px; background: rgba(28, 28, 32, 0.07); opacity: 0; pointer-events: none; z-index: 0;
+  transition: transform .32s cubic-bezier(.4, 0, .2, 1), width .32s cubic-bezier(.4, 0, .2, 1), opacity .2s ease; will-change: transform; }
+body .left-menu .m-sel-pill.on { opacity: 1; }
+body .left-menu .m-sel-pill.m-nomove { transition: opacity .2s ease; }
+body.dark-mode .left-menu .m-sel-pill { background: rgba(255, 255, 255, 0.1); }
+body .left-menu .left-menu-icon { position: relative; z-index: 1; }
+
+/* v13: rendimiento — cada archivo de Documentos llevaba su propio desenfoque (blur 3px): 14 capas a la vez. Sin él, el panel abre rápido */
+body .file-item, body .folder-item, body .folder-header, body .file-item::before, body .file-item::after {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* v14: rendimiento — Documentos sin ningún desenfoque (el de 26px a pantalla completa era lo que lo hacía ir lento).
+   Para que se siga leyendo bien sin desenfoque, el fondo es algo más opaco */
+body #documentsSidebar, body #documentsSidebar *, body #documentsSidebar::before, body #documentsSidebar::after,
+body .documents-float-buttons, body .documents-float-buttons * {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body #documentsSidebar { will-change: auto !important; }
+
+body .documents-float-buttons { background: rgba(255, 255, 255, 0.92) !important; }
+body.dark-mode .documents-float-buttons { background: rgba(34, 34, 38, 0.94) !important; }
+
+/* v15: Documentos translúcido sin desenfoque: fondo al 85% y el calendario de detrás se atenúa para que no se lea a través */
+body #documentsSidebar::before { background: rgba(255, 255, 255, 0.85) !important; }
+body.dark-mode #documentsSidebar::before { background: rgba(18, 18, 20, 0.86) !important; }
+body .container, body #calendarHeader, body #dayEventsModal { transition: opacity 0.2s ease; }
+body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open #dayEventsModal { opacity: 0.08 !important; }
+
+/* v16: Word/PDF — un solo botón de opciones que despliega los demás; iconos blancos en oscuro */
+.file-item .file-actions.m-acts { position: relative; display: flex !important; align-items: center; justify-content: flex-end; flex: 0 0 36px; width: 36px; transition: width .26s cubic-bezier(.3, 1, .4, 1), flex-basis .26s cubic-bezier(.3, 1, .4, 1); }
+.file-item.m-open .file-actions.m-acts { flex-basis: 116px; width: 116px; }
+.file-item .file-actions.m-acts .file-action-btn:not(.m-opt) { position: absolute; right: 0; top: 50%; margin-top: -18px; opacity: 0; pointer-events: none; transform: translateX(0) scale(0.5);
+  transition: transform .26s cubic-bezier(.3, 1, .4, 1), opacity .18s ease; }
+.file-item.m-open .file-actions.m-acts .m-a1 { opacity: 1; pointer-events: auto; transform: translateX(-40px) scale(1); }
+.file-item.m-open .file-actions.m-acts .m-a2 { opacity: 1; pointer-events: auto; transform: translateX(-80px) scale(1); transition-delay: .03s; }
+.file-item .file-actions.m-acts .m-opt { position: relative; flex: 0 0 36px; }
+.file-item .m-opt i { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -8px; width: 16px; height: 16px; line-height: 16px; text-align: center; transition: opacity .18s ease, transform .26s ease; }
+.file-item .m-opt .m-ic-opt { font-size: 20px; margin: -10px 0 0 -10px; width: 20px; height: 20px; line-height: 20px; opacity: 1; }
+.file-item .m-opt .m-ic-del { opacity: 0; transform: scale(0.4) rotate(-90deg); }
+.file-item.m-open .m-opt .m-ic-opt { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.file-item.m-open .m-opt .m-ic-del { opacity: 1; transform: none; }
+/* el título puede ocupar todo el ancho disponible */
+.file-item .file-info { min-width: 0; }
+body.dark-mode .file-item .file-action-btn, body.dark-mode .file-item .file-action-btn i { color: #fff !important; }
+body.dark-mode .file-item .file-action-btn { background: rgba(255, 255, 255, 0.12) !important; }
+
+/* ===== Velocidad (dic 2026) ===== */
+/* Fondo de color fijo: antes era una capa a pantalla completa con blur(35px) moviéndose sin parar.
+   Al estar animada, obligaba a recalcular en cada fotograma el desenfoque de esa capa y el de todos los
+   paneles de cristal (backdrop-filter) que hay encima: tirones al hacer scroll, calor y batería en iPhone.
+   Quieta, el móvil la dibuja una vez y la reutiliza: se ve igual, solo que sin movimiento. */
+body::before, body.dark-mode::before {
+    animation: none !important;
+    transform: scale(1.15) translate(-3%, -2%) !important;
+}
+/* Icono de WhatsApp desde Font Awesome (local): ya no hace falta la hoja de Flaticon del CDN */
+.fi-brands-whatsapp::before {
+    font-family: "Font Awesome 6 Brands" !important;
+    font-weight: 400 !important; font-style: normal; content: "\f232";
+    -webkit-font-smoothing: antialiased; line-height: 1;
+}
+
+
+/* ===== Pantalla de Ajustes (dic 2026) ===== */
+#mSettings {
+    position: fixed; inset: 0; padding-top: var(--m-top); z-index: 1005; color: var(--m-ink); --m-set-ink2: #4d4d55; --m-set-card: rgba(255, 255, 255, 0.8);
+    --m-set-sel: rgba(28, 28, 32, 0.1); --m-set-line: rgba(28, 28, 32, 0.1); --m-set-on: #fff;
+}
+body.dark-mode #mSettings { --m-set-ink2: #cbcbd1; --m-set-card: rgba(42, 42, 46, 0.78); --m-set-sel: rgba(255, 255, 255, 0.13); --m-set-line: rgba(255, 255, 255, 0.12); --m-set-on: #18181b; }
+#mSettings .m-set-scroll {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+    padding: 15px max(16px, calc((100% - 560px) / 2)) calc(var(--m-nav-h) + var(--m-nav-gap) + 24px + env(safe-area-inset-bottom));
+}
+#mSettings .m-set-title { margin: 3px 2px 4px; }
+#mSettings .m-set-card { flex: none; background: var(--m-set-card); border-radius: 22px; overflow: hidden; }
+#mSettings .m-set-pad { padding: 16px; }
+#mSettings h3 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 800; }
+#mSettings p { margin: 2px 0 14px; font-size: 14px; line-height: 1.4; color: var(--m-set-ink2); }
+#mSettings button {
+    -webkit-appearance: none; appearance: none; border: 0; margin: 0; background: none; box-shadow: none; color: inherit; font-family: inherit;
+    transform: none; transition: none; cursor: pointer; text-align: left;
+}
+#mSettings button:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; }
+#mSettings .m-set-main {
+    width: 100%; height: 50px; border-radius: 25px; background: var(--m-ink); color: var(--m-set-on); font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+#mSettings .m-set-main i { font-size: 20px; color: inherit; }
+#mSettings .m-set-row { width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 0; display: flex; align-items: center; gap: 14px; }
+#mSettings .m-set-row:active { background: var(--m-set-sel); }
+#mSettings .m-set-adv { min-height: 56px; }
+#mSetAdvBox { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .3s cubic-bezier(.3, .8, .3, 1), opacity .22s ease, visibility 0s linear .3s; }
+#mSetAdvBox > div { min-height: 0; overflow: hidden; }
+#mSetAdv[aria-expanded="true"] + #mSetAdvBox { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows .3s cubic-bezier(.3, .8, .3, 1), opacity .3s ease, visibility 0s; }
+#mSetAdv .m-set-go { transition: transform .3s cubic-bezier(.3, .8, .3, 1); }
+@media (prefers-reduced-motion: reduce) { #mSetAdvBox, #mSetAdv[aria-expanded="true"] + #mSetAdvBox, #mSetAdv .m-set-go { transition: none; } }
+#mSetAdvBox .m-set-row { border-top: 1px solid var(--m-set-line); }
+#mSettings .m-set-ic { font-size: 22px; color: inherit; flex: none; }
+#mSettings .m-set-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#mSettings .m-set-tx b { font-size: 16px; line-height: 1.35; font-weight: 700; }
+#mSettings .m-set-tx small { font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--m-set-ink2); }
+#mSettings .m-set-go { font-size: 14px; color: inherit; flex: none; }
+#mSetAdv[aria-expanded="true"] .m-set-go { transform: rotate(180deg); }
+#mSettings .m-set-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 12px; padding: 4px; border-radius: 26px; background: var(--m-set-sel); }
+#mSettings .m-set-seg button { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border-radius: 22px; font-size: 15px; font-weight: 700; }
+#mSettings .m-set-seg button[aria-pressed="true"] { color: #1c1c20; }
+#mSettings .m-set-colors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 10px 0 -6px; }
+#mSettings .m-set-colors button { height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#mSettings .m-set-colors button span { width: 26px; height: 26px; border-radius: 50%; }
+/* La marca de cada selector se desliza hasta la opción elegida, igual que la del menú de abajo */
+#mSettings .m-set-seg, #mSettings .m-set-colors { position: relative; --i: 0; }
+#mSettings .m-set-seg button, #mSettings .m-set-colors button { position: relative; z-index: 1; }
+#mSettings .m-set-pill, #mSettings .m-set-ring { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform .32s cubic-bezier(.4, 0, .2, 1); }
+#mSettings .m-set-pill { left: 4px; top: 4px; width: calc((100% - 16px) / 3); height: 44px; border-radius: 22px; background: #fff; transform: translateX(calc(var(--i) * (100% + 4px))); }
+#mSettings .m-set-ring { width: 12.5%; height: 46px; transform: translateX(calc(var(--i) * 100%)); }
+#mSettings .m-set-ring::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box;
+    border-radius: 50%; border: 3px solid var(--m-ink); background: var(--m-set-on);
+}
+#mSettings .m-set-seg button { transition: color .2s ease; }
+html.m-notrans #mSettings.open .m-set-pill, html.m-notrans #mSettings.open .m-set-ring { transition: transform .32s cubic-bezier(.4, 0, .2, 1) !important; }
+html.m-notrans #mSettings.open .m-set-seg button { transition: color .2s ease !important; }
+
+/* Cambio de tema o de color: la pantalla anterior se funde con la nueva */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease; }
+html.m-fade-set .m-set-seg { view-transition-name: m-seg; }
+html.m-fade-set .m-set-colors { view-transition-name: m-colors; }
+::view-transition-old(m-seg), ::view-transition-old(m-colors) { display: none; }
+::view-transition-new(m-seg), ::view-transition-new(m-colors) { animation: none; }
+.m-veil { position: fixed; inset: 0; z-index: 99999; pointer-events: none; background: var(--m-sheet-solid); animation: m-veil .35s ease forwards; }
+@keyframes m-veil { from { opacity: 1; } to { opacity: 0; } }
+html.m-notrans .m-veil { animation-duration: .35s !important; }
+@media (prefers-reduced-motion: reduce) {
+    html #mSettings#mSettings .m-set-pill, html #mSettings#mSettings .m-set-ring, html #mSettings#mSettings .m-set-seg button { transition: none !important; }
+}
+#mSettings .m-set-switch { flex: none; width: 52px; height: 32px; padding: 3px; border-radius: 16px; background: #8a8a91; }
+#mSettings .m-set-switch::before { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.18s ease; }
+body.dark-mode #mSettings .m-set-switch { background: #6c6c74; }
+#mSetSound[aria-checked="true"] .m-set-switch, body.dark-mode #mSetSound[aria-checked="true"] .m-set-switch { background: var(--m-ink); }
+#mSetSound[aria-checked="true"] .m-set-switch::before { transform: translateX(20px); background: var(--m-set-on); }
+
+/* ===== Paneles translúcidos con desenfoque (dic 2026) =====
+   Un solo desenfoque por pantalla: el del panel abierto. Para compensarlo se quitan los que no se notaban:
+   las 42 casillas y los botones de la cabecera desenfocaban un fondo que ya es difuso, y la hoja del día
+   no necesita el suyo mientras hay un panel delante. */
+:root { --m-panel: rgba(255, 255, 255, 0.42); --m-panel-blur: blur(16px); }
+body.dark-mode { --m-panel: rgba(14, 14, 16, 0.46); }
+body .calendar-day, body .calendar-header .calendar-nav .nav-button, body .calendar-header .calendar-nav .search-toggle,
+body.m-panel-open #dayEventsModal .modal-content {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #documentsSidebar#documentsSidebar, #mSettings {
+    background: var(--m-panel) !important;
+    -webkit-backdrop-filter: var(--m-panel-blur) !important; backdrop-filter: var(--m-panel-blur) !important;
+}
+html body #documentsSidebar#documentsSidebar::before { content: none !important; }
+@media (max-width: 600px) {
+    html body #agendaPopup#agendaPopup, html body #upcomingSidebar#upcomingSidebar {
+        background: var(--m-panel) !important;
+        -webkit-backdrop-filter: var(--m-panel-blur) !important; backdrop-filter: var(--m-panel-blur) !important;
+    }
+}
+/* El calendario de detrás ya no hace falta atenuarlo: el desenfoque evita que se lea a través */
+body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open #dayEventsModal { opacity: 1 !important; }
+
+/* ===== Resultados de la búsqueda con nombre (móvil) ===== */
+#mSearchList { display: none; }
+@media (max-width: 600px) {
+    .calendar-container.search-mode #mSearchList { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 0; }
+}
+#mSearchList:empty { display: none !important; }
+#mSearchList .m-sr-count { margin: 0 4px; font-size: 13px; font-weight: 700; color: var(--m-ink2); }
+#mSearchList .m-sr-item {
+    width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-radius: 18px; background: var(--m-glass); color: var(--m-ink); box-shadow: none;
+    display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; font-family: inherit; transform: none;
+}
+#mSearchList .m-sr-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+#mSearchList .m-sr-tx { min-width: 0; display: flex; flex-direction: column; }
+#mSearchList .m-sr-tx b { font-size: 16px; line-height: 1.35; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mSearchList .m-sr-tx small { font-size: 13px; line-height: 1.35; color: var(--m-ink2); }
+
+/* ===== Nuevo evento: los botones de guardar siempre a la vista ===== */
+@media (max-width: 600px) {
+    body #eventModal .modal-content { padding-bottom: 0 !important; }
+    body #eventModal .form-actions {
+        position: sticky; bottom: 0; z-index: 5; margin: 0 -18px; background: var(--card-bg);
+        /* Pegado al borde: la barra de inicio del iPhone solo ocupa la parte baja de la zona segura. La sombra maciza
+           tapa la rendija de 1-2 px que quedaba por redondeo, donde asomaban las categorías */
+        padding: 10px 12px max(10px, calc(env(safe-area-inset-bottom) - 14px)); border-top: 1px solid rgba(128, 128, 128, 0.22);
+        box-shadow: 0 12px 0 var(--card-bg);
+    }
+}
+
+/* ===== Eventos, Agenda, Documentos y Ajustes entran y salen igual (dic 2026) =====
+   Aparecen fundiéndose y subiendo un poco, y se van al revés. Antes Eventos entraba por la derecha. */
+@media (max-width: 600px) {
+    html body #upcomingSidebar#upcomingSidebar { left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important; border: 0 !important; box-shadow: none !important; z-index: 1005; }
+}
+#mSettings, html body #documentsSidebar#documentsSidebar { opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0.24s !important; }
+#mSettings.open, html body #documentsSidebar#documentsSidebar.open { opacity: 1; visibility: visible; transform: none; transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s !important; }
+@media (max-width: 600px) {
+    html body #upcomingSidebar#upcomingSidebar, html body #agendaPopup#agendaPopup {
+        opacity: 0; visibility: hidden; transform: translateY(20px) !important; transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0.24s !important;
+    }
+    html body #upcomingSidebar#upcomingSidebar.open, html body #agendaPopup#agendaPopup.open {
+        opacity: 1; visibility: visible; transform: none !important; transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s !important;
+    }
+}
+/* De un panel a otro, sin animación */
+html.m-swap body #upcomingSidebar#upcomingSidebar, html.m-swap body #agendaPopup#agendaPopup, html.m-swap body #documentsSidebar#documentsSidebar, html.m-swap #mSettings#mSettings,
+html.m-swap body #upcomingSidebar#upcomingSidebar.open, html.m-swap body #agendaPopup#agendaPopup.open, html.m-swap body #documentsSidebar#documentsSidebar.open, html.m-swap #mSettings#mSettings.open { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+    #mSettings#mSettings, html body #documentsSidebar#documentsSidebar, html body #upcomingSidebar#upcomingSidebar, html body #agendaPopup#agendaPopup { transform: none !important; }
+}
+/* «+N» del día de hoy: la casilla va invertida, así que el texto también */
+body .calendar-day.today:not(.holiday) .m-more { color: #fff; }
+body.dark-mode .calendar-day.today:not(.holiday) .m-more { color: #121212; }
+
+/* ===== Vibración: interruptor nativo invisible sobre algunos botones (solo iPhone) ===== */
+.m-hap-host { position: relative !important; }
+.m-hap { position: absolute !important; inset: 0; z-index: 3; margin: 0 !important; opacity: 0; overflow: hidden; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
+.m-hap input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+.m-hap-loose { position: fixed !important; inset: auto auto 0 0; width: 1px; height: 1px; pointer-events: none; }
+
+/* ===== Deslizar un evento ===== */
+.m-swipe { touch-action: pan-y; }
+/* La tarjeta se sale de la lista al deslizarla: sin esto salía una barra de desplazamiento gris debajo */
+body.m-dock #dayEventsModal .day-events, body #evList, body #upcomingEventsList { overflow-x: hidden !important; }
+.m-swiping { position: relative; z-index: 2; }
+.m-swipe-bg {
+    position: absolute; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box;
+    color: #fff; font-size: 14px; pointer-events: none; opacity: .6; transition: opacity .15s ease;
+}
+.m-swipe-bg.m-past { opacity: 1; }
+.m-swipe-bg.m-to-ok { background: #1b7f3b; }
+.m-swipe-bg.m-to-del { background: #c62828; }
+.m-swipe-bg span { display: flex; align-items: center; gap: 8px; }
+.m-swipe-bg i { font-size: 17px; color: #fff; }
+.m-to-ok .m-sw-del, .m-to-del .m-sw-ok { visibility: hidden; }
+
+/* ===== Mantener pulsado un día ===== */
+#calendar .calendar-day { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#calendar .calendar-day.m-hold { transform: scale(.93); transition: transform .4s ease .1s !important; }
+
+/* ===== Crear con una frase ===== */
+.m-quick { --q-bg: rgba(28, 28, 32, .06); --q-ok: #17692f; --q-no: #b3261e; margin: 0 0 20px; color: var(--m-ink); }
+body.dark-mode .m-quick { --q-bg: rgba(255, 255, 255, .08); --q-ok: #7fe0a0; --q-no: #ffb1a8; }
+.m-quick[hidden], .m-q-out[hidden], .m-q-hint[hidden] { display: none !important; }
+.m-q-label { display: block; margin: 0 0 8px; font-size: 15px; font-weight: 700; color: inherit; }
+.m-q-field { display: flex; align-items: flex-end; gap: 6px; padding: 5px; border-radius: 26px; background: var(--q-bg); }
+body #eventModal #mQuickText {
+    flex: 1; min-width: 0; height: 42px; min-height: 42px; max-height: 120px; padding: 10px 4px 8px 14px; border: 0; background: none; box-shadow: none; outline: 0; resize: none;
+    font: inherit; font-size: 16px; line-height: 24px; color: inherit;
+}
+.m-q-field:focus-within { box-shadow: 0 0 0 2px var(--m-ink); }
+body #eventModal #mQuickMic {
+    flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--m-ink); color: var(--m-sheet-solid); box-shadow: none; transform: none; font-size: 17px;
+}
+#mQuickMic i { color: inherit; margin: 0; }
+body #eventModal .m-listening #mQuickMic { background: #c62828; color: #fff; animation: m-listen 1.2s ease-in-out infinite; }
+@keyframes m-listen { 50% { box-shadow: 0 0 0 7px rgba(198, 40, 40, .25); } }
+.m-q-hint { margin: 8px 6px 0; font-size: 14px; line-height: 1.4; }
+.m-q-got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.m-q-chip { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; padding: 5px 11px; border-radius: 16px; background: var(--q-bg); font-size: 13px; line-height: 1.4; box-sizing: border-box; }
+.m-q-chip b { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.m-q-chip i { flex: none; font-size: 11px; }
+.m-q-chip.ok i { color: var(--q-ok); }
+.m-q-chip.no { color: var(--q-no); font-weight: 700; box-shadow: inset 0 0 0 1.5px currentColor; background: none; }
+body #eventModal .m-q-x { display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: center; width: 26px; height: 26px; margin: -4px -7px -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; transform: none; }
+.m-q-miss p { margin: 8px 6px 0; font-size: 14px; line-height: 1.4; }
+.m-q-pick { display: flex; gap: 8px; margin-top: 8px; }
+body #eventModal .m-q-pick button { height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--q-bg); color: inherit; box-shadow: none; font-size: 14px; font-weight: 700; }
+body #eventModal .m-q-go {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; margin-top: 12px; padding: 0; border: 0; border-radius: 24px;
+    background: var(--m-ink); color: var(--m-sheet-solid); box-shadow: none; transform: none; font-size: 16px; font-weight: 700;
+}
+body #eventModal .m-q-go:disabled { background: var(--q-bg); color: inherit; opacity: .75; }
+
+/* ===== Agenda: el evento responde al dedo ===== */
+#agendaBody .agenda-event-item:active { opacity: .7; }
+
+/* ===== Aviso de la copia de seguridad ===== */
+.m-backup {
+    position: fixed; z-index: 1004; left: 12px; right: 12px; max-width: 480px; margin: 0 auto; bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 14px + env(safe-area-inset-bottom));
+    padding: 16px; border-radius: 22px; background: var(--m-sheet-solid); color: var(--m-ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .28);
+    opacity: 0; transform: translateY(16px); transition: opacity .24s ease, transform .24s ease;
+}
+.m-backup.show { opacity: 1; transform: none; }
+.m-backup b { font-size: 16px; }
+.m-backup p { margin: 2px 0 12px; font-size: 14px; line-height: 1.4; }
+.m-backup div { display: flex; gap: 8px; }
+body .m-backup button { flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 0; border-radius: 22px; box-shadow: none; transform: none; font-size: 15px; font-weight: 700; }
+body .m-backup .m-b-no { background: rgba(128, 128, 128, .18); color: inherit; }
+body .m-backup .m-b-yes { background: var(--m-ink); color: var(--m-sheet-solid); }
+
+/* ===== Halloween: la misma imagen en WebP, sin descargar el PNG de 1,4 MB ===== */
+html body .calendar-day.holiday-halloween, html body #dayEventsModal .modal-content.holiday-modal-halloween { background-image: url("iconos/halloween.webp") !important; }
+
+/* ===== Agenda: selector y navegación ===== */
+:root { --m-seg: rgba(28, 28, 32, .09); --m-seg-on: #fff; --m-rail: #fcfcfd; }
+body.dark-mode { --m-seg: rgba(255, 255, 255, .12); --m-seg-on: #f4f4f6; --m-rail: #1c1c1f; }
+.m-ag-seg { --n: 3; --i: 0; position: relative; flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border-radius: 22px; background: var(--m-seg); }
+.m-ag-seg.m-two { --n: 2; }
+.m-ag-pill { position: absolute; left: 3px; top: 3px; width: calc((100% - 6px) / var(--n)); height: 38px; border-radius: 19px; background: var(--m-seg-on); transform: translateX(calc(var(--i) * 100%)); transition: transform .32s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
+html body .m-ag-seg.m-ag-seg button.m-hap-host, html body .m-ag-seg.m-ag-seg button {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; height: 38px; padding: 0; margin: 0; border: 0 !important; border-radius: 19px;
+    background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-size: 14px; font-weight: 700; white-space: nowrap; transition: color .2s ease;
+}
+html body .m-ag-seg.m-ag-seg button[aria-pressed="true"] { color: #1c1c20 !important; }
+@media (prefers-reduced-motion: reduce) { .m-ag-pill { transition: none; } }
+html body .agenda-header #agendaModeBtn#agendaModeBtn { display: none !important; }
+html body .agenda-header .agenda-actions { flex-wrap: nowrap; gap: 10px; }
+html body .agenda-header .agenda-nav { flex: none; margin: 0; gap: 0; align-items: center; padding: 3px; border-radius: 22px; background: var(--m-seg); }
+html body #agendaPopup .agenda-nav.agenda-nav button {
+    display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0 !important; border-radius: 19px; background: none !important; box-shadow: none !important; transform: none;
+    color: var(--m-ink) !important; font-size: 14px; font-weight: 700; opacity: 1; visibility: visible;
+}
+html body #agendaPopup .agenda-nav.agenda-nav button i { color: inherit !important; }
+html body #agendaPopup .agenda-nav #agendaTodayBtn { width: auto; padding: 0 8px; }
+html body #agendaPopup .agenda-nav #agendaTodayBtn.hidden { opacity: .45; pointer-events: none; }
+html body #agendaPopup .agenda-nav.agenda-nav button:active { background: var(--m-seg) !important; }
+@media (max-width: 600px) { html body #agendaPopup .agenda-header { margin-bottom: 10px; border-bottom: 0; padding-bottom: 0; } }
+
+/* Todo el día (vista de día) */
+.m-allday { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 8px 10px; border-radius: 18px; background: var(--m-seg); }
+.m-allday[hidden] { display: none; }
+.m-ad-cap { flex: none; width: 42px; padding-top: 3px; font-size: 12px; line-height: 15px; font-weight: 700; color: var(--m-ink2); }
+.m-ad-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 122px; overflow-y: auto; }
+html body #agendaPopup .m-ad-chip {
+    display: block; max-width: 100%; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background-color: var(--m-glass); background-size: cover; background-position: center; box-shadow: none; transform: none;
+    color: var(--ink, var(--m-ink)); font-size: 14px; font-weight: 700; line-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.m-ad-chip.m-img { text-shadow: 0 0 7px rgba(0, 0, 0, .7); }
+html body #agendaPopup .m-ad-chip.m-done { text-decoration: line-through; opacity: .65; }
+.m-ag-empty[hidden] { display: none; }
+.m-ag-empty { flex: none; margin: 0 0 10px; padding: 0 4px; font-size: 14px; line-height: 1.4; color: var(--m-ink2); }
+#agendaBody .agenda-hour-row, #agendaBody .wk-col { -webkit-tap-highlight-color: transparent; }
+#agendaBody .agenda-hour-row:active .agenda-hour-content { background: var(--m-seg); border-radius: 10px; }
+
+/* ===== Agenda semanal: las horas y los días no se van al desplazarse ===== */
+@media (max-width: 600px) {
+    html body #agendaPopup .agenda-body { padding-right: 0; scrollbar-width: none; overscroll-behavior: contain; }
+    html body #agendaPopup .agenda-body::-webkit-scrollbar { display: none; }
+}
+html body #agendaPopup .wk { flex: none; min-width: 0; width: 100%; }
+html body #agendaPopup.m-v-3 .wk { width: calc(44px + 7 * (100% - 44px) / 3); }
+html body #agendaPopup.m-v-3 .agenda-body { scroll-snap-type: x mandatory; scroll-padding-left: 44px; }
+html body #agendaPopup.m-v-3 .wk-head .wk-day { scroll-snap-align: start; }
+html body #agendaPopup .wk-row { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); }
+html body #agendaPopup .wk-gutter { position: sticky; left: 0; align-self: stretch; z-index: 15; background: var(--m-rail); color: var(--m-ink2); font-size: 11px; padding-right: 7px; }
+html body #agendaPopup .wk-head { top: 0; z-index: 30; margin: 0; }
+html body #agendaPopup:not(.m-v-day) .agenda-body { border-radius: 16px 16px 0 0; }
+html body #agendaPopup .wk-head .wk-day { background: var(--m-rail) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0; height: 62px; padding: 7px 0; box-sizing: border-box; }
+html body #agendaPopup .wk-head .wk-day:last-child { border-radius: 0; }
+html body #agendaPopup .wk-day span { color: var(--m-ink2); font-size: 11px; }
+html body #agendaPopup .wk-day span { flex: none; line-height: 15px; }
+html body #agendaPopup .wk-day b { flex: none; width: 30px; height: 30px; min-height: 30px; box-sizing: border-box; color: var(--m-ink); padding-top: 0; }
+html body #agendaPopup .wk-day.today b { color: #fff; }
+html body.dark-mode #agendaPopup .wk-day.today b { color: #121212; background: #f4f4f6; }
+html body #agendaPopup .wk-allday { position: sticky; top: 62px; z-index: 25; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--m-rail); }
+html body #agendaPopup .wk-allday-cap { display: none; }
+html body #agendaPopup .wk-allday .wk-gutter { font-size: 10px; line-height: 12px; padding-top: 1px; }
+html body #agendaPopup .wk-allcell { padding: 0 2px 6px; }
+html body #agendaPopup .wk-body { margin-top: 0; }
+html body #agendaPopup .wk-body .wk-gutter div { transform: none; }
+html body #agendaPopup .wk-body .wk-gutter div:not(:first-child) { transform: translateY(-7px); }
+/* Semana: icono de la categoría o inicial, sin texto partido */
+html body #agendaPopup.m-v-7 .wk .agenda-event-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 5px 0 0; border-radius: 9px; gap: 0; overflow: hidden; }
+html body #agendaPopup.m-v-7 .wk .agenda-event-item.wk-chip { height: 26px; padding: 0; justify-content: center; }
+html body #agendaPopup.m-v-7 .wk .agenda-event-short { padding: 0; }
+html body #agendaPopup.m-v-7 .wk .event-text-sm, html body #agendaPopup.m-v-7 .wk .important-indicator { display: none !important; }
+html body #agendaPopup.m-v-7 .wk .event-icon-sm.event-icon-sm { position: static !important; flex: none; width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; transform: none !important; border: 0; box-shadow: none; background-color: transparent; }
+html body #agendaPopup.m-v-7 .wk .event-icon-sm img { width: 100%; height: 100%; object-fit: contain; }
+.m-wk-l { flex: none; font-size: 14px; line-height: 16px; font-weight: 800; }
+#agendaPopup:not(.m-v-7) .m-wk-l { display: none; }
+#agendaBody .m-picked { outline: 3px solid var(--m-ink); outline-offset: -1px; z-index: 8 !important; }
+html body #agendaPopup .m-peek {
+    position: absolute; z-index: 40; left: 14px; right: 14px; bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 14px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 64px; margin: 0; padding: 10px 12px 10px 16px;
+    border: 0; border-radius: 22px; background: var(--m-sheet-solid) !important; color: var(--m-ink) !important; box-shadow: 0 8px 28px rgba(0, 0, 0, .3) !important; text-align: left;
+    opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+}
+html body #agendaPopup .m-peek.show { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .2s ease, visibility 0s; }
+.m-pk-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.m-pk-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-pk-tx b { font-size: 16px; line-height: 1.3; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-pk-tx small { font-size: 13px; line-height: 1.4; color: var(--m-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-pk-go { flex: none; height: 40px; padding: 0 18px; border-radius: 20px; background: var(--m-ink); color: var(--m-sheet-solid); font-size: 14px; line-height: 40px; font-weight: 700; }
+
+/* ===== Eventos ===== */
+.m-ev-sec { display: flex; flex-direction: column; gap: 8px; margin: 0 0 20px; }
+.m-ev-sec h3 { display: flex; align-items: center; gap: 8px; margin: 0 4px; font-size: 17px; line-height: 1.4; font-weight: 800; color: var(--m-ink); }
+.m-ev-sec h3 span { min-width: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--m-seg); font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; }
+.m-ev-sec .upcoming-event-item { margin: 0 !important; flex: none; }
+html body #upcomingSidebar .m-ev-more { align-self: stretch; display: flex; align-items: center; justify-content: center; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: var(--m-seg); box-shadow: none; transform: none; color: var(--m-ink); font-size: 14px; font-weight: 700; }
+@media (max-width: 600px) {
+    body #upcomingSidebar .ev-tab { padding: 0; height: 38px; line-height: 38px; font-size: 14px; }
+    body #upcomingSidebar .ev-chip { min-height: 38px; padding-left: 13px; padding-right: 13px; border-radius: 19px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    body #upcomingSidebar .ev-nav, body #upcomingSidebar .ev-filter-btn { width: 40px; height: 40px; }
+    body #upcomingSidebar .ev-search input { font-size: 16px; }
+}
+
+/* ===== Documentos ===== */
+/* De la barra de arriba solo queda la X para salir */
+html body #documentsSidebar .documents-topbar.documents-topbar { display: contents !important; }
+html body #documentsSidebar .doc-order-toggle.doc-order-toggle { display: none !important; }
+.m-doc-h { margin: 0 4px 10px; font-size: 17px; line-height: 1.4; font-weight: 800; color: var(--m-ink); }
+.m-recent { margin: 0 -14px 20px; }
+.m-recent .m-doc-h { margin-left: 18px; }
+.m-recent-row { display: flex; gap: 8px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: 14px; }
+.m-recent-row::-webkit-scrollbar { display: none; }
+html body #documentsSidebar .m-recent-card {
+    flex: 0 0 132px; height: 106px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; margin: 0; padding: 12px; box-sizing: border-box; border: 0; border-radius: 18px;
+    background: var(--m-glass); box-shadow: none; transform: none; color: var(--m-ink); text-align: left; scroll-snap-align: start; white-space: normal;
+}
+.m-recent-card > i { font-size: 20px; margin: 0 0 4px; }
+body.dark-mode .m-recent-card > i { filter: brightness(1.7); }
+.m-recent-card b { width: 100%; max-height: 36px; font-size: 14px; line-height: 18px; font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.m-recent-card small { width: 100%; margin-top: auto; font-size: 12px; line-height: 16px; color: var(--m-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-loose { margin-top: 22px; }
+body.dark-mode .m-loose .file-item .file-title { color: #fff !important; }
+body.dark-mode .m-loose .file-item .file-description { color: rgba(255, 255, 255, .75) !important; }
+.m-doc-none { margin-top: 30px; line-height: 1.5; }
+/* Opciones de cada carpeta y de los documentos creados aquí */
+.file-item.m-open .file-actions.m-acts.m-two { flex-basis: 76px; width: 76px; }
+.folder-header { cursor: pointer; }
+.folder-header .folder-name { min-width: 0; }
+html body #documentsSidebar .folder-actions.m-acts { position: relative; display: flex; flex: 0 0 36px; width: 36px; height: 36px; gap: 0; opacity: 1; justify-content: flex-end; transition: width .26s cubic-bezier(.3, 1, .4, 1), flex-basis .26s cubic-bezier(.3, 1, .4, 1); }
+html body #documentsSidebar .folder-header.m-open .folder-actions.m-acts { flex-basis: 116px; width: 116px; }
+html body #documentsSidebar .folder-actions.m-acts button:not(.m-opt) { position: absolute; right: 0; top: 0; margin: 0; opacity: 0; pointer-events: none; transform: scale(.5) !important; transition: transform .26s cubic-bezier(.3, 1, .4, 1), opacity .18s ease; }
+html body #documentsSidebar .folder-header.m-open .m-acts .m-a1 { opacity: 1; pointer-events: auto; transform: translateX(-40px) !important; }
+html body #documentsSidebar .folder-header.m-open .m-acts .m-a2 { opacity: 1; pointer-events: auto; transform: translateX(-80px) !important; }
+.folder-header .m-opt { position: relative; }
+.folder-header .m-opt i { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; line-height: 16px; text-align: center; transition: opacity .18s ease, transform .26s ease; }
+.folder-header .m-opt .m-ic-del, .folder-header.m-open .m-opt .m-ic-opt { opacity: 0; transform: scale(.4); }
+.folder-header.m-open .m-opt .m-ic-del { opacity: 1; transform: none; }
+
+/* ===== PDF: barra abajo, fuera de la página ===== */
+@media (max-width: 600px) {
+    html body .pdf-viewer-stage { margin: 0; border-radius: 0; }
+    html body #pdfScroll { inset: 0 0 calc(60px + env(safe-area-inset-bottom)) 0; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+    html body #pdfScrollbar { height: calc(100% - 60px - env(safe-area-inset-bottom)); }
+    html body #pdfPages { gap: 8px; padding: 6px !important; }
+    html body #pdfFloatBar {
+        left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; height: calc(60px + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom); flex-direction: row; justify-content: space-between; gap: 4px;
+        border-radius: 0 !important; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    html body #pdfFloatBar button { width: 44px; height: 44px; font-size: 16px; }
+    html body #pdfFloatBar .pdf-fb-page { flex-direction: row; gap: 5px; font-size: 14px; }
+    html body #pdfFloatBar .pdf-fb-total { font-size: 14px; opacity: .8; margin: 0 !important; white-space: nowrap; }
+    html body #pdfFloatBar input { height: 36px; width: 44px; font-size: 16px; }
+    html body #pdfFloatBar #pdfZoomVal { width: 58px; }
+    html body #pdfFloatBar .pdf-fb-sep { display: none; }
+    html body #pdfFloatBar #pdfZoomOut { order: 1; } html body #pdfFloatBar #pdfZoomVal { order: 2; } html body #pdfFloatBar #pdfZoomIn { order: 3; }
+    html body #pdfFloatBar #pdfFit { order: 4; } html body #pdfFloatBar #pdfDownload { order: 5; }
+}
+
+/* ===== Word: modo lectura ===== */
+.m-read-bar { display: none; }
+.doc-editor-panel.view-mode .m-read-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 10px 14px; }
+.m-read-bar .m-ag-seg { flex: 0 1 210px; }
+.m-read-size { display: flex; gap: 6px; }
+html body .m-read-bar .m-read-size button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: var(--m-seg); box-shadow: none; transform: none; color: var(--m-ink); font-weight: 800; font-size: 14px; }
+html body .m-read-bar .m-read-size button:last-child { font-size: 21px; }
+html body .m-read-bar .m-read-size button:disabled { opacity: .4; }
+html body #docViewerPages .docx-wrapper.m-read { width: 100%; box-sizing: border-box; display: block; background: #fff !important; border-radius: 8px; }
+html body.dark-mode #docViewerPages .docx-wrapper.m-read { background: #191919 !important; }
+html body #docViewerPages .m-read > section.docx { width: auto !important; min-height: 0 !important; height: auto !important; padding: 16px !important; box-shadow: none !important; background: none !important; column-count: 1 !important; overflow: hidden; overflow-wrap: anywhere; }
+html body #docViewerPages .m-read > section.docx + section.docx { padding-top: 0 !important; }
+#docViewerPages .m-read > section.docx > header, #docViewerPages .m-read > section.docx > footer { display: none; }
+#docViewerPages .m-read img { max-width: 100% !important; height: auto !important; }
+#docViewerPages .m-read div:has(> img) { max-width: 100%; height: auto !important; }
+#docViewerPages .m-read table { width: 100% !important; max-width: 100%; margin-left: 0 !important; table-layout: auto !important; }
+#docViewerPages .m-read p { text-align: left !important; }
+/* En oscuro la app da fondo y sombra a todos los botones */
+html body.dark-mode #agendaPopup#agendaPopup .m-ag-seg button, html body.dark-mode #docEditorPanel#docEditorPanel .m-ag-seg button { background: none !important; box-shadow: none !important; }
+html body.dark-mode #docEditorPanel .m-read-size button { background: var(--m-seg) !important; box-shadow: none !important; }
+html body #pdfFloatBar#pdfFloatBar button, html body #pdfFloatBar#pdfFloatBar input { box-shadow: none !important; }
+html body.dark-mode #pdfFloatBar#pdfFloatBar button { background: none !important; }
+body.dark-mode .m-loose .file-item > i { filter: brightness(1.7); }
+@media (min-width: 601px) { .agenda-header .m-ag-seg { flex: 0 0 230px; } }
+
+/* ===== Nuevo evento: la frase de ejemplo, en una sola línea ===== */
+#mQuickText { overflow-y: auto; scrollbar-width: none; }
+#mQuickText::-webkit-scrollbar { display: none; }
+#mQuickText::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mQuickText:placeholder-shown { overflow: hidden; white-space: nowrap; height: 42px !important; }
+
+/* ===== Ajustes: cerrar ===== */
+html body #mSettings .m-set-scroll { position: relative; }
+html body #mSettings .m-set-x { position: absolute; z-index: 2; top: 12px; right: 11px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: none !important; box-shadow: none !important; }
+html body #mSettings .m-set-x i { color: var(--m-ink); font-size: 18px; }
+
+/* ===== Eventos: selector como el de Agenda ===== */
+html body #upcomingSidebar .ev-tabs.m-ev-seg { --n: 2; position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 0; border-radius: 22px; background: var(--m-seg); box-shadow: none; }
+html body #upcomingSidebar .m-ev-seg hr { display: none; }
+html body #upcomingSidebar .m-ev-seg .ev-tab { position: relative; z-index: 1; height: 38px; padding: 0; line-height: 38px; border-radius: 19px; background: none; box-shadow: none; color: var(--m-ink); font-size: 14px; font-weight: 700; transition: color .2s ease; }
+html body #upcomingSidebar .m-ev-seg .ev-tab.active { color: #1c1c20; }
+
+/* ===== Eventos del día ===== */
+@media (max-width: 600px) {
+    html body.m-dock #dayEventsModal #addEventToDay { display: none !important; }
+    html body.m-dock #dayEventsModal .day-events { padding-right: 10px !important; scrollbar-width: none; }
+    html body.m-dock #dayEventsModal .day-step-group { margin-right: 0; }
+    html body.m-dock #dayEventsModal .day-events::-webkit-scrollbar { display: none; }
+    html body.m-dock #dayEventsModal .modal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 601px) { #mDayAdd { display: none !important; } }
+.m-when { margin-left: 4px; font-weight: 800; }
+.m-when::before { content: '· '; }
+
+/* ===== Documentos abiertos: cristal como el resto de la app, y el contenido se funde al llegar a la cabecera ===== */
+html body .doc-control-buttons.doc-control-buttons { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; gap: 8px !important; }
+html body .doc-control-btn.doc-control-btn { width: 36px; height: 36px; font-size: 14px; box-shadow: none !important; border: 0 !important; }
+html body .doc-control-btn.doc-control-btn.green { background: #a3dba3 !important; color: #0a4d0a !important; }
+html body .doc-control-btn.doc-control-btn.yellow { background: #f3d98a !important; color: #5e4100 !important; }
+html body .doc-control-btn.doc-control-btn.red { background: #f0a3a3 !important; color: #6e0b0b !important; }
+html body .doc-control-btn.doc-control-btn.blue { background: #a9c0f3 !important; color: #0b1e6e !important; }
+html body .doc-control-btn.doc-control-btn i { color: inherit !important; }
+@media (max-width: 600px) {
+    html body .doc-editor-panel.doc-editor-panel, html body .pdf-viewer-panel.pdf-viewer-panel { height: 100dvh; background: var(--m-panel); -webkit-backdrop-filter: var(--m-doc-blur); backdrop-filter: var(--m-doc-blur); border-radius: 0; box-shadow: none; }
+    html body .doc-editor-topbar.doc-editor-topbar, html body .pdf-viewer-topbar.pdf-viewer-topbar { margin: 0; padding: 12px 14px 10px 16px !important; }
+    html body .doc-editor-topbar .doc-editor-title { padding-left: 0; }
+    /* Siempre a pantalla completa y con la cabecera por debajo de la hora y la batería: el botón de agrandar sobra.
+       --m-vt: lo que el iPhone sube la página al salir el teclado, para que la cabecera no se vaya con ella */
+    html body .doc-editor-panel .doc-editor-topbar.doc-editor-topbar, html body .pdf-viewer-panel .pdf-viewer-topbar.pdf-viewer-topbar { padding-top: calc(var(--m-top) + 10px + var(--m-vt, 0px)) !important; }
+    html body #docExpandControlBtn#docExpandControlBtn, html body #pdfViewerFullscreen#pdfViewerFullscreen { display: none !important; }
+    /* clip-path: según la pantalla, la máscara dejaba sin tapar la fila de píxeles del borde y salía una línea blanca */
+    /* El fundido va en el propio contenido (máscara): sobre un fondo transparente no se puede tapar con un degradado de color */
+    html body #docEditorBody, html body #pdfScroll { -webkit-mask: linear-gradient(transparent 7px, #000 20px, #000 calc(100% - 20px), transparent calc(100% - 7px)) no-repeat; mask: linear-gradient(transparent 7px, #000 20px, #000 calc(100% - 20px), transparent calc(100% - 7px)) no-repeat; border: 0 solid transparent !important; border-width: 6px 0 !important; clip-path: inset(2px 0); }
+    html body .pdf-viewer-overlay { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    html body .pdf-viewer-stage.pdf-viewer-stage { background: none; }
+    html body #pdfPages { padding-top: 14px !important; }
+    html body .m-read-bar.m-read-bar { padding: 2px 14px 8px; }
+
+    /* Barra de abajo (formato y Word): pegada al borde, como la del PDF */
+    html body #docFormatBar#docFormatBar, html body #docViewBar#docViewBar {
+        left: 0; right: 0; bottom: var(--m-kb, 0px); transform: none; width: auto; max-width: none; height: auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    html body #docViewBar#docViewBar { gap: 8px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); }
+    html body #docViewBar#docViewBar button.txt { flex: 1 1 0; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--m-seg) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 14px; font-weight: 700; }
+    /* Documento creado en la app: tarjeta flotante en dos filas, con los botones agrupados */
+    html body #docFormatBar#docFormatBar {
+        --m-fb: max(10px, calc(env(safe-area-inset-bottom) - 12px)); left: 10px; right: 10px; bottom: var(--m-fb); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px;
+        border-radius: 26px !important; background: var(--m-fmt) !important; box-shadow: 0 6px 22px rgba(0, 0, 0, .14) !important;
+    }
+    html.m-kb-on body #docFormatBar#docFormatBar { bottom: calc(var(--m-kb, 0px) + 8px); }
+    html body #docEditorPanel.view-mode #docFormatBar#docFormatBar { display: none !important; }
+    #docFormatBar > .separator, #docFormatBar > #docMoreBtn { display: none !important; }
+    .m-fmt-row { display: flex; gap: 6px; min-width: 0; }
+    .m-fmt-g { display: flex; align-items: center; justify-content: space-around; min-width: 0; padding: 0 2px; border-radius: 18px; background: var(--m-fmt-g); }
+    html body #docFormatBar#docFormatBar .m-fmt-g button { display: inline-flex; flex: 1 1 0; min-width: 0; max-width: 46px; width: auto; height: 36px; margin: 2px 0; padding: 0; border-radius: 16px; background: none !important; box-shadow: none !important; color: var(--m-ink) !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button i { font-size: 15px !important; color: inherit !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button.active { background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button:active { background: var(--m-seg) !important; color: var(--m-ink) !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-tx { flex: 1 1 0; padding: 0; }
+    html body #docFormatBar#docFormatBar .m-fmt-g .doc-style-btn { flex: 1 1 auto; max-width: none; justify-content: center; gap: 5px; padding: 0 8px; font-size: 14px; font-weight: 700; }
+    html body #docFormatBar#docFormatBar .m-fmt-g .doc-style-btn .chevron { font-size: 10px !important; margin: 1px 0 0; opacity: .7; }
+    /* Abierto: el texto conserva su color (en oscuro se ponía negro sobre negro) */
+    html body #docFormatBar#docFormatBar .m-fmt-g .doc-style-btn.active { background: var(--m-seg) !important; color: #000 !important; }
+    html body.dark-mode #docFormatBar#docFormatBar .m-fmt-g .doc-style-btn.active { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-g input[type="color"] { width: 26px; height: 26px; margin: 0 6px; }
+    /* El contenido acaba encima de la barra: así la barra puede ser transparente sin que se lea texto por debajo */
+    html body #docEditorPanel .doc-editor-body { bottom: calc(112px + max(10px, env(safe-area-inset-bottom) - 12px)); padding-top: 18px; padding-bottom: 30px; scroll-padding-bottom: 30px; }
+    html.m-kb-on body #docEditorPanel .doc-editor-body { bottom: calc(110px + var(--m-kb, 0px)); }
+    html body #docEditorPanel.view-mode .doc-editor-body { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+/* ===== Cristal neutro (sin tono rojizo) en lo que flota sobre los paneles ===== */
+:root { --m-doc-blur: blur(18px); --m-float: rgba(255, 255, 255, .84); --m-form: rgba(255, 255, 255, .58); --m-bar: rgba(255, 255, 255, .93); }
+body.dark-mode { --m-float: rgba(30, 30, 34, .84); --m-form: rgba(16, 16, 18, .6); --m-bar: rgba(24, 24, 27, .94); }
+html body .documents-float-buttons.documents-float-buttons, html body #agendaPopup .m-peek { background: var(--m-float) !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; }
+/* Semana: aquí opaco, porque las horas y los eventos pasan por debajo (un desenfoque dentro de otro deja ver el texto nítido) */
+html body #agendaPopup .wk-head { background: var(--m-rail); }
+html body #agendaPopup .wk-head .wk-day, html body #agendaPopup .wk-head .wk-gutter, html body #agendaPopup .wk-allday .wk-gutter { background: none !important; }
+
+/* ===== Documentos: aire debajo del buscador, y la lista se funde antes de llegar a él ===== */
+html body #documentsSidebar .documents-content { margin-top: 4px; padding-top: 16px !important; -webkit-mask: linear-gradient(transparent 7px, #000 20px) no-repeat; mask: linear-gradient(transparent 7px, #000 20px) no-repeat; border: 0 solid transparent !important; border-top-width: 6px !important; clip-path: inset(2px 0); }
+
+/* ===== Nuevo / Editar evento: lo que ya hay ese día, dentro del formulario ===== */
+html body #eventModal #dayEventsToggle, html body #eventModal #dayEventsDropdown { display: none !important; }
+.m-busy { margin-top: 12px; border-radius: 18px; background: var(--m-busy-bg); color: var(--m-ink); overflow: hidden; --m-busy-bg: rgba(28, 28, 32, .06); }
+body.dark-mode .m-busy { --m-busy-bg: rgba(255, 255, 255, .08); }
+.m-busy[hidden] { display: none; }
+html body #eventModal .m-busy-h.m-busy-h { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 16px; border: 0; border-radius: 18px; background: none !important; box-shadow: none !important; transform: none; color: inherit !important; text-align: left; }
+html body #eventModal .m-busy-h:disabled { opacity: 1; }
+.m-busy-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-busy-t b { font-size: 15px; line-height: 1.35; font-weight: 700; }
+.m-busy-t small { font-size: 13px; line-height: 1.35; font-weight: 700; color: #b3261e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.dark-mode .m-busy-t small { color: #ffb1a8; }
+.m-busy-t small:empty { display: none; }
+html body #eventModal .m-busy-h i { flex: none; margin: 0; font-size: 14px; color: inherit !important; transition: transform .28s ease; }
+.m-busy-h:disabled i { display: none; }
+.m-busy-h[aria-expanded="true"] i { transform: rotate(180deg); }
+.m-busy-b { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s linear .28s; }
+.m-busy-h[aria-expanded="true"] + .m-busy-b { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+.m-busy-b > ul { min-height: 0; overflow: hidden; margin: 0; padding: 0 16px; list-style: none; }
+.m-busy-b li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.35; }
+.m-busy-b li:last-child { margin-bottom: 10px; }
+.m-busy-b li i { flex: none; width: 12px; height: 12px; border-radius: 50%; background-size: cover; background-position: center; }
+.m-busy-b li time { flex: none; width: 92px; font-variant-numeric: tabular-nums; color: var(--m-ink2); }
+.m-busy-b li span { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-busy-b li.m-hit time { color: #b3261e; font-weight: 700; }
+body.dark-mode .m-busy-b li.m-hit time { color: #ffb1a8; }
+.m-busy-b li.m-ok span { text-decoration: line-through; opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .m-busy-b, .m-busy-h[aria-expanded="true"] + .m-busy-b, .m-busy-h i { transition: none !important; } }
+
+/* ===== Nuevo / Editar evento: mismo cristal que las demás pantallas, algo más opaco porque aquí se lee y se escribe ===== */
+@media (max-width: 600px) {
+    html body #eventModal { background: none !important; }
+    html body #eventModal .modal-content { background: var(--m-form) !important; -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+    html body #eventModal .form-actions { z-index: 20; background: var(--m-bar); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: none; }
+    html body #eventModal .form-actions::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: var(--m-bar); }
+    html body #eventModal .modal-content small:not(.m-busy-t small) { color: var(--m-ink2) !important; }
+}
+@media (max-width: 600px) {
+    /* El velo oscuro de detrás ensuciaba el cristal de las hojas (carpeta, importar…) */
+    html body .modal:not(#confirmModal):not(#eventModal):not(#dayEventsModal) { background-color: rgba(0, 0, 0, .14); }
+    html body.dark-mode .modal:not(#confirmModal):not(#eventModal):not(#dayEventsModal) { background-color: rgba(0, 0, 0, .35); }
+    /* Eventos: mismo fundido que en Documentos al pasar bajo la cabecera */
+    html body #upcomingEventsList, html body #evList { -webkit-mask: linear-gradient(transparent 7px, #000 18px) no-repeat; mask: linear-gradient(transparent 7px, #000 18px) no-repeat; border: 0 solid transparent !important; border-top-width: 6px !important; clip-path: inset(2px 0); }
+}
+
+/* ===== Barra de abajo: el recuadro se desliza también al ir a Ajustes (al abrirse, Ajustes para las animaciones un instante) ===== */
+html.m-notrans body .left-menu .m-sel-pill:not(.m-nomove) { transition: transform .32s cubic-bezier(.4, 0, .2, 1), width .32s cubic-bezier(.4, 0, .2, 1), opacity .2s ease !important; }
+html.m-notrans body .left-menu .left-menu-icon i { transition: color .2s ease !important; }
+@media (prefers-reduced-motion: reduce) { html.m-notrans body .left-menu .m-sel-pill:not(.m-nomove) { transition: none !important; } }
+
+/* ===== Documentos abiertos: retoques ===== */
+:root { --m-fmt: rgba(255, 255, 255, .5); --m-fmt-g: rgba(28, 28, 32, .07); }
+body.dark-mode { --m-fmt: rgba(255, 255, 255, .08); --m-fmt-g: rgba(255, 255, 255, .09); }
+@media (max-width: 600px) {
+    /* El nombre se escribe dentro de un recuadro redondeado: que el texto no toque el borde */
+    html body .doc-editor-topbar.doc-editor-topbar { padding-left: 8px !important; }
+    html body .doc-editor-topbar .doc-editor-title.doc-editor-title { padding: 8px 14px; }
+    html body .pdf-viewer-topbar.pdf-viewer-topbar { padding-left: 22px !important; }
+}
+/* Word en modo lectura: nada puede ser más ancho que la pantalla, por grande que sea la letra */
+#docViewerPages .doc-view-docx:has(> .m-read), #docViewerPages .m-read > section.docx > article { width: 100%; min-width: 0; max-width: 100%; }
+#docViewerPages .m-read { min-width: 0; max-width: 100%; }
+#docViewerPages .m-read > section.docx { min-width: 0 !important; max-width: 100% !important; }
+#docViewerPages .m-read p, #docViewerPages .m-read span, #docViewerPages .m-read a { max-width: 100%; overflow-wrap: anywhere; }
+#docViewerPages .m-read td, #docViewerPages .m-read th { width: auto !important; min-width: 0 !important; }
+#docViewerPages .m-read col { width: auto !important; }
+#docViewerPages .m-read > section.docx p { margin-left: var(--m-ml, 0) !important; margin-right: var(--m-mr, 0) !important; text-indent: var(--m-ti, 0) !important; }
+#docViewerPages p.m-bul::before { content: '•\9' !important; font-family: inherit !important; }
+#docViewerPages .m-read p.m-bul::before { content: '•' !important; display: inline-block; width: 24px; text-indent: 0; }
+@media (max-width: 600px) {
+    .m-fmt-row.m-first .m-fmt-g:not(.m-fmt-tx) { flex: none; }
+    html body #docFormatBar#docFormatBar .m-first .m-fmt-g:not(.m-fmt-tx) button { flex: none; width: 38px; }
+    html body #docFormatBar #docFontSizeMenu { left: clamp(70px, 28%, 130px); }
+}
+#docViewerPages .m-read .m-tb { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#docViewerPages .m-read .m-tb table { max-width: none; }
+#docViewerPages .m-read .m-tb :is(p, span, a) { overflow-wrap: break-word; max-width: none; hyphens: none; }
+
+/* ===== Barra de formato: lo que no se puede usar, apagado; y el marcador, encendido solo sobre texto marcado ===== */
+#docFormatBar button.m-off { opacity: .32; }
+html body #docFormatBar#docFormatBar .m-fmt-g button.m-off:active { background: none !important; }
+#docHighlightColor.m-on { outline: 2px solid var(--m-ink); outline-offset: 2px; }
+
+/* ===== Nuevo / Editar evento: campos y desplegables como «Hoy tienes X eventos» ===== */
+:root { --m-f: rgba(28, 28, 32, .06); }
+body.dark-mode { --m-f: rgba(255, 255, 255, .08); }
+html body #eventModal#eventModal .modal-content form :is(input[type="text"], input[type="date"], input[type="time"], textarea) {
+    min-height: 52px !important; margin: 0; padding-left: 16px; border: 0 !important; border-radius: 18px !important; background-color: var(--m-f) !important; box-shadow: none !important;
+    color: var(--m-ink) !important; font-size: 16px; font-weight: 600; transition: box-shadow .15s ease;
+}
+html body #eventModal#eventModal .modal-content form :is(input[type="date"], input[type="time"]) { height: 52px !important; line-height: 52px !important; }
+html body #eventModal#eventModal .modal-content form textarea { min-height: 104px !important; padding: 14px 16px; line-height: 1.45; }
+html body #eventModal#eventModal .modal-content form #mQuickText { min-height: 42px !important; padding: 10px 4px 8px 14px; background: none !important; }
+html body #eventModal#eventModal .modal-content form .location-wrap input { padding-left: 42px; }
+html body #eventModal#eventModal .modal-content form :is(input, textarea)::placeholder { color: var(--m-ink2); opacity: .75; font-weight: 400; }
+html body #eventModal#eventModal .modal-content form :is(input[type="text"], input[type="date"], input[type="time"], textarea):focus, html body #eventModal#eventModal .modal-content form .dt-active input { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+html body #eventModal#eventModal .modal-content form #mQuickText:focus { box-shadow: none !important; }
+html body #eventModal .input-icon-overlay, html body #eventModal .location-wrap > i { color: var(--m-ink) !important; }
+html body #eventModal .clear-time-btn.clear-time-btn { background: none !important; box-shadow: none !important; color: var(--m-ink) !important; }
+html body #eventModal .important-checkbox { min-height: 52px; box-sizing: border-box; padding: 8px 16px; border-radius: 18px; background: var(--m-f); }
+/* Desplegables */
+html body #eventModal .cselect { border-radius: 18px; background: var(--m-f); overflow: hidden; }
+html body #eventModal#eventModal .cselect .cselect-btn.cselect-btn, html body #eventModal#eventModal .cselect .cselect-btn.cselect-btn:hover {
+    min-height: 52px; margin: 0; padding: 8px 16px; border-radius: 18px; background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-size: 15px; font-weight: 700;
+}
+html body #eventModal .cselect-btn i { margin: 0; font-size: 14px; color: inherit !important; transition: transform .28s ease; }
+.m-roll { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s linear .28s; }
+.cselect.open > .m-roll { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+html body #eventModal .cselect .cselect-menu.cselect-menu {
+    position: static; min-height: 0; overflow: hidden; gap: 0; padding: 0 8px; border-radius: 0; background: none; box-shadow: none; opacity: 1; visibility: inherit; transform: none; pointer-events: auto; transition: none;
+}
+html body #eventModal .cselect-opt.cselect-opt { display: flex; align-items: center; justify-content: space-between; min-height: 42px; box-sizing: border-box; padding: 6px 12px 6px 8px; border-radius: 13px; background: none; color: var(--m-ink); font-size: 14px; }
+html body #eventModal .cselect-opt.cselect-opt:last-child { margin-bottom: 8px; }
+html body #eventModal .cselect-opt.cselect-opt:active { background: var(--m-f); }
+html body #eventModal .cselect-opt.cselect-opt.selected { font-weight: 700; }
+html body #eventModal .cselect-opt.selected::after { content: '\f00c'; font: 900 13px/1 "Font Awesome 6 Free"; }
+@media (prefers-reduced-motion: reduce) { .m-roll, .cselect.open > .m-roll, #eventModal .cselect-btn i { transition: none !important; } }
+
+html body #eventModal .time-input-group > .time-input { min-width: 0; }
+html body #eventModal .time-input-group input { min-width: 0; width: 100%; box-sizing: border-box; }
+
+/* Pestaña del documento minimizado: sin documento quedaba justo al borde y asomaba como una línea clara */
+body .doc-editor-restore-tab:not(.visible) { visibility: hidden; box-shadow: none; transition: transform .3s ease, visibility 0s linear .3s; }
+
+/* «Marcar como importante»: texto e interruptor al centro */
+html body #eventModal .important-checkbox { padding-top: 0; padding-bottom: 0; }
+html body #eventModal .important-checkbox label { flex: 1; margin: 0; padding-top: 16px; padding-bottom: 16px; line-height: 20px; }
+html body #eventModal .important-checkbox label::before { top: 16px; }
+html body #eventModal .important-checkbox label::after { top: 18px; }
+
+/* ===== Carpetas de Documentos: tarjeta de cristal; el color queda en el icono ===== */
+@media (max-width: 600px) {
+    html body #documentsSidebar .folder-item { border-radius: 20px; background: var(--m-glass); overflow: hidden; }
+    html body #documentsSidebar .folder-header.folder-header { min-height: 64px; padding: 10px 12px; gap: 12px; background: none !important; box-shadow: none; filter: none; color: var(--m-ink) !important; }
+    html body #documentsSidebar .folder-header.folder-header .folder-toggle-icon { width: 42px !important; height: 42px !important; background: var(--m-fc) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .22); font-size: 17px; }
+    html body #documentsSidebar .folder-header.folder-header .folder-name { color: var(--m-ink) !important; font-weight: 700; text-shadow: none; }
+    html body #documentsSidebar .folder-header.folder-header .folder-count { min-width: 0; padding: 0; background: none; color: var(--m-ink2) !important; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    html body #documentsSidebar .folder-header.folder-header .folder-action-btn, html body.dark-mode #documentsSidebar .folder-header.folder-header .folder-action-btn { background: var(--m-f) !important; color: var(--m-ink) !important; }
+    html body #documentsSidebar .folder-files.folder-files { margin-top: 0; border-radius: 0; background: none !important; box-shadow: none; }
+    html body #documentsSidebar .folder-files .folder-files-inner { border-radius: 0; }
+    html body #documentsSidebar .folder-files .folder-files-body { padding: 0 12px 8px; }
+    html body #documentsSidebar .folder-files .file-item { min-height: 56px; box-sizing: border-box; margin: 0; padding: 8px 0; gap: 12px; border: 0; border-top: 1px solid var(--m-f); border-radius: 0; background: none; box-shadow: none; transform: none; }
+    html body #documentsSidebar .folder-files .file-item > i:first-child { flex: 0 0 42px; width: 42px; margin: 0; text-align: center; }
+    html body #documentsSidebar .folder-files .file-item .file-title { color: var(--m-ink) !important; }
+    html body #documentsSidebar .folder-files .file-item .file-description { color: var(--m-ink2) !important; }
+    html body.dark-mode #documentsSidebar .folder-files .file-item > i:first-child { filter: brightness(1.7); }
+    html body #documentsSidebar .folder-files .no-files-message { padding: 14px 0 12px; border-top: 1px solid var(--m-f); color: var(--m-ink2); }
+    html body #documentsSidebar .folder-files .no-files-message i { display: inline; margin: 0 6px 0 0; font-size: 14px; color: inherit; }
+}
+
+/* ===== Adjuntar documentos: la hoja sube y baja ===== */
+@keyframes m-pick-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes m-pick-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes m-veil-in { from { background-color: transparent; } }
+@keyframes m-veil-out { to { background-color: transparent; } }
+@keyframes m-pop { from { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } to { transform: none; } }
+html body #eventDocPicker { animation: m-veil-in .3s ease; overflow: hidden; }
+html body #eventDocPicker .modal-content { opacity: 1; animation: m-pick-in .36s cubic-bezier(.22, .9, .3, 1); }
+html body #eventDocPicker.m-out { pointer-events: none; animation: m-veil-out .26s ease forwards; }
+html body #eventDocPicker.m-out .modal-content { animation: m-pick-out .26s cubic-bezier(.5, 0, .8, .4) forwards; }
+html body #eventDocPicker .ev-pick-list { max-height: 46dvh; padding: 0; }
+html body #eventDocPicker .ev-pick-row { flex-shrink: 0; padding: 11px 14px; border: 0; border-radius: 18px; background: var(--m-f); }
+html body #eventDocPicker .ev-pick-row.selected { background: var(--m-f); box-shadow: inset 0 0 0 2px var(--m-ink); }
+html body #eventDocPicker .ev-pick-check { color: var(--m-ink); }
+html body #eventDocPicker .ev-pick-path { color: var(--m-ink2); font-size: 12px; }
+.ev-pick-row.m-new .ev-pick-check { animation: m-pop .28s ease; }
+html body #eventDocPicker #eventDocPickerDone { width: 100%; min-height: 48px; border-radius: 18px; font-size: 15px !important; font-weight: 700; }
+html body #eventDocPicker #eventDocPickerSearch, html body .calendar-header .search-container .search-input {
+    height: 52px !important; min-height: 52px; box-sizing: border-box; margin: 0; border: 0 !important; border-radius: 18px !important; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 16px; font-weight: 600; transition: box-shadow .2s ease;
+}
+html body #eventDocPicker #eventDocPickerSearch { padding: 0 16px; }
+html body .calendar-header .search-container .search-input { padding: 0 52px 0 16px; }
+html body #eventDocPicker #eventDocPickerSearch::placeholder, html body .calendar-header .search-container .search-input::placeholder { color: var(--m-ink2); opacity: .8; font-weight: 400; }
+html body #eventDocPicker #eventDocPickerSearch:focus, html body .calendar-header .search-container .search-input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+html body .calendar-header .search-container .close-search { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: reduce) { html body #eventDocPicker, html body #eventDocPicker .modal-content, .ev-pick-row.m-new .ev-pick-check { animation-duration: .01s !important; } }
+@media (max-width: 600px) {
+    html body.dark-mode #documentsSidebar .folder-item, html body.dark-mode #documentsSidebar .m-recent-card { background: var(--m-f); }
+    html body .calendar-container.search-mode .calendar { margin-top: 8px; }
+}
+
+/* ===== Formularios en hoja: mismos campos que Nuevo / Editar evento ===== */
+@keyframes m-sheet-in { from { transform: translateY(72px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes m-sheet-out { from { transform: none; opacity: 1; } to { transform: translateY(72px); opacity: 0; } }
+html body .m-sheet { animation: m-veil-in .28s ease; overflow: hidden; }
+html body .m-sheet .modal-content { animation: m-sheet-in .32s cubic-bezier(.22, .9, .3, 1); scrollbar-width: none; }
+html body .m-sheet .modal-content::-webkit-scrollbar { display: none; }
+html body .m-sheet.m-out { pointer-events: none; animation: m-veil-out .24s ease forwards; }
+html body .m-sheet.m-out .modal-content { animation: m-sheet-out .24s cubic-bezier(.5, 0, .8, .4) forwards; }
+@media (prefers-reduced-motion: reduce) { html body .m-sheet, html body .m-sheet .modal-content { animation: none; } }
+html body .m-sheet .form-group { margin-bottom: 20px; }
+html body .m-sheet .form-group > label { margin-bottom: 8px; }
+html body :is(.m-sheet, #inviteShareModal) .modal-content :is(input[type="text"], input[type="password"]) {
+    min-height: 52px; margin: 0; padding: 0 16px; border: 0 !important; border-radius: 18px; background-color: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 16px; font-weight: 600; transition: box-shadow .15s ease;
+}
+html body :is(.m-sheet, #inviteShareModal) .modal-content input::placeholder { color: var(--m-ink2); opacity: .75; font-weight: 400; }
+html body :is(.m-sheet, #inviteShareModal) .modal-content :is(input[type="text"], input[type="password"]):focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+html body .m-sheet .modal-content input.input-locked { opacity: .6; }
+html body .m-sheet .import-doc-info { min-height: 52px; box-sizing: border-box; padding: 8px 16px; border-radius: 18px; background: var(--m-f); font-size: 14px; }
+html body .m-sheet .m-save > button[type="submit"] { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 0; border-radius: 18px; font-size: 15px !important; font-weight: 700; }
+html body.dark-mode .m-sheet .m-save > button[type="submit"], html body.dark-mode .m-sheet .m-save > button[type="submit"]:active { background: #fff !important; color: #111 !important; box-shadow: none !important; }
+html body.dark-mode .m-sheet .m-save > button[type="submit"] i { color: #111 !important; }
+html body .m-sheet .m-save { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); z-index: 5; margin: 4px -18px calc(-22px - env(safe-area-inset-bottom)); padding: 10px 18px calc(16px + env(safe-area-inset-bottom)); }
+html body .m-sheet.m-long .m-save { background: var(--m-bar); }
+html body .m-sheet #ghSyncOff { width: 100%; min-height: 48px; border-radius: 18px; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 14px !important; }
+
+/* Desplegables */
+.m-drop { border-radius: 18px; background: var(--m-f); overflow: hidden; }
+html body .modal .m-drop .m-drop-h.m-drop-h, html body.dark-mode .modal .m-drop .m-drop-h.m-drop-h { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 16px; border: 0 !important; border-radius: 18px; background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; text-align: left; font-size: 15px; }
+.m-drop-h b { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .modal .m-drop .m-drop-h > i { margin: 0; font-size: 14px; color: inherit !important; transition: transform .28s ease; }
+.m-drop-h[aria-expanded="true"] > i { transform: rotate(180deg); }
+.m-drop-i:empty { display: none; }
+.m-drop-i .tp-icon { width: 28px; height: 28px; font-size: 12px; }
+.m-drop-b { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s linear .28s; }
+.m-drop-h[aria-expanded="true"] + .m-drop-b { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .28s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+html body .m-drop .tree-picker.tree-picker { min-height: 0; max-height: none; padding: 0 8px; border: 0; border-radius: 0; background: none; overflow: hidden; }
+.m-drop-h[aria-expanded="true"] + .m-drop-b > .tree-picker.tree-picker { overflow-x: auto; }
+html body .m-drop .tree-picker > .tp-node { margin-bottom: 8px; }
+html body .m-drop .tp-row { min-height: 42px; box-sizing: border-box; padding: 6px 12px 6px 8px; border: 0; border-radius: 13px; background: none; color: var(--m-ink); font-size: 14px; }
+html body .m-drop .tp-row.selected { background: var(--m-f); font-weight: 700; }
+html body .m-drop .tp-children { --elbow: 21px; }
+html body .m-drop .tp-check { color: var(--m-ink); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .m-drop-b, .m-drop-h[aria-expanded="true"] + .m-drop-b, .modal .m-drop .m-drop-h > i { transition: none !important; } }
+
+/* Colores */
+.m-colors { display: grid; grid-template-columns: repeat(5, 44px); justify-content: space-between; gap: 12px 6px; padding: 14px 16px; border-radius: 18px; background: var(--m-f); }
+.m-colors .color-options { display: contents; }
+html body .modal .m-colors .color-swatch.color-swatch { width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 50%; box-shadow: none !important; transform: none; }
+html body .modal .m-colors button.color-swatch.color-swatch { background: var(--m-c) !important; }
+html body .modal .m-colors .color-swatch.selected { outline: 2px solid var(--m-ink); outline-offset: 3px; }
+html body .modal .m-colors .color-swatch.selected::after { font-size: 15px; }
+html body .modal .modal-content .m-colors input.m-wheel { -webkit-appearance: none; appearance: none; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 50%; cursor: pointer; box-shadow: none !important; background: radial-gradient(circle, var(--m-c, transparent) 0 13px, transparent 13.5px), conic-gradient(#ff5f5f, #ffd84d, #5fe08a, #4dc9ff, #7a6bff, #ff62c7, #ff5f5f) !important; }
+html body .modal .m-colors input.m-wheel::-webkit-color-swatch-wrapper { padding: 0; }
+html body .modal .m-colors input.m-wheel::-webkit-color-swatch { border: 0; background: none !important; }
+html body .modal .m-colors input.m-wheel.m-cur { outline: 2px solid var(--m-ink); outline-offset: 3px; }
+.m-gone { display: none !important; }
+
+/* Icono: vista previa, subir y quitar */
+html body .modal .m-ico-row { display: flex; align-items: center; gap: 12px; margin: 0; }
+html body .modal .m-ico-row :is(.folder-icon-preview, .icon-preview), html body.dark-mode .modal .m-ico-row :is(.folder-icon-preview, .icon-preview) { flex: 0 0 56px; width: 56px; height: 56px; box-sizing: border-box; border: 0; border-radius: 50%; background-color: var(--m-c, var(--m-f)) !important; background-size: cover; background-position: center; color: var(--m-t, #fff); overflow: hidden; }
+html body .modal .m-ico-row :is(.folder-icon-preview, .icon-preview) i { margin: 0; font-size: 22px; line-height: 1; color: inherit !important; }
+html body .modal .m-ico-row .icon-preview img { width: 32px; height: 32px; }
+.m-ico-row .no-icon-placeholder { font-size: 0; }
+.m-ico-row .no-icon-placeholder::before { content: '\f02b'; font: 900 20px/1 "Font Awesome 6 Free"; color: var(--m-t, #fff); }
+html body .modal .m-ico-row .folder-icon-actions { flex: 1; display: flex; flex-direction: row !important; gap: 8px; min-width: 0; }
+html body .modal .m-ico-row .file-input-container { flex: 1 1 0; width: auto !important; min-width: 0; border-radius: 16px; }
+html body .modal .m-ico-row .file-input-label, html body .modal .m-ico-row .folder-icon-actions > button.secondary, html body.dark-mode .modal .m-ico-row .file-input-label, html body.dark-mode .modal .m-ico-row .folder-icon-actions > button.secondary {
+    flex: 1 1 0; width: auto; min-width: 0; height: 48px; min-height: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px !important; border: 0 !important; border-radius: 16px; background: var(--m-f) !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap;
+}
+html body .modal .m-ico-row :is(.file-input-label, button) i { margin: 0 !important; font-size: 12px !important; color: inherit !important; }
+html body .modal .m-ico-row button:disabled { opacity: .4 !important; }
+html body .modal .icon-upload-container { gap: 10px; }
+html body .modal .icon-upload-container > small { color: var(--m-ink2); }
+
+/* Categoría: Color o Imagen, e iconos */
+html body .modal .appearance-options { gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 18px; background: var(--m-f); }
+html body .modal .appearance-option { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 14px; background: none; color: var(--m-ink2); font-size: 14px; font-weight: 600; }
+html body .modal .appearance-option i { margin: 0; font-size: 14px; color: inherit; }
+html body .modal .appearance-option.selected { background: var(--m-opt); color: var(--m-ink); font-weight: 700; }
+:root { --m-opt: rgba(255, 255, 255, .85); }
+body.dark-mode { --m-opt: rgba(255, 255, 255, .16); }
+html body .modal .icon-picker-container { grid-template-columns: repeat(auto-fill, 40px); gap: 4px; max-height: 260px; margin: 0; padding: 0 10px 10px; border: 0; border-radius: 18px; background: var(--m-f); scrollbar-width: none; }
+html body .modal .icon-picker-container::-webkit-scrollbar { display: none; }
+html body .modal .icon-picker-toolbar { top: 0; margin: 0 -10px 4px; padding: 10px 10px 8px; border-radius: 18px 18px 0 0; background: var(--m-pick); }
+:root { --m-pick: #eceef2; }
+body.dark-mode { --m-pick: #2b2b30; }
+html body .modal .modal-content .icon-picker-toolbar input.icon-picker-search.icon-picker-search { min-height: 44px !important; margin: 0 0 8px; padding: 0 14px; border-radius: 14px !important; font-size: 16px; }
+html body .modal .icon-picker-filters { margin-top: 10px; }
+html body .modal .icon-chip { padding: 6px 13px; border: 0; background: var(--m-f); color: var(--m-ink); font-size: 13px; font-weight: 600; }
+html body .modal .icon-chip.active { background: var(--m-ink); color: var(--m-pick); }
+html body .modal .icon-count { color: var(--m-ink2); font-size: 12px; }
+html body .modal .icon-picker-item { width: 40px; height: 40px; border-radius: 12px; color: var(--m-ink); font-size: 17px; }
+html body .modal .icon-picker-item.selected { background: var(--m-ink); color: var(--m-pick); }
+html body .modal .image-input-container .file-input-label { min-height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 18px; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 14px; font-weight: 700; }
+html body .modal .image-input-container .file-input-label i { color: inherit !important; }
+html body .modal .image-preview { height: 110px; margin: 0; border: 0; border-radius: 18px; background-color: var(--m-f); color: var(--m-ink2); }
+html body #eventModal .new-category { gap: 8px; }
+html body #eventModal #addCategoryBtn { min-height: 52px; padding: 0 16px !important; border-radius: 18px; }
+html body #eventModal .category-appearance.open { margin: 16px 0; }
+html body #eventModal .category-appearance .icon-upload-container { margin-top: 18px; }
+html body #inviteShareModal .invite-grid button { min-height: 48px; border-radius: 18px; }
+html body #inviteShareModal .invite-link-row button { border-radius: 18px; }
+
+/* Excepciones de la repetición: los días, por meses */
+.m-exc .m-drop-h > span[hidden] { display: none; }
+html body #eventModal .m-exc .repeat-except-panel.repeat-except-panel { margin: 0; }
+html body #eventModal .m-exc .repeat-except-inner { margin: 0; padding: 0 16px; }
+.m-exc .re-hint { margin: 2px 0 10px; color: var(--m-ink2) !important; font-size: 13px; }
+.m-exc .m-skip { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; border-bottom: 1px solid var(--m-f); font-size: 15px; font-weight: 600; color: var(--m-ink); }
+.m-exc .m-skip input { position: absolute; opacity: 0; width: 1px !important; height: 1px !important; min-height: 0 !important; pointer-events: none; }
+.m-exc .m-skip + .re-hint { margin-top: 12px; }
+.m-exc .m-sw { flex: none; width: 44px; height: 26px; margin-left: auto; border-radius: 13px; background: rgba(128, 128, 128, .35); position: relative; transition: background .2s ease; }
+.m-exc .m-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s ease; }
+.m-exc input:checked + .m-sw { background: var(--m-ink); }
+.m-exc input:checked + .m-sw::after { transform: translateX(18px); background: var(--m-pick); }
+.m-exc .m-skip:has(input:focus-visible) .m-sw { outline: 2px solid var(--m-ink); outline-offset: 2px; }
+html body .m-exc .re-chips.re-chips { display: block; max-height: none; margin: 0; padding: 0 0 6px; overflow: visible; }
+.m-exc-m { margin-bottom: 14px; }
+.m-exc-t { margin-bottom: 8px; font-size: 14px; font-weight: 700; color: var(--m-ink); }
+.m-exc-t span { font-weight: 500; font-size: 13px; color: var(--m-ink2); }
+.m-exc-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+html body #eventModal .m-exc .re-chip.re-chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: auto; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 14px; background: var(--m-f) !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; text-decoration: none; text-transform: none; transition: background .18s ease, color .18s ease; }
+.m-exc .re-chip small { font-size: 11px; line-height: 14px; font-weight: 600; opacity: .7; }
+.m-exc .re-chip b { font-size: 16px; line-height: 20px; font-weight: 700; }
+.m-exc .re-chip.is-hol::before { content: ''; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+html body #eventModal .m-exc .re-chip.m-off.m-off { background: rgba(229, 72, 77, .16) !important; color: #b3261e !important; }
+html body.dark-mode #eventModal .m-exc .re-chip.m-off.m-off { background: rgba(255, 110, 110, .22) !important; color: #ffb1a8 !important; }
+.m-exc .re-chip.m-off b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.m-exc-m[hidden], .m-exc-all[hidden] { display: none !important; }
+html body #eventModal .m-exc .m-exc-all.m-exc-all { width: 100%; min-height: 44px; margin: 0 0 8px; padding: 0; border: 0 !important; border-radius: 14px; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 14px; font-weight: 700; }
+
+/* ===== Cabecera de Inicio: mes anterior / siguiente en una sola pieza, y la X del buscador como las demás ===== */
+@media (max-width: 600px) {
+    html body .calendar-header .calendar-nav.calendar-nav { gap: 6px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle) { width: 40px !important; height: 40px !important; flex: 0 0 40px !important; border: 0 !important; background: var(--m-seg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    html body .calendar-header .calendar-nav.calendar-nav #prevMonth { border-radius: 20px 0 0 20px !important; padding-left: 3px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav #nextMonth { border-radius: 0 20px 20px 0 !important; padding-right: 3px !important; margin-left: -6px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle):active { background: var(--m-seg2) !important; }
+    /* Fuera del mes actual, «hoy» se marca: es el botón que hace falta para volver */
+    html body .calendar-header.m-away .calendar-nav.calendar-nav #todayBtn { background: var(--m-ink) !important; }
+    html body .calendar-header.m-away .calendar-nav.calendar-nav #todayBtn i { color: var(--m-sheet-solid) !important; }
+}
+:root { --m-seg2: rgba(28, 28, 32, .18); }
+body.dark-mode { --m-seg2: rgba(255, 255, 255, .24); }
+html body .calendar-header .search-container.search-container .close-search.close-search { display: flex; align-items: center; justify-content: center; width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 50% !important; background: var(--m-seg) !important; box-shadow: none !important; transform: none !important; }
+html body .calendar-header .search-container.search-container .close-search.close-search:active { background: var(--m-seg2) !important; }
+html body .calendar-header .search-container.search-container .close-search.close-search i { margin: 0 !important; color: var(--m-ink) !important; font-size: 17px !important; }
+
+/* ===== Documentos abiertos: botones neutros y menú de acciones ===== */
+html body .doc-control-btn.doc-control-btn:is(.green, .yellow, .red, .blue) { width: 40px; height: 40px; background: var(--m-seg) !important; color: var(--m-ink) !important; font-size: 15px; }
+html body .doc-control-btn.doc-control-btn:is(.green, .yellow, .red, .blue):active { background: var(--m-seg2) !important; }
+html body #docActionsMenu#docActionsMenu, html body #docExportSubmenu#docExportSubmenu { box-sizing: border-box; padding: 6px; border: 0 !important; border-radius: 22px; background: var(--m-menu) !important; box-shadow: 0 10px 34px rgba(0, 0, 0, .22) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+:root { --m-menu: rgba(255, 255, 255, .95); --m-danger: #b3261e; }
+body.dark-mode { --m-menu: rgba(38, 38, 42, .96); --m-danger: #ff9a90; }
+html body #docActionsMenu#docActionsMenu { width: 212px; min-width: 0; top: 48px; }
+html body #docExportSubmenu#docExportSubmenu { width: 122px; min-width: 0; }
+html body #docActionsMenu#docActionsMenu button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 46px; margin: 0; padding: 0 14px; border: 0; border-radius: 16px; background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-size: 15px; font-weight: 700; white-space: nowrap; }
+html body #docActionsMenu#docActionsMenu button:active { background: var(--m-seg) !important; }
+html body #docActionsMenu#docActionsMenu button i { flex: 0 0 20px; margin: 0 !important; font-size: 16px !important; line-height: 1; text-align: center; color: var(--m-ink) !important; opacity: 1 !important; }
+html body #docActionsMenu#docActionsMenu #exportWordOption i { color: #3b73c5 !important; }
+html body #docActionsMenu#docActionsMenu #exportPdfOption i { color: #e0443c !important; }
+html body #docActionsMenu#docActionsMenu button.danger { position: relative; margin-top: 9px; color: var(--m-danger) !important; }
+html body #docActionsMenu#docActionsMenu button.danger i { color: inherit !important; }
+#docActionsMenu button.danger::before { content: ''; position: absolute; left: 14px; right: 14px; top: -5px; height: 1px; background: var(--m-seg); }
+
+/* ===== PDF: barra como tarjeta flotante, igual que la de formato ===== */
+@media (max-width: 600px) {
+    html body #pdfFloatBar#pdfFloatBar {
+        --m-fb: max(10px, calc(env(safe-area-inset-bottom) - 12px)); left: 10px; right: 10px; bottom: var(--m-fb); height: auto; box-sizing: border-box; padding: 8px; gap: 6px; justify-content: space-between;
+        border-radius: 28px !important; background: var(--m-fmt) !important; box-shadow: 0 6px 22px rgba(0, 0, 0, .14) !important;
+    }
+    html body #pdfFloatBar#pdfFloatBar .pdf-fb-page { flex: 0 1 auto; box-sizing: border-box; height: 44px; margin: 0; padding: 0 14px 0 4px; gap: 2px; border-radius: 22px; background: var(--m-fmt-g); }
+    html body #pdfFloatBar#pdfFloatBar .pdf-fb-total { position: relative; top: -2px; font-size: 15px; font-weight: 600; color: var(--m-ink); }
+    html body #pdfFloatBar#pdfFloatBar input { width: 40px; height: 40px; margin: 0; padding: 0; border: 0 !important; border-radius: 0; background: none !important; text-align: center; font-size: 16px; font-weight: 700; }
+    html:root body:not(#x) #pdfFloatBar#pdfFloatBar button { flex: 0 0 44px; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 22px; opacity: 1; background: var(--m-fmt-g) !important; color: var(--m-ink) !important; }
+    html:root body:not(#x) #pdfFloatBar#pdfFloatBar button:active { background: var(--m-seg2) !important; }
+    html:root body:not(#x) #pdfFloatBar#pdfFloatBar button i { margin: 0 !important; font-size: 15px !important; line-height: 1; color: inherit !important; }
+    /* − 52% + : tres piezas que se ven como una */
+    html body #pdfFloatBar#pdfFloatBar #pdfZoomOut:not(#x) { border-radius: 22px 0 0 22px; }
+    html body #pdfFloatBar#pdfFloatBar #pdfZoomVal { box-sizing: border-box; min-height: 0 !important; max-height: 44px !important; flex: 1 1 60px; width: 60px; min-width: 0; height: 44px; margin: 0 -6px; background: var(--m-fmt-g) !important; }
+    html body #pdfFloatBar#pdfFloatBar #pdfZoomIn:not(#x) { border-radius: 0 22px 22px 0; }
+    html body #pdfScroll#pdfScroll { bottom: calc(66px + max(10px, env(safe-area-inset-bottom) - 12px)); }
+    html body #pdfScrollbar#pdfScrollbar { height: calc(100% - 66px - max(10px, env(safe-area-inset-bottom) - 12px)); }
+}
+
+/* ===== San Valentín, Halloween y Navidad ===== */
+/* Estas letras solo tienen un grosor: la app pedía negrita y el móvil la inventaba engordando el trazo */
+body .calendar-day.holiday:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .day-number,
+body #dayEventsModal .holiday-modal .modal-title { font-weight: 400 !important; font-synthesis: none; -webkit-font-synthesis: none; }
+html body #dayEventsModal .modal-content.holiday-modal-valentine { --m-fi: #7d0f2e; }
+html body #dayEventsModal .modal-content:is(.holiday-modal-halloween, .holiday-modal-christmas) { --m-fi: #fff; }
+html body.m-dock #dayEventsModal .holiday-modal .modal-title { color: var(--m-fi) !important; text-shadow: none !important; letter-spacing: normal; line-height: 1.15; }
+html body.m-dock #dayEventsModal  .holiday-modal-valentine .modal-title { font-size: min(25px, 5.8vw) !important; }
+html body.m-dock #dayEventsModal .holiday-modal-halloween .modal-title { font-size: 22px !important; letter-spacing: .6px; }
+html body.m-dock #dayEventsModal .holiday-modal-christmas .modal-title { font-size: 20px !important; }
+html body #dayEventsModal .holiday-modal .m-day-fest { color: var(--m-fi) !important; }
+html body #dayEventsModal .holiday-modal .m-day-fest::before { background: var(--m-fi) !important; }
+/* Los cuatro botones iguales, también el de ocultar */
+html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step { background: rgba(255, 255, 255, .92) !important; border-color: transparent !important; box-shadow: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step i { color: #1c1c20 !important; }
+/* Sin eventos: aviso en una pastilla, y el dibujo se ve entero */
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state { display: flex; justify-content: flex-start; padding: 2px 0 !important; text-shadow: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state i { display: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state p { padding: 8px 14px; border-radius: 18px; background: rgba(255, 255, 255, .92); color: #1c1c20 !important; font-size: 14px; font-weight: 700; text-shadow: none !important; }
+@media (max-width: 600px) {
+    /* La casilla ya lleva el dibujo: el punto de festivo sobraba y tapaba la luna y el número */
+    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-fest-dot { display: none; }
+    body .calendar-day.holiday-halloween:not(.today) .day-number, body .calendar-day.holiday-christmas:not(.today) .day-number { color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .45) !important; }
+    body .calendar-day.holiday-valentine:not(.today) .day-number { color: #8f1233 !important; text-shadow: none !important; }
+    body .calendar-day.holiday-halloween.holiday-halloween .day-number { font-size: 21px !important; }
+    body .calendar-day.holiday-valentine.holiday-valentine .day-number { font-size: 27px !important; }
+    /* Puntos sobre una pastilla oscura: encima del dibujo no se distinguían */
+    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-dots.m-dots { box-sizing: content-box; bottom: 4px !important; padding: 4px 4px; border-radius: 10px; background: rgba(18, 18, 22, .78); }
+    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-dots .m-more { color: #fff !important; text-shadow: none; }
+}
+/* Barra de abajo sobre el dibujo: más opaca, para que los iconos se lean */
+html body.m-dock:not(.m-dock-hidden):has(#dayEventsModal .holiday-modal) .left-menu { background: var(--m-bar) !important; }
+html body .file-item.m-open.m-open .m-opt.m-opt, html body .file-item.m-open.m-open .m-opt.m-opt i { color: var(--m-danger) !important; }
+/* Hoy y festivo a la vez: círculo entero (el halo se cortaba con el borde de la casilla) */
+@media (max-width: 600px) {
+    html body .calendar-day.today:is(.holiday-valentine, .holiday-halloween, .holiday-christmas).holiday .day-number { box-sizing: border-box; width: 30px !important; height: 30px !important; min-width: 0; margin: 2px auto 0 !important; padding: 0 !important; border-radius: 50% !important; box-shadow: none !important; line-height: 30px !important; text-align: center !important; font-size: 19px !important; }
+}
+
+/* ===== «Hoy» apagado en el mes actual, y X del buscador dibujada ===== */
+html body .calendar-header .calendar-nav.calendar-nav #todayBtn:disabled, html body .calendar-header .calendar-nav.calendar-nav #todayBtn:disabled:active { opacity: .4 !important; background: var(--m-seg) !important; cursor: default; pointer-events: none; }
+.close-search svg, .m-mini-x svg { display: block; flex: none; fill: none; stroke: var(--m-ink); stroke-width: 2.4; stroke-linecap: round; }
+
+/* ===== Documento minimizado ===== */
+html body .doc-editor-restore-tab.doc-editor-restore-tab { display: none !important; }
+.m-mini { position: fixed; z-index: 1010; left: 12px; right: 12px; max-width: 480px; margin: 0 auto; bottom: calc(64px + var(--m-nav-gap) + 8px + env(safe-area-inset-bottom)); display: flex; gap: 8px;
+    transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .28s cubic-bezier(.3, .8, .3, 1), opacity .2s ease, visibility 0s linear .28s; }
+.m-mini-p { flex: 1 1 0; min-width: 0; display: flex; align-items: center; height: 56px; padding: 0 6px 0 0; box-sizing: border-box; border-radius: 28px; background: var(--m-menu); box-shadow: 0 6px 22px rgba(0, 0, 0, .18); color: var(--m-ink); }
+.m-mini-p[hidden] { display: none; }
+body.m-min .m-mini { transform: none; opacity: 1; visibility: visible; transition: transform .28s cubic-bezier(.3, .8, .3, 1), opacity .2s ease, visibility 0s; }
+html body #mMini#mMini button { margin: 0; border: 0; background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; }
+html body #mMini#mMini .m-mini-o { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; padding: 0 8px 0 18px; border-radius: 28px; text-align: left; }
+html body #mMini#mMini .m-mini-o i { flex: none; margin: 0; font-size: 20px; line-height: 1; color: inherit !important; }
+.m-mini-o span { min-width: 0; display: flex; flex-direction: column; }
+.m-mini-o b { font-size: 15px; line-height: 1.3; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-mini-o small { font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--m-ink2); }
+html body #mMini#mMini .m-mini-x { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 22px; background: var(--m-seg) !important; }
+html body #mMini#mMini button:active { background: var(--m-seg2) !important; }
+/* Lo que va encima del menú (listas, botones de Documentos, avisos) sube para no quedar debajo de la barra */
+body.m-min { --m-nav-h: 128px; }
+body.m-min .left-menu, body.m-min .calendar { --m-nav-h: 64px; }
+body.m-min.m-dock { --m-dock-h: 222px; }
+@media (prefers-reduced-motion: reduce) { .m-mini, body.m-min .m-mini { transition: none; } }
+
+/* ===== Hoy: la casilla lleva luz suave desde arriba, sin borde; el número y la letra del día, como los demás ===== */
+html body .calendar-day.today.today:not(.holiday) { border: 1px solid transparent !important; background: radial-gradient(95% 62% at 50% 0%, rgba(24, 28, 44, .19), rgba(24, 28, 44, .07) 60%, rgba(24, 28, 44, .03)) border-box, var(--m-glass-soft) border-box !important; box-shadow: none !important; }
+html body.dark-mode .calendar-day.today.today:not(.holiday) { background: radial-gradient(95% 62% at 50% 0%, rgba(255, 255, 255, .3), rgba(255, 255, 255, .1) 60%, rgba(255, 255, 255, .04)) border-box, var(--m-glass-soft) border-box !important; }
+html body .calendar-day.today.today:not(.holiday) :is(.day-number, .m-more), html body.dark-mode .calendar-day.today.today:not(.holiday) :is(.day-number, .m-more) { color: var(--m-ink) !important; }
+html body .calendar-day.today.today:not(.holiday) .m-fest-dot { background: #17181c; }
+html body.dark-mode .calendar-day.today.today:not(.holiday) .m-fest-dot { background: #fff; }
+
+/* ===== Documentos: botones de crear e importar, transparentes ===== */
+html body .documents-float-buttons.documents-float-buttons.documents-float-buttons { background: var(--m-f) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(16px) !important; backdrop-filter: blur(16px) !important; }
+
+/* ===== Todos los buscadores, como los campos de Nuevo / Editar evento ===== */
+html body :is(#documentsSidebar, #upcomingSidebar) .doc-search.doc-search { height: 52px; min-height: 52px; box-sizing: border-box; border: 0 !important; border-radius: 18px !important; background: var(--m-f) !important; box-shadow: none !important; transition: box-shadow .2s ease; }
+html body :is(#documentsSidebar, #upcomingSidebar) .doc-search.doc-search:focus-within { box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+html body :is(#documentsSidebar, #upcomingSidebar) .doc-search.doc-search input { height: 100%; min-height: 0; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 16px; font-weight: 600; }
+html body :is(#documentsSidebar, #upcomingSidebar) .doc-search.doc-search > i { color: var(--m-ink) !important; opacity: .85; }
+html body .modal .modal-content .icon-picker-toolbar.icon-picker-toolbar input.icon-picker-search.icon-picker-search,
+html body #docFormatBar#docFormatBar .doc-tools-menu .find-input { height: 52px !important; min-height: 52px !important; box-sizing: border-box; border: 0 !important; border-radius: 18px !important; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 16px !important; font-weight: 600; }
+html body .modal .modal-content .icon-picker-toolbar.icon-picker-toolbar input.icon-picker-search.icon-picker-search:focus,
+html body #docFormatBar#docFormatBar .doc-tools-menu .find-input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+html body :is(.doc-search, .icon-picker-toolbar, .doc-tools-menu) input::placeholder { color: var(--m-ink2) !important; opacity: .8; font-weight: 400; }
+
+/* ===== Documentos: un solo lenguaje de iconos. Carpeta = círculo de su color; documento = círculo suave de su color ===== */
+@media (max-width: 600px) {
+    html body #documentsSidebar .file-item.file-item > i:first-child, html body #documentsSidebar .m-recent-card.m-recent-card > i { display: flex !important; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 36px !important; width: 36px !important; height: 36px; margin: 0 !important; padding: 0; border-radius: 50%; background: rgba(128, 128, 140, .16); background: color-mix(in srgb, currentColor 15%, transparent); font-size: 16px !important; line-height: 1; text-align: center; }
+    html body #documentsSidebar .folder-files .file-item.file-item > i:first-child { margin: 0 3px !important; }
+    /* Los sueltos, como las carpetas: misma tarjeta, misma columna de iconos y mismo botón de opciones */
+    html body #documentsSidebar .m-loose .file-item.file-item > i:first-child { flex-basis: 42px !important; width: 42px !important; height: 42px; font-size: 18px !important; }
+    html body #documentsSidebar :is(.file-item, .folder-header) .m-opt.m-opt .m-ic-opt { font-size: 16px !important; width: 16px; height: 16px; line-height: 16px; margin: -8px 0 0 -8px; }
+    html body #documentsSidebar .folder-header.m-open.m-open .m-opt.m-opt, html body #documentsSidebar .folder-header.m-open.m-open .m-opt.m-opt i { color: var(--m-danger) !important; }
+}
+@media (max-width: 600px) {
+    html body #documentsSidebar .m-recent-card.m-recent-card { height: 120px; }
+    html body #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *) { min-height: 64px; box-sizing: border-box; border: 0 !important; border-radius: 20px; padding: 10px 12px; gap: 12px; background: var(--m-glass) !important; box-shadow: none !important; }
+    html body.dark-mode #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *) { background: var(--m-f) !important; }
+}
+@media (max-width: 600px) {
+    /* Resultados de la búsqueda en oscuro: mismo brillo que dentro de las carpetas */
+    html body.dark-mode #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *):not(.m-loose *) > i:first-child { filter: brightness(1.7); }
+}
+
+/* ===== Botón de filtros de los buscadores: círculo visible; lleno mientras está abierto o hay filtros puestos ===== */
+html body { --m-flt: rgba(28, 28, 32, .2); }
+html body.dark-mode { --m-flt: rgba(255, 255, 255, .26); }
+html body .calendar-header .search-container #searchFilterBtn#searchFilterBtn, html body #upcomingSidebar .ev-search #evFilterBtn#evFilterBtn {
+    right: 8px; width: 36px !important; height: 36px !important; min-width: 0; min-height: 0; padding: 0 !important; border-radius: 50% !important; opacity: 1; font-size: 14px;
+    background: var(--m-flt) !important; color: var(--m-ink) !important; transition: background-color .2s ease, color .2s ease;
+}
+html body .calendar-header .search-container #searchFilterBtn#searchFilterBtn:is(.m-open, .has-filters), html body #upcomingSidebar .ev-search #evFilterBtn#evFilterBtn:is(.m-open, .has-filters) { background: #1c1c20 !important; color: #fff !important; }
+html body.dark-mode .calendar-header .search-container #searchFilterBtn#searchFilterBtn:is(.m-open, .has-filters), html body.dark-mode #upcomingSidebar .ev-search #evFilterBtn#evFilterBtn:is(.m-open, .has-filters) { background: #f4f4f6 !important; color: #1c1c20 !important; }
+html body :is(#searchFilterBtn, #evFilterBtn) i { color: inherit !important; line-height: 1; }
+html body #searchFilterBtn#searchFilterBtn .sfp-badge, html body .ev-search #evFilterBtn#evFilterBtn .sfp-badge { top: 0; right: 0; width: 10px; height: 10px; }
+
+/* ===== Paneles de filtros (Inicio y Eventos): cristal transparente y campos de Nuevo / Editar evento ===== */
+:root { --m-flt-bg: rgba(255, 255, 255, .5); }
+body.dark-mode { --m-flt-bg: rgba(16, 16, 18, .5); }
+html body .search-filter-pop.search-filter-pop { width: min(380px, 100vw - 24px); max-width: none; box-sizing: border-box; padding: 18px 16px 16px; border: 0; border-radius: 26px; background: var(--m-flt-bg); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: 0 12px 40px rgba(0, 0, 0, .18); color: var(--m-ink); scrollbar-width: none; }
+html body .search-filter-pop.search-filter-pop::-webkit-scrollbar { display: none; }
+html body .search-filter-pop .sfp-head { font-size: 20px; line-height: 24px; font-weight: 800; }
+html body .search-filter-pop .sfp-clear { position: relative; padding: 4px 0; color: var(--m-ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+html body .search-filter-pop .sfp-clear::after { content: ''; position: absolute; inset: -8px -12px; }
+html body .search-filter-pop .sfp-label { margin: 16px 0 8px; color: var(--m-ink); font-size: 15px; line-height: 20px; }
+html body .search-filter-pop .sfp-chips { gap: 8px; }
+html body .search-filter-pop .sfp-chip.sfp-chip { min-height: 38px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 19px; background-color: var(--m-f); color: var(--m-ink); font-size: 14px; font-weight: 500; transition: box-shadow .15s ease; }
+/* Estados: una sola línea a lo ancho; m-f1…m-f4 los estrechan cuando los números son largos */
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus) { flex-wrap: nowrap; --p: 11px; --g: 6px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus) .sfp-chip.sfp-chip { flex: 1 0 auto; justify-content: center; gap: var(--g); padding: 0 var(--p); line-height: 20px; white-space: nowrap; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus).m-f1 { --p: 9px; --g: 5px; gap: 6px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus).m-f1 .sfp-chip.sfp-chip { font-size: 13px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus):is(.m-f2, .m-f3, .m-f4) { --p: 7px; --g: 4px; gap: 5px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus):is(.m-f2, .m-f3) .sfp-chip.sfp-chip { font-size: 12px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus).m-f4 .sfp-chip.sfp-chip { flex-shrink: 1; min-width: 0; font-size: 11px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus).m-f4 .sfp-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus) .sfp-dot { width: 9px; height: 9px; }
+html body .search-filter-pop :is(#mSfpStatus, #evfStatus):is(.m-f3, .m-f4) .sfp-dot { display: none; }
+html body .search-filter-pop .sfp-chip.m-none { background: none; border: 2px dashed rgba(128, 128, 140, .55); padding: 0 12px; }
+html body .search-filter-pop .sfp-chip.m-none .sfp-dot, html body .search-filter-pop .sfp-chip.m-cat .sfp-dot { display: none; }
+html body .search-filter-pop .sfp-chip.m-cat.m-cat { background-color: var(--m-c); background-size: cover; background-position: center; color: var(--m-ct); }
+html body .search-filter-pop .sfp-chip.m-cat.m-img { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+html body .search-filter-pop .sfp-chip.sfp-chip.on { box-shadow: inset 0 0 0 2px var(--m-ink); }
+html body .search-filter-pop .sfp-chip.m-none.on { border: 2px solid var(--m-ink); box-shadow: none; }
+html body .search-filter-pop .sfp-chip.m-cat.m-cat.on { box-shadow: 0 0 0 2px var(--m-gap), 0 0 0 4px var(--m-ink); }
+:root { --m-gap: rgba(255, 255, 255, .9); }
+body.dark-mode { --m-gap: rgba(20, 20, 24, .9); }
+html body .search-filter-pop .evf-count { font-size: inherit; line-height: inherit; opacity: .7; font-variant-numeric: tabular-nums; }
+html body .search-filter-pop .sfp-seg.sfp-seg { --n: 3; --i: 0; position: relative; gap: 0; padding: 4px; border-radius: 18px; background: var(--m-f); }
+html body .search-filter-pop .sfp-seg div { min-height: 44px; padding: 0 4px; border-radius: 14px; color: var(--m-ink); font-size: 14px; font-weight: 600; white-space: nowrap; position: relative; z-index: 1; flex: 1 1 0; min-width: 0; transition: color .2s ease; }
+html body .search-filter-pop .sfp-seg div.on { background: none !important; color: #1c1c20; box-shadow: none; }
+html body .search-filter-pop .sfp-seg .m-ag-pill { left: 4px; top: 4px; width: calc((100% - 8px) / 3); height: calc(100% - 8px); border-radius: 14px; }
+html body .search-filter-pop input:is(#sfpLocation, #evfLocation) { height: 52px !important; min-height: 52px !important; box-sizing: border-box; margin: 0; padding: 0 16px; border: 0 !important; border-radius: 18px !important; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 16px; font-weight: 600; transition: box-shadow .15s ease; }
+html body .search-filter-pop input:is(#sfpLocation, #evfLocation)::placeholder { color: var(--m-ink2); opacity: .75; font-weight: 400; }
+html body .search-filter-pop input:is(#sfpLocation, #evfLocation):focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+/* La marca se desliza también mientras la app congela las transiciones al repintar */
+html.m-notrans body :is(.sfp-seg, #mEvSort) .m-ag-pill { transition: transform .32s cubic-bezier(.4, 0, .2, 1) !important; }
+html.m-notrans body .sfp-seg div { transition: color .2s ease !important; }
+@media (prefers-reduced-motion: reduce) { html.m-notrans body :is(.sfp-seg, #mEvSort) .m-ag-pill { transition: none !important; } }
+
+/* ===== Aviso de «no hay nada» ===== */
+.m-nothing { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 100%; padding: 56px 24px 24px; text-align: center; color: var(--m-ink); }
+.m-nothing > * { flex: none; }
+.m-nothing-i { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin-bottom: 18px; border-radius: 50%; background: var(--m-seg); }
+.m-nothing-i i { display: block; font-size: 26px; line-height: 1; color: var(--m-ink); }
+.m-nothing-i i::before { display: block; line-height: 1; }
+.m-nothing b { font-size: 20px; line-height: 26px; font-weight: 800; }
+.m-nothing p { max-width: 280px; margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--m-ink2); overflow-wrap: anywhere; text-wrap: balance; }
+html body .m-nothing button.m-hap-host, html body .m-nothing button { width: auto; height: 44px; margin: 20px 0 0; padding: 0 20px; border: 0 !important; border-radius: 22px; background: var(--m-seg) !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-size: 15px; font-weight: 700; }
+
+/* ===== Eventos: orden, tarjetas, grupos y mes ===== */
+#evSortChips { display: none; }
+#mEvSort { flex: none; }
+#mEvSort .m-sort-l { margin: 0 0 8px; font-size: 15px; line-height: 20px; color: var(--m-ink); }
+#mEvSort .m-sort-r { display: flex; align-items: center; gap: 8px; }
+#mEvSort .m-ag-seg { flex: 1; min-width: 0; }
+html body #mEvSort .m-ag-seg.m-ag-seg button:disabled { opacity: .38; }
+html body #upcomingSidebar #mEvSort .ev-chip.ev-chip { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--m-seg); color: var(--m-ink); font-size: 16px; }
+html body #mEvSort .ev-chip i { color: inherit; line-height: 1; }
+#evList .ev-group { display: flex; align-items: center; gap: 8px; margin: 18px 4px 8px; font-size: 17px; line-height: 24px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--m-ink); }
+#evList .ev-group:first-child { margin-top: 6px; }
+#evList .ev-group span { min-width: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--m-seg); font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; }
+@media (max-width: 600px) {
+    html body #eventsPanel { gap: 12px; padding-bottom: 28px; }
+    html body #upcomingSidebar .ev-topbar { padding-left: 18px; }
+    html body #upcomingSidebar #evSearch { margin: 0; }
+    html body #upcomingSidebar #evSearch input { padding-right: 88px; }
+    html body #upcomingSidebar #evSearch #evSearchClear { right: 52px; }
+    html body #upcomingSidebar .upcoming-event-item .upcoming-event-item-title { font-size: 15px; font-weight: 700; }
+    html body #upcomingSidebar .upcoming-event-item .upcoming-event-item-date { font-size: 13px; }
+}
+#evPager span { display: flex; flex-direction: column; align-items: center; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--m-ink2); }
+#evPager b { font-size: 16px; line-height: 21px; font-weight: 800; color: var(--m-ink); }
+#evPager small { font-size: 13px; line-height: 18px; font-weight: 600; }
+#evPager.m-one { min-height: 44px; justify-content: center; }
+html body #upcomingSidebar #evPager .ev-nav { width: 44px; height: 44px; background: var(--m-seg); color: var(--m-ink); }
