@@ -1012,6 +1012,15 @@ body #eventModal #mQuickMic {
 }
 #mQuickMic i { color: inherit; margin: 0; }
 body #eventModal .m-listening #mQuickMic { background: #c62828; color: #fff; animation: m-listen 1.2s ease-in-out infinite; }
+body #eventModal #mQuickMic { transition: transform .15s ease, opacity .15s ease, background-color .2s ease; }
+body #eventModal #mQuickMic#mQuickMic.m-press { transform: scale(.86) !important; opacity: .65; }
+body #eventModal .m-waiting #mQuickMic { animation: m-wait 1.3s ease-in-out infinite; }
+@keyframes m-wait { 50% { box-shadow: 0 0 0 6px var(--q-bg); transform: scale(1.07); } }
+/* Sin reconocimiento de voz (app instalada en iPhone): el campo ocupa todo y es él quien recibe el toque del micrófono */
+.m-q-kb .m-q-field { position: relative; }
+html body #eventModal#eventModal .m-q-kb #mQuickText#mQuickText { padding-right: 54px !important; }
+html body #eventModal#eventModal .m-q-kb #mQuickMic { position: absolute; right: 5px; bottom: 5px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { body #eventModal .m-waiting #mQuickMic, body #eventModal .m-listening #mQuickMic { animation: none; } }
 @keyframes m-listen { 50% { box-shadow: 0 0 0 7px rgba(198, 40, 40, .25); } }
 .m-q-hint { margin: 8px 6px 0; font-size: 14px; line-height: 1.4; }
 .m-q-got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -1891,3 +1900,25 @@ html body #mEvSort .ev-chip i { color: inherit; line-height: 1; }
 #evPager small { font-size: 13px; line-height: 18px; font-weight: 600; }
 #evPager.m-one { min-height: 44px; justify-content: center; }
 html body #upcomingSidebar #evPager .ev-nav { width: 44px; height: 44px; background: var(--m-seg); color: var(--m-ink); }
+
+/* ===== Guardar evento, Plantilla e Invitar: pastillas de la misma altura, siempre en una línea ===== */
+@media (max-width: 600px) {
+    html body #eventModal#eventModal .form-actions { gap: 8px !important; padding-top: 12px; padding-left: 18px; padding-right: 18px; border-top: 0; background: linear-gradient(var(--m-bar), var(--m-bar)), var(--m-bar); }   /* doble capa: que no asome el texto del formulario bajo los botones suaves */
+    html body #eventModal#eventModal .form-actions button.secondary, html body #eventModal#eventModal .form-actions button[type="submit"] {
+        flex: 0 0 auto !important; height: 50px; margin: 0; padding: 0 15px !important; gap: 7px !important; border: 0 !important; border-radius: 25px !important;
+        font-size: 14px !important; font-weight: 700; line-height: 1; box-shadow: none !important; transform: none; transition: transform .15s ease, opacity .15s ease;
+    }
+    html body #eventModal#eventModal .form-actions button[type="submit"] { flex: 1 1 auto !important; background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+    html body #eventModal#eventModal .form-actions button.secondary { background: var(--m-seg) !important; color: var(--m-ink) !important; }
+    html body #eventModal#eventModal .form-actions button i { font-size: 14px !important; line-height: 1; color: inherit !important; }
+    html body #eventModal#eventModal .form-actions button:active { transform: scale(.96); opacity: .8; }
+}
+@media (max-width: 409px) {
+    html body #eventModal#eventModal .form-actions { gap: 6px !important; padding-left: 14px; padding-right: 14px; }
+    html body #eventModal#eventModal .form-actions button.secondary, html body #eventModal#eventModal .form-actions button[type="submit"] { padding: 0 12px !important; gap: 6px !important; font-size: 13px !important; }
+}
+/* En pantallas muy estrechas, Plantilla e Invitar van sin icono: así caben los tres nombres enteros */
+@media (max-width: 359px) {
+    html body #eventModal#eventModal .form-actions button.secondary, html body #eventModal#eventModal .form-actions button[type="submit"] { padding: 0 11px !important; }
+    html body #eventModal#eventModal .form-actions button.secondary i { display: none; }
+}

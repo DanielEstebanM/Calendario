@@ -1510,11 +1510,64 @@ window.mHaptic = (function () {
     // allí se usa el micrófono del teclado, que escribe en este mismo campo.
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const installedIOS = navigator.standalone === true;
-    const KEYBOARD = 'Toca el micrófono del teclado y di la frase. Se rellena según hablas.';
+    const KEYBOARD = 'Ahora toca el micrófono del teclado y di la frase.';
     let rec = null, keyboardOnly = !Rec || installedIOS;
     function say(t) { hint.textContent = t; hint.hidden = !t; }
-    function stopMic() { const r = rec; rec = null; box.classList.remove('m-listening'); mic.setAttribute('aria-label', 'Dictar el evento'); if (r) { try { r.abort(); } catch (e) { } } }
-    function useKeyboard() { say(KEYBOARD); text.focus(); text.setSelectionRange(text.value.length, text.value.length); }
+    function stopMic() { const r = rec; rec = null; box.classList.remove('m-listening'); mic.setAttribute('aria-label', 'Dictar el evento'); kbOff(); if (r) { try { r.abort(); } catch (e) { } } }
+    function useKeyboard() { kbMode(); text.focus(); text.setSelectionRange(text.value.length, text.value.length); kbWait(); }
+
+    // Con el teclado: una web no puede encender su micrófono ni saber si está escuchando. El botón late hasta que
+    // entra texto; se nota que es dictado porque entra por palabras y no letra a letra.
+    const QUIET = 2500;   // ms sin texto nuevo: se ha dejado de hablar
+    let armed = false, quiet = 0, size = 0, letters = 0;
+    function kbMode() { box.classList.toggle('m-q-kb', keyboardOnly); }   // el toque del botón lo recibe el propio campo
+    function kbWait() {
+        clearTimeout(quiet);
+        armed = true; letters = 0; size = text.value.length;
+        box.classList.remove('m-listening'); box.classList.add('m-waiting');
+        say(KEYBOARD);
+    }
+    function kbOff() {
+        clearTimeout(quiet);
+        if (!armed) return;
+        armed = false;
+        box.classList.remove('m-waiting', 'm-listening');
+        say('');
+    }
+    text.addEventListener('input', (e) => {
+        const grown = text.value.length - size, type = e.inputType || '';
+        size = text.value.length;
+        if (!armed) return;
+        const on = box.classList.contains('m-listening');
+        if (/^insertFrom/.test(type)) { kbOff(); return; }   // pegado
+        if (/Dictation/i.test(type) || grown > 1 || (on && !/^delete/.test(type) && grown !== 1)) {
+            letters = 0;
+            box.classList.remove('m-waiting'); box.classList.add('m-listening');
+        } else if (grown === 1 && ++letters > 2) { kbOff(); return; }   // está escribiendo a mano
+        if (!box.classList.contains('m-listening')) { say(KEYBOARD); return; }
+        say('Te escucho…');
+        clearTimeout(quiet);
+        // Sigue atento mientras el teclado esté abierto: si se vuelve a hablar, se enciende otra vez
+        quiet = setTimeout(() => { box.classList.remove('m-listening'); say(''); window.mHaptic.tick(); }, QUIET);
+    });
+    text.addEventListener('blur', kbOff);
+
+    // Efecto al pulsar, y el toque sobre el micrófono cuando lo recibe el campo
+    const field = box.querySelector('.m-q-field');
+    const onMic = (x, y) => { const m = mic.getBoundingClientRect(); return x >= m.left - 6 && x <= m.right + 8 && y >= m.top - 6 && y <= m.bottom + 8; };
+    const release = () => mic.classList.remove('m-press');
+    let from = null;
+    field.addEventListener('pointerdown', (e) => {
+        from = onMic(e.clientX, e.clientY) ? { x: e.clientX, y: e.clientY } : null;
+        if (from) mic.classList.add('m-press');
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => field.addEventListener(t, release));
+    text.addEventListener('click', (e) => {
+        if (!keyboardOnly || !from || !onMic(e.clientX, e.clientY)) return;
+        from = null;
+        window.mHaptic.tick();
+        kbWait();
+    });
     function listen() {
         const before = text.value.trim();
         const me = rec = new Rec();
@@ -1546,7 +1599,27 @@ window.mHaptic = (function () {
         if (rec) { try { rec.stop(); } catch (e) { stopMic(); } return; }
         if (keyboardOnly) useKeyboard(); else { text.blur(); listen(); }
     });
+    kbMode();
     say('');
+})();
+
+// ===== App instalada en iPhone: al cerrarse el teclado, los toques vuelven a su sitio =====
+// iOS puede dejar la página desplazada por dentro (WebKit 254861): se ve bien, pero el dedo cae en otro lado hasta que algo se mueve.
+(function () {
+    'use strict';
+    const vv = window.visualViewport;
+    if (navigator.standalone !== true || !vv) return;
+    const editing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+    let timer = 0;
+    function settle() {
+        if (editing() || vv.scale > 1.01) return;
+        const x = window.scrollX, y = window.scrollY;
+        window.scrollTo(x, y > 0 ? y - 1 : 1);
+        requestAnimationFrame(() => window.scrollTo(x, y));
+    }
+    const later = () => { clearTimeout(timer); timer = setTimeout(settle, 350); };   // cuando el teclado ya ha bajado
+    document.addEventListener('focusout', later);
+    vv.addEventListener('resize', () => { if (vv.offsetTop > 0) later(); });
 })();
 
 // ===== Agenda: tocar un evento lleva a él, y desde allí se puede volver =====
@@ -3202,4 +3275,17 @@ window.mEmpty = function (icon, title, text, action, fn) {
         return r;
     };
     renderEventsPanel();
+})();
+
+// ===== Nuevo / Editar evento: Guardar destaca; Plantilla e Invitar, con nombre corto para que quepan en una línea =====
+(function () {
+    'use strict';
+    const bar = document.querySelector('#eventForm .form-actions');
+    [[bar.querySelector('button[type="submit"]'), 'Guardar evento'], [document.getElementById('saveTemplateBtn'), 'Plantilla', 'Guardar como plantilla'], [document.getElementById('inviteEventBtn'), 'Invitar']].forEach(([btn, name, full]) => {
+        const span = document.createElement('span'), icon = btn.querySelector('i');
+        [...btn.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
+        span.textContent = name;
+        icon.after(span);
+        if (full) btn.setAttribute('aria-label', full);
+    });
 })();
