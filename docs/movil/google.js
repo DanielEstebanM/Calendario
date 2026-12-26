@@ -4,7 +4,7 @@
    La pantalla de la cuenta está en account.js. */
 
 // ▼▼▼ IDENTIFICADOR DE CLIENTE DE GOOGLE: pégalo entre las comillas (termina en .apps.googleusercontent.com). No es secreto. ▼▼▼
-window.GOOGLE_CLIENT_ID = '';
+window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.googleusercontent.com';
 // ▲▲▲ Es lo único que hay que rellenar. ▲▲▲
 
 (function () {
