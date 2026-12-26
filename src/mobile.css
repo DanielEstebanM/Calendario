@@ -840,6 +840,7 @@ body.dark-mode #mSettings { --m-set-ink2: #cbcbd1; --m-set-card: rgba(42, 42, 46
 }
 #mSettings .m-set-main i { font-size: 20px; color: inherit; }
 #mSettings .m-set-soft { margin-top: 8px; background: var(--m-set-sel); color: var(--m-ink); }
+#mSettings .m-set-main[hidden], #mSettings .m-set-note[hidden] { display: none; }
 #mSettings .m-set-note { display: block; margin-top: 12px; font-size: 13px; line-height: 1.4; color: var(--m-set-ink2); }
 #mSettings .m-set-row { width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 0; display: flex; align-items: center; gap: 14px; }
 #mSettings .m-set-row:active { background: var(--m-set-sel); }
@@ -1995,3 +1996,75 @@ html body #inviteShareModal .m-inv-web p { margin: 8px 0 0; font-size: 13px; lin
 /* La barra de Guardar queda justo detrás de la hoja y se transparentaba */
 html body #eventModal .form-actions { transition: opacity .2s ease; }
 html body:has(#inviteShareModal:not(.m-out)) #eventModal .form-actions { opacity: 0; }
+
+/* ===== Google Drive: avisos con varias líneas ===== */
+#confirmMessage { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ===== Tu cuenta: tarjeta en Ajustes y pantalla de perfil ===== */
+#mSettings #mAccCard { width: 100%; min-height: 84px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: var(--m-set-card); }
+#mSettings #mAccCard:active { opacity: .75; }
+#mSettings #mAccCard .m-set-tx b { font-size: 18px; font-weight: 800; }
+#mSettings .m-set-tx b, #mSettings .m-set-tx small { overflow-wrap: anywhere; }
+.m-acc-face {
+    flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    background: var(--m-ink); color: var(--m-set-on); font-size: 24px; font-weight: 800; line-height: 1;
+}
+.m-acc-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-acc-face i { font-size: .9em; color: inherit; }
+html body #mSettings #mAccount { position: absolute; left: 0; right: 0; bottom: 0; top: var(--m-top); height: auto; }
+#mSettings > .m-set-scroll { transition: opacity .22s ease, transform .28s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+#mSettings.m-acc-open > .m-set-scroll:not(#mAccount), #mSettings > #mAccount:not(.open) { opacity: 0; visibility: hidden; transition: opacity .18s ease, transform .28s cubic-bezier(.3, .8, .3, 1), visibility 0s linear .28s; }
+#mSettings.m-acc-open > .m-set-scroll:not(#mAccount) { transform: translateX(-28px); }
+#mSettings > #mAccount:not(.open) { transform: translateX(28px); }
+@media (prefers-reduced-motion: reduce) { #mSettings > .m-set-scroll#mAccount, #mSettings > .m-set-scroll { transform: none !important; transition: none !important; } }
+#mAccount { outline: none; }
+#mAccount .m-acc-top { flex: none; display: flex; align-items: center; gap: 4px; margin: -3px 0 -2px -10px; }
+#mAccount .m-acc-top .m-set-title { margin: 0; }
+#mSettings .m-acc-back { width: 44px; height: 44px; padding: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.m-acc-view { flex: none; display: flex; flex-direction: column; gap: 12px; }
+#mAccount [hidden] { display: none !important; }
+#mAccount .m-acc-hero { position: relative; padding: 30px 20px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+#mAccount .m-acc-hero > * { position: relative; }
+#mAccount .m-acc-hero > .m-acc-back-img {
+    position: absolute; inset: 0 0 auto; height: 150px; opacity: .5; background: linear-gradient(120deg, rgba(var(--bg-anim-color-2), .55), rgba(var(--bg-anim-color), .15)); background-size: 100% 100%;
+    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+}
+#mAccount .m-acc-hero .m-acc-face { width: 112px; height: 112px; font-size: 48px; box-shadow: 0 0 0 4px var(--m-set-on), 0 10px 26px rgba(0, 0, 0, .2); }
+#mAccOut .m-acc-face { margin-bottom: 18px; }
+#mAccOut h3 { font-size: 21px; }
+#mAccOut .m-acc-hero p { margin: 6px 0 0; font-size: 15px; max-width: 320px; }
+#mSettings .m-acc-photo { position: relative; padding: 0; border-radius: 50%; }
+.m-acc-cam {
+    position: absolute; right: -2px; bottom: -2px; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--m-ink); color: var(--m-set-on); box-shadow: 0 0 0 4px var(--m-set-on);
+}
+.m-acc-cam i { font-size: 15px; color: inherit; }
+#mSettings .m-acc-name { min-height: 44px; max-width: 100%; margin-top: 12px; padding: 4px 12px; border-radius: 16px; display: flex; align-items: center; gap: 10px; text-align: center; }
+#mSettings .m-acc-name b { font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -.3px; overflow-wrap: anywhere; }
+#mSettings .m-acc-name i { flex: none; font-size: 14px; color: var(--m-set-ink2); }
+#mSettings #mAccNameIn {
+    width: min(100%, 320px); height: 48px !important; margin: 10px 0 6px !important; padding: 0 14px !important; border: 0 !important; border-radius: 16px !important; background: var(--m-set-sel) !important; color: var(--m-ink) !important;
+    font-family: inherit; font-size: 20px !important; font-weight: 800 !important; text-align: center; outline: 2px solid var(--m-ink); box-shadow: none !important;
+}
+#mAccount #mAccMail { margin: 0; overflow-wrap: anywhere; }
+#mSettings .m-acc-reset { min-height: 44px; margin: 4px 0 -12px; padding: 0 14px; border-radius: 22px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+#mAccount .m-acc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 6px; text-align: center; }
+#mAccount .m-acc-stats div + div { border-left: 1px solid var(--m-set-line); }
+#mAccount .m-acc-stats b { display: block; font-size: 24px; line-height: 1.2; font-weight: 800; }
+#mAccount .m-acc-stats small { font-size: 13px; color: var(--m-set-ink2); }
+#mAccount .m-acc-state { display: flex; align-items: baseline; gap: 9px; }
+#mAccount .m-acc-state::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #22a45a; }
+#mAccount .m-acc-state[data-tone="warn"]::before { background: #e08a00; }
+#mAccount .m-acc-state[data-tone="busy"]::before { background: #2f7bea; }
+#mAccSync[aria-busy="true"] i { animation: m-acc-turn 1s linear infinite; }
+@keyframes m-acc-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #mAccSync[aria-busy="true"] i { animation: none; } }
+#mAccount .m-acc-devs h3 { padding: 16px 16px 4px; }
+#mAccDevs > div, #mAccount .m-acc-list > div { min-height: 60px; padding: 8px 16px; display: flex; align-items: center; gap: 14px; }
+#mAccDevs > div + div, #mAccount .m-acc-list > div + div, #mAccount .m-set-row + .m-set-row { border-top: 1px solid var(--m-set-line); }
+#mAccDevs i, #mAccount .m-acc-list i { flex: none; width: 24px; text-align: center; font-size: 19px; color: var(--m-ink); }
+#mAccount .m-acc-list span { font-size: 15px; line-height: 1.35; }
+#mSettings .m-acc-bad b { color: #c4232b; }
+body.dark-mode #mSettings .m-acc-bad b { color: #ff8a8a; }
+#mAccount .m-acc-legal { flex: none; align-self: center; min-height: 44px; padding: 0 14px; display: flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--m-ink); text-underline-offset: 3px; }
+#mAccount .m-acc-since { text-align: center; font-size: 13px; color: var(--m-set-ink2); padding: 4px 0; }

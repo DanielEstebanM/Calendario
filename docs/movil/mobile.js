@@ -488,6 +488,7 @@
     }
     function paint() {
         $('mSetBackupTxt').textContent = backupText();
+        if (window.mAccount) window.mAccount.paint();
         $('mSetSync').querySelector('small').textContent = syncText();
         const theme = read(THEME) === 'auto' ? 'auto' : (isDarkMode ? 'dark' : 'light');
         select('.m-set-seg', (b) => b.dataset.themeOpt === theme);
@@ -734,7 +735,8 @@
     window.mSettings = {
         isOpen: () => el.classList.contains('open'),
         open: () => { still(paint); el.firstChild.scrollTop = 0; el.classList.add('open'); },
-        close: () => el.classList.remove('open')
+        close: () => el.classList.remove('open'),
+        keys: SETTINGS, apply: applySettings, backupText   // los usan también google.js y account.js
     };
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && window.mSettings.isOpen() && !anyModalOpen()) window.mSettings.close();
@@ -1830,7 +1832,7 @@ window.mHaptic = (function () {
     function lastSafe() {   // cuenta también lo que ya se ha guardado con la sincronización
         let sync = 0;
         try { if (window.ghSync && window.ghSync.active()) sync = +new Date(JSON.parse(get('calGhSync')).at) || 0; } catch (e) { }
-        return Math.max(Number(get('mLastBackup')) || 0, sync);
+        return Math.max(Number(get('mLastBackup')) || 0, sync, window.mGoogle ? window.mGoogle.lastSync() : 0);
     }
     function ask() {
         const now = Date.now(), last = lastSafe();

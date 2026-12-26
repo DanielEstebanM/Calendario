@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261226030000';
+const VERSION = '20261226220000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -8,6 +8,8 @@ const FILES = [
  "index.html",
  "js/app.js",
  "manifest.webmanifest",
+ "movil/account.js",
+ "movil/google.js",
  "movil/icon-192.png",
  "movil/icon-512.png",
  "movil/icon-maskable-512.png",
@@ -20,6 +22,7 @@ const FILES = [
  "movil/mobile.css",
  "movil/mobile.js",
  "movil/shim.js",
+ "privacidad.html",
  "vendor/fontawesome/css/all.min.css",
  "vendor/fontawesome/webfonts/fa-brands-400.woff2",
  "vendor/fontawesome/webfonts/fa-regular-400.woff2",

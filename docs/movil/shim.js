@@ -3,6 +3,14 @@
 (function () {
     'use strict';
 
+    // ---------- Vuelta de Google (movil/google.js): el permiso llega en la dirección y se quita de ella enseguida ----------
+    if (/[#&]state=g\./.test(location.hash)) {
+        const back = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+        if (window.top !== window) { window.parent.postMessage({ mGoogle: back }, location.origin); return; }   // renovación en segundo plano
+        history.replaceState(null, '', location.pathname);
+        window.__googleBack = back;
+    }
+
     // ---------- IndexedDB mínima (clave -> valor) ----------
     const DB_NAME = 'calendario-movil', STORE = 'kv';
     let dbp = null;
@@ -75,6 +83,7 @@
     window.store = {
         loadSync: () => cache,
         save: (data) => { cache = data; pending = data; clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 250); return Promise.resolve(true); },
+        flush: () => flushSave(),
         flash: () => { },
         notify: async (p) => {
             try {
@@ -140,6 +149,13 @@
                 window.__movilDocs.add(p.stored);
                 return { ok: true };
             } catch (e) { console.error(e); return { ok: false }; }
+        },
+        // Al cambiar de cuenta: fuera los Word/PDF de la anterior
+        clearDocuments: async () => {
+            const d = await db(), t = d.transaction(STORE, 'readwrite');
+            window.__movilDocs.forEach((k) => t.objectStore(STORE).delete('doc:' + k));
+            window.__movilDocs.clear();
+            return new Promise((res) => { t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); });
         },
         // "Abrir": PDF en otra pestaña; Word se descarga para abrirlo con la app del móvil
         openDocument: async (stored) => {
@@ -223,6 +239,8 @@
         // Cuando app.js ya está cargado se añaden los gestos y ajustes propios del móvil
         addScript('js/app.js', () => {
             addScript('movil/mobile.js');
+            addScript('movil/account.js');  // pantalla de la cuenta
+            addScript('movil/google.js');   // sesión y sincronización con Google Drive
             requestAnimationFrame(() => setTimeout(loadDeferredLibs, 0));
         });
     }

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidad · Kronos</title>
+<meta name="description" content="Qué datos usa Kronos, la app de calendario, dónde se guardan y cómo borrarlos.">
+<meta name="theme-color" content="#f6dcdc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1213" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="movil/icon-192.png">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root { color-scheme: light dark; --ink: #1c1c20; --ink2: #4d4d55; --card: rgba(255, 255, 255, .8); --line: rgba(28, 28, 32, .12); --on: #fff; --bg: #fdf7f7; --wash: rgba(220, 30, 30, .3); }
+@media (prefers-color-scheme: dark) { :root { --ink: #f4f4f6; --ink2: #cbcbd1; --card: rgba(42, 42, 46, .78); --line: rgba(255, 255, 255, .13); --on: #18181b; --bg: #121113; --wash: rgba(180, 0, 0, .34); } }
+* { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; min-height: 100vh; font: 400 16px/1.55 Nunito, system-ui, sans-serif; color: var(--ink); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(70% 45% at 85% 5%, var(--wash), transparent), radial-gradient(60% 40% at 0 75%, var(--wash), transparent); }
+main { max-width: 680px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+header { padding: 12px 4px 10px; }
+header img { width: 64px; height: 64px; border-radius: 16px; display: block; margin-bottom: 16px; }
+h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.4px; text-wrap: balance; }
+header p { margin: 8px 0 0; font-size: 17px; color: var(--ink2); }
+section { background: var(--card); border-radius: 22px; padding: 18px; }
+h2 { margin: 0 0 6px; font-size: 19px; line-height: 1.35; font-weight: 700; }
+p, ul { margin: 0; } p + p, ul + p, p + ul { margin-top: 10px; }
+ul { padding-left: 20px; } li + li { margin-top: 6px; }
+a { color: inherit; font-weight: 700; text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; border-radius: 6px; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: var(--ink); color: var(--on); text-decoration: none; }
+footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">Volver a la app</a>
+<header>
+<img src="movil/icon-192.png" alt="">
+<h1>Privacidad de Kronos</h1>
+<p>Kronos es una app de calendario para organizar eventos, notas y documentos. Lo que guardas en ella es tuyo: su desarrollador no lo ve ni lo guarda.</p>
+</header>
+
+<section>
+<h2>Dónde están tus datos</h2>
+<p>Tus eventos, notas, documentos y ajustes se guardan en tu propio dispositivo, dentro del navegador o de la app instalada. Kronos funciona sin cuenta y no tiene servidores que reciban tus datos. Tampoco lleva publicidad ni herramientas que midan lo que haces.</p>
+</section>
+
+<section>
+<h2>Si entras con Google</h2>
+<p>Es opcional y sirve para tener lo mismo en todos tus dispositivos. Kronos pide a Google solo esto:</p>
+<ul>
+<li><b>Tu nombre, tu correo y tu foto</b>, para mostrar tu cuenta dentro de la app.</li>
+<li><b>Una carpeta privada en tu Google Drive</b>, reservada a la app. Ahí se guardan tus eventos, notas, carpetas, categorías, documentos y ajustes, el nombre y la foto que elijas en Kronos y la lista de los dispositivos que usas.</li>
+</ul>
+<p>Kronos no puede ver, cambiar ni borrar ningún otro archivo de tu Drive.</p>
+<p>Los datos viajan cifrados (HTTPS) directamente entre tu dispositivo y Google. El permiso para entrar se guarda en tu dispositivo y dura una hora.</p>
+</section>
+
+<section>
+<h2>Con quién se comparten</h2>
+<p>Los datos de tu cuenta de Google no se venden, no se comparten con nadie y no se usan para publicidad ni para entrenar modelos de inteligencia artificial. Solo se usan para que funcione lo que ves en la app.</p>
+<p>Algunas funciones usan otros servicios, y solo cuando tú las utilizas:</p>
+<ul>
+<li><b>Buscar un lugar:</b> lo que escribes en ese campo se envía a Photon, el buscador de lugares de Komoot. Al abrir un lugar en el mapa, se abre Google Maps.</li>
+<li><b>Dictar por voz:</b> el audio lo trata el servicio de voz de tu navegador o de tu teléfono. Kronos solo recibe el texto.</li>
+<li><b>Invitar a un evento:</b> quien reciba la invitación verá los datos de ese evento.</li>
+<li><b>Sincronizar con GitHub:</b> si lo activas, tus datos se guardan en el repositorio que indiques, con tu propia cuenta.</li>
+</ul>
+<p>La página está alojada en GitHub Pages, que puede registrar la dirección IP de quien la visita.</p>
+</section>
+
+<section id="borrar">
+<h2>Cuánto se guardan y cómo borrarlos</h2>
+<p>Se conservan hasta que tú los borres:</p>
+<ul>
+<li><b>En Google Drive:</b> en Ajustes, toca tu cuenta y luego «Eliminar mis datos de Google».</li>
+<li><b>En tu dispositivo:</b> al cerrar sesión, elige «Cerrar y quitarlos de aquí». También se borran al eliminar los datos de esta web en tu navegador.</li>
+<li><b>El permiso de Google:</b> puedes retirarlo cuando quieras en <a href="https://myaccount.google.com/connections">las conexiones de tu cuenta de Google</a>.</li>
+</ul>
+<p>Los Word y PDF que borras en la app pueden seguir hasta unos 30 días en tu carpeta privada de Drive, por si deshaces el borrado.</p>
+</section>
+
+<section id="condiciones">
+<h2>Condiciones de uso</h2>
+<p>Kronos es gratuita y se ofrece tal como está, sin garantía de que funcione siempre sin errores. Tú decides qué guardas en ella y eres responsable de ello. Guarda una copia de vez en cuando desde Ajustes.</p>
+</section>
+
+<section>
+<h2>Cambios y contacto</h2>
+<p>Si cambia la forma de usar tus datos, se explicará en esta página y se avisará en la app.</p>
+<p>Para cualquier duda, escribe a <a href="mailto:estebanmiranda.daniel@gmail.com">estebanmiranda.daniel@gmail.com</a>.</p>
+</section>
+<footer>Última actualización: 26 de diciembre de 2026</footer>
+</main>
+</body>
+</html>
