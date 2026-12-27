@@ -2289,3 +2289,19 @@ html:not(.m-in)::before { content: ''; position: fixed; inset: 0; z-index: 21474
 .m-fx-move { position: relative; z-index: 2; }
 /* La raya se dibuja de izquierda a derecha; al acabar queda la de siempre */
 html body .m-fx-strike.m-fx-strike:not(#_#_) { text-decoration-color: transparent !important; background-image: linear-gradient(currentColor, currentColor) !important; background-position: 0 56% !important; background-repeat: no-repeat !important; background-size: 0 1.5px; }
+
+/* ===== Nombres de evento largos: se leen enteros, en varias líneas, sin carteles emergentes ===== */
+html body :is(.event-item .event-title, .upcoming-event-item .upcoming-event-item-title, .dropdown-event-item .dropdown-event-title, #mSearchList .m-sr-tx b, #agendaPopup .m-pk-tx b, #dayEventsModal .event-title-text):not(#_) {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.3; height: auto; max-height: none;
+}
+html body #agendaPopup .m-peek { height: auto; min-height: 64px; }
+.m-busy-b li:not(#_) { padding: 6px 0; box-sizing: border-box; }
+.m-busy-b li span:not(#_), .m-busy-t small:not(#_) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+/* Agenda: el bloque no cambia de tamaño; el nombre ocupa las líneas que caben (fitNames, al final de mobile.js) */
+html body #agendaPopup .m-ad-chip:not(#_) { height: auto; min-height: 36px; padding: 8px 14px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+html body #agendaPopup:not(.m-v-7) .agenda-event-item.wk-chip:not(#_) { height: auto; min-height: 26px; padding-top: 5px; padding-bottom: 5px; }
+html body #agendaPopup:not(.m-v-7) .wk-chip .event-title-sm:not(#_) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 15px; white-space: normal; overflow-wrap: anywhere; }
+html body #agendaPopup .agenda-event-item.m-fit-tight:not(#_) { align-items: center; padding-top: 3px; padding-bottom: 3px; }
+html body #agendaPopup .agenda-event-item.m-fit:not(#_) .event-title-sm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--m-lines, 1); line-clamp: var(--m-lines, 1); line-height: 15px; white-space: normal; overflow-wrap: anywhere; overflow: hidden; }
+html body #agendaPopup .agenda-event-item.m-fit-solo:not(#_) .event-time-sm { display: none; }
+html body #agendaPopup .agenda-event-item.m-done:not(#_) .event-text-sm { padding-right: 14px; }
