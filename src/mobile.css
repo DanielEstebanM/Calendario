@@ -2025,11 +2025,16 @@ html body #mSettings #mAccount { position: absolute; left: 0; right: 0; bottom: 
 #mAccount [hidden] { display: none !important; }
 #mAccount .m-acc-hero { position: relative; padding: 30px 20px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 #mAccount .m-acc-hero > * { position: relative; }
-#mAccount .m-acc-hero > .m-acc-back-img {
-    position: absolute; inset: 0 0 auto; height: 150px; opacity: .5; background: linear-gradient(120deg, rgba(var(--bg-anim-color-2), .55), rgba(var(--bg-anim-color), .15)); background-size: 100% 100%;
-    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+/* Detrás de la foto, solo cristal: aros finos que se apagan hacia fuera y luz desde arriba. Sin copia borrosa de la foto */
+#mAccount .m-acc-hero { --a: 28, 28, 40; --r: .05; --ring: rgba(28, 28, 40, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+body.dark-mode #mAccount .m-acc-hero { --a: 255, 255, 255; --r: .075; --ring: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13); }
+#mAccount .m-acc-hero > .m-acc-halo {
+    position: absolute; left: 50%; top: 88px; width: 440px; height: 440px; margin: -220px 0 0 -220px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(var(--a), var(--r)) 0 84px, transparent 84.6px), radial-gradient(circle, rgba(var(--a), calc(var(--r) * .62)) 0 116px, transparent 116.6px),
+        radial-gradient(circle, rgba(var(--a), calc(var(--r) * .42)) 0 154px, transparent 154.6px), radial-gradient(circle, rgba(var(--a), calc(var(--r) * .28)) 0 200px, transparent 200.6px);
+    -webkit-mask-image: linear-gradient(#000 25%, transparent 72%); mask-image: linear-gradient(#000 25%, transparent 72%);
 }
-#mAccount .m-acc-hero .m-acc-face { width: 112px; height: 112px; font-size: 48px; box-shadow: 0 0 0 4px var(--m-set-on), 0 10px 26px rgba(0, 0, 0, .2); }
+#mAccount .m-acc-hero .m-acc-face { width: 112px; height: 112px; font-size: 48px; box-shadow: 0 0 0 5px var(--ring), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 12px 28px rgba(0, 0, 0, .22); }
 #mAccOut .m-acc-face { margin-bottom: 18px; }
 #mAccOut h3 { font-size: 21px; }
 #mAccOut .m-acc-hero p { margin: 6px 0 0; font-size: 15px; max-width: 320px; }
@@ -2063,6 +2068,7 @@ html body #mSettings #mAccount { position: absolute; left: 0; right: 0; bottom: 
 #mAccDevs > div, #mAccount .m-acc-list > div { min-height: 60px; padding: 8px 16px; display: flex; align-items: center; gap: 14px; }
 #mAccDevs > div + div, #mAccount .m-acc-list > div + div, #mAccount .m-set-row + .m-set-row { border-top: 1px solid var(--m-set-line); }
 #mAccDevs i, #mAccount .m-acc-list i { flex: none; width: 24px; text-align: center; font-size: 19px; color: var(--m-ink); }
+#mSettings .m-acc-drop { flex: none; margin-left: auto; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--m-set-sel); font-size: 14px; font-weight: 700; }
 #mAccount .m-acc-list span { font-size: 15px; line-height: 1.35; }
 #mSettings .m-acc-bad b { color: #c4232b; }
 body.dark-mode #mSettings .m-acc-bad b { color: #ff8a8a; }
@@ -2274,3 +2280,12 @@ html:not(.m-in)::before { content: ''; position: fixed; inset: 0; z-index: 21474
 #mIntro.is-calm * { animation: none !important; }
 #mIntro.is-calm .m-in-glass { transform: translate(10px, 10px); }
 #mIntro.is-calm .m-in-shine { display: none; }
+/* Al cambiar de modo entra con un fundido */
+#mIntro.is-again { animation: mInCover .22s ease-out both; }
+@keyframes mInCover { from { opacity: 0; } }
+
+/* ===== Eventos que se marcan como hechos o se borran (las mueve el final de mobile.js) ===== */
+.m-fx-ghost { position: absolute !important; margin: 0 !important; pointer-events: none !important; box-sizing: border-box !important; z-index: 3; transition: none !important; animation: none !important; }
+.m-fx-move { position: relative; z-index: 2; }
+/* La raya se dibuja de izquierda a derecha; al acabar queda la de siempre */
+html body .m-fx-strike.m-fx-strike:not(#_#_) { text-decoration-color: transparent !important; background-image: linear-gradient(currentColor, currentColor) !important; background-position: 0 56% !important; background-repeat: no-repeat !important; background-size: 0 1.5px; }

@@ -292,6 +292,7 @@
 
     function row(ev, day, extra) {
         const r = el('div', 'm-pl-row' + (isEventDone(ev) ? ' m-pl-done' : '')), dot = el('i', 'm-pl-dot'), main = button('m-pl-ev', '', () => openSnooze(ev.id, ev.start));
+        r.dataset.key = ev.id + '|' + ev.start;
         dot.style.background = catColor(ev);
         const until = time(ev) && ev.endTime ? 'Hasta las ' + ev.endTime.substring(0, 5) : time(ev) ? '' : 'Todo el día';
         const sub = [until, ev.location].filter(Boolean).join(' · ');
