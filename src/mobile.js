@@ -1,5 +1,68 @@
 /* Calendario (versión móvil) — gestos y ajustes que solo existen en el móvil.
    Se carga después de app.js y no modifica el comportamiento del PC. */
+
+// ===== Festivos con dibujo y tu cumpleaños (27/12/2026) =====
+// Los dibujos están en movil/festivos/ y su sitio, su letra y su color, al final de mobile.css.
+(function () {
+    'use strict';
+    const KEY = 'mCumple';   // «mes-día-adorno»; vacío si se ha quitado
+    HOLIDAYS['1-14'].key = 'valentin'; HOLIDAYS['9-31'].key = 'brujas'; HOLIDAYS['11-25'].key = 'navidad';
+    _holidayYears.clear();   // app.js ya ha dibujado un mes con los nombres de antes
+    const ART = ['valentin', 'brujas', 'navidad', 'ano-nuevo', 'reyes', 'padre', 'madre', 'pascua', 'cumple-1', 'cumple-2', 'cumple-3'];
+    ART.forEach((k) => { IMAGE_HOLIDAYS.add(k); HOLIDAY_MODAL_CLASSES.push('holiday-modal-' + k); });
+
+    function parse(v) {
+        const m = /^(\d{1,2})-(\d{1,2})-([123])$/.exec(v || '');
+        if (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < 1 || +m[2] > new Date(2024, +m[1], 0).getDate()) return null;
+        return { month: +m[1], day: +m[2], art: +m[3] };
+    }
+    const get = () => { try { return parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+
+    const base = window.holidaysOfYear, years = new Map();
+    window.holidaysOfYear = function (y) {
+        if (years.has(y)) return years.get(y);
+        const map = Object.assign({}, base(y));
+        // Si el día ya era festivo, se queda con los dos nombres y sigue contando como festivo
+        const put = (dt, key, name) => {
+            const s = formatDate(dt), was = map[s] && map[s].key !== 'puente' ? map[s] : null;
+            map[s] = { key, name: was ? was.name + ' · ' + name : name, off: !!(was && was.off), skip: !!(was && (was.skip || was.key === 'regional')) };
+        };
+        const redraw = (m, d, key) => { const s = formatDate(new Date(y, m, d)); if (map[s]) map[s] = Object.assign({}, map[s], { key }); };
+        redraw(0, 1, 'ano-nuevo'); redraw(0, 6, 'reyes');
+        put(new Date(y, 2, 19), 'padre', 'Día del Padre');
+        put(easterSunday(y), 'pascua', 'Domingo de Pascua');
+        put(new Date(y, 4, 1 + (7 - new Date(y, 4, 1).getDay()) % 7), 'madre', 'Día de la Madre');   // primer domingo de mayo
+        const c = get();
+        if (c) put(new Date(y, c.month - 1, Math.min(c.day, new Date(y, c.month, 0).getDate())), 'cumple-' + c.art, '¡Feliz cumpleaños!');   // el 29 de febrero pasa al 28
+        years.set(y, map);
+        return map;
+    };
+    const skippable = window.isSkippableHoliday;
+    window.isSkippableHoliday = (d) => skippable(d) || !!(getHoliday(d) || {}).skip;
+
+    function refresh() {
+        years.clear();
+        try {
+            renderCalendar();
+            if (typeof selectedDay !== 'string' || !selectedDay) return;
+            applyDayModalHoliday(selectedDay);
+            if (window.mFestName) window.mFestName(selectedDay);
+        } catch (e) { }
+    }
+    window.mBirthday = {
+        get,
+        set(v) {
+            const text = v ? v.month + '-' + v.day + '-' + v.art : '';
+            if (text && !parse(text)) return;
+            try { localStorage.setItem(KEY, text); } catch (e) { }
+            refresh();
+        },
+        // Al restaurar una copia o al sincronizar
+        apply(s) { if (typeof s[KEY] === 'string') { window.mBirthday.set(parse(s[KEY])); if (window.mBirthday.paint) window.mBirthday.paint(); } }
+    };
+    refresh();
+})();
+
 (function () {
     'use strict';
 
@@ -407,6 +470,7 @@
             const h = g(() => getHoliday(d));
             if (h && h.name) { f.textContent = h.name; f.classList.add('on'); } else { f.textContent = ''; f.classList.remove('on'); }
         };
+        window.mFestName = updateFest;
         window.showDayEvents = function (d) {
             const r = origShowDay.apply(this, arguments);
             try { updateFest(d); } catch (e) { }
@@ -487,6 +551,12 @@
         '<div class="m-set-seg" role="group" aria-label="Tema"><span class="m-set-pill"></span>' +
         '<button type="button" data-theme-opt="light">Claro</button><button type="button" data-theme-opt="dark">Oscuro</button><button type="button" data-theme-opt="auto">Automático</button></div>' +
         '<div class="m-set-colors" role="group" aria-label="Color de fondo"><span class="m-set-ring"></span></div></section>' +
+        '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetBirth" aria-expanded="false" aria-controls="mSetBirthBox">' +
+        '<span class="m-set-tx"><b>Tu cumpleaños</b><small id="mBirthTxt"></small></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetBirthBox" class="m-set-fold"><div><div class="m-birth">' +
+        '<label for="mBirthDay">Día</label><label for="mBirthMonth">Mes</label>' +
+        '<span class="m-birth-sel"><select id="mBirthDay"></select><i class="fas fa-chevron-down"></i></span><span class="m-birth-sel"><select id="mBirthMonth"></select><i class="fas fa-chevron-down"></i></span>' +
+        '<div class="m-birth-art" role="group" aria-label="Adorno"></div>' +
+        '<button type="button" class="m-set-main" id="mBirthSave">Guardar</button><button type="button" class="m-set-main m-set-soft" id="mBirthDrop">Quitar</button></div></div></div></section>' +
         '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetNoti" aria-expanded="false" aria-controls="mSetNotiBox">' +
         '<span class="m-set-tx"><b>Notificaciones</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetNotiBox" class="m-set-fold"><div>' +
         '<button type="button" class="m-set-row" id="mSetSound" role="switch">' +
@@ -537,7 +607,7 @@
     // ---- Copia de seguridad completa: un solo .json con los datos, los Word/PDF y los ajustes ----
     // Sigue siendo el formato de siempre (version 1) con dos apartados más, así que la app del PC también lo abre.
     const MAX_DOCS = 100 * 1024 * 1024;   // con esto el archivo no pasa del máximo que admite el PC (150 MB)
-    const SETTINGS = [THEME, 'darkMode', 'bgColor', 'notifSound', 'inviteWebBase', 'mAgendaView'];
+    const SETTINGS = [THEME, 'darkMode', 'bgColor', 'notifSound', 'inviteWebBase', 'mAgendaView', 'mCumple'];
     const isDoc = (f) => !!f && f.kind === 'attachment' && typeof f.stored === 'string';
     const here = (f) => (window.__movilDocs || new Set()).has(f.stored);
     const toBase64 = (buf) => new Promise((ok, no) => {
@@ -627,6 +697,7 @@
         if (v('notifSound')) { notifSoundOn = v('notifSound') !== 'false'; write('notifSound', String(notifSoundOn)); }
         if (v('inviteWebBase')) setInviteWebBase(v('inviteWebBase'));
         if (['3', '7'].includes(v('mAgendaView'))) write('mAgendaView', v('mAgendaView'));
+        window.mBirthday.apply(s);
         if (window.mDailyApply) window.mDailyApply(s);   // movil/posponer.js
         paint();
     }
@@ -764,8 +835,8 @@
 
     el.querySelector('.m-set-x').addEventListener('click', () => window.mSettings.close());
 
-    // ---- Apartados plegados: Notificaciones y Avanzado ----
-    ['mSetNoti', 'mSetAdv'].forEach((id) => {
+    // ---- Apartados plegados: Tu cumpleaños, Notificaciones y Avanzado ----
+    ['mSetBirth', 'mSetNoti', 'mSetAdv'].forEach((id) => {
         const head = $(id), fold = $(id + 'Box'), isOpen = () => head.getAttribute('aria-expanded') === 'true';
         fold.inert = true;
         head.addEventListener('click', () => {
@@ -785,6 +856,40 @@
             requestAnimationFrame(follow);
         });
     });
+    // ---- Tu cumpleaños: día, mes y adorno ----
+    (function () {
+        const day = $('mBirthDay'), month = $('mBirthMonth'), arts = el.querySelector('.m-birth-art'), save = $('mBirthSave'), drop = $('mBirthDrop');
+        const names = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString('es-ES', { month: 'long' }));
+        let art = 1;
+        const fill = (sel, first, list) => { const v = sel.value; sel.replaceChildren(new Option(first, ''), ...list.map((t, i) => new Option(t, i + 1))); sel.value = v; if (sel.selectedIndex < 0) sel.value = ''; };
+        const days = () => fill(day, 'Elige', Array.from({ length: month.value ? new Date(2024, +month.value, 0).getDate() : 31 }, (_, i) => i + 1));
+        fill(month, 'Elige', names.map((n) => n[0].toUpperCase() + n.slice(1)));
+        days();
+        ['Tarta', 'Globos', 'Regalo'].forEach((n, i) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.innerHTML = '<span class="m-birth-' + (i + 1) + '"></span>' + n;
+            b.addEventListener('click', () => { art = i + 1; mark(); });
+            arts.append(b);
+        });
+        function mark() {
+            [...arts.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === art)));
+            const c = window.mBirthday.get();
+            save.disabled = !day.value || !month.value || !!(c && c.day === +day.value && c.month === +month.value && c.art === art);
+        }
+        function show() {
+            const c = window.mBirthday.get();
+            month.value = c ? c.month : ''; days(); day.value = c ? c.day : ''; art = c ? c.art : 1;
+            $('mBirthTxt').textContent = c ? 'El ' + c.day + ' de ' + names[c.month - 1] : 'Ese día saldrá adornado todos los años';
+            drop.hidden = !c;
+            mark();
+        }
+        month.addEventListener('change', () => { days(); mark(); });
+        day.addEventListener('change', mark);
+        save.addEventListener('click', () => { window.mBirthday.set({ day: +day.value, month: +month.value, art }); show(); showToast('Cumpleaños guardado', 'ok'); });
+        drop.addEventListener('click', () => { window.mBirthday.set(null); show(); showToast('Cumpleaños quitado'); });
+        window.mBirthday.paint = show;
+        show();
+    })();
     $('mSetImport').addEventListener('click', () => $('importIcsFile').click());
     $('mSetExport').addEventListener('click', () => exportICS());
 
@@ -793,7 +898,7 @@
 
     window.mSettings = {
         isOpen: () => el.classList.contains('open'),
-        open: () => { still(paint); el.firstChild.scrollTop = 0; el.classList.add('open'); },
+        open: () => { still(paint); window.mBirthday.paint(); el.firstChild.scrollTop = 0; el.classList.add('open'); },
         close: () => el.classList.remove('open'),
         keys: SETTINGS, apply: applySettings, backupText   // los usan también google.js y account.js
     };

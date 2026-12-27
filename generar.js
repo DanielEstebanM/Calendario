@@ -21,7 +21,8 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'movil'), { recursive: true });
 
 // Copia de recursos del proyecto del PC (solo lectura)
-for (const d of ['css', 'js', 'vendor', 'Fondos']) {
+// Los fondos de festivos del PC no se copian: el móvil lleva sus propios dibujos (movil/festivos)
+for (const d of ['css', 'js', 'vendor']) {
     if (fs.existsSync(path.join(SRC, d))) fs.cpSync(path.join(SRC, d), path.join(OUT, d), { recursive: true });
 }
 
@@ -62,6 +63,7 @@ for (const f of ['shim.js', 'mobile.js', 'google.js', 'account.js', 'posponer.js
 }
 fs.copyFileSync(path.join(MOV, 'manifest.webmanifest'), path.join(OUT, 'manifest.webmanifest'));
 fs.copyFileSync(path.join(MOV, 'privacidad.html'), path.join(OUT, 'privacidad.html'));   // la exige Google para publicar el inicio de sesión
+fs.cpSync(path.join(MOV, 'festivos'), path.join(OUT, 'movil', 'festivos'), { recursive: true });
 fs.cpSync(path.join(MOV, 'iconos'), path.join(OUT, 'movil', 'iconos'), { recursive: true });
 
 // Iconos reducidos: aviso si falta alguno (habría que añadirlo a movil/iconos/iconos-mini.css)
