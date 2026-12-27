@@ -976,24 +976,28 @@
     // Transición: se apunta dónde está cada pieza, la página cambia de una vez y cada pieza se desliza desde donde estaba.
     // Solo se mueven transform y opacity, así el móvil no tiene que recolocar nada en cada fotograma.
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const parts = ['weekdays', 'calendar', 'mSearchList'], root = document.documentElement;
+    const parts = ['weekdays', 'weekdaysMobile', 'calendar', 'mSearchList'], root = document.documentElement;
     let before = null, calmDown = null;
     const look = () => parts.map((id) => { const e = document.getElementById(id); return e && e.offsetHeight ? e.getBoundingClientRect().top : null; });
     function glide() {
         if (before || !phone.matches || calm.matches) return;
         before = { at: look(), mode: isSearchMode };
         root.classList.add('m-seek');
-        clearTimeout(calmDown); calmDown = setTimeout(() => root.classList.remove('m-seek'), 450);
+        clearTimeout(calmDown); calmDown = setTimeout(() => root.classList.remove('m-seek'), 650);
         requestAnimationFrame(() => {   // antes de pintar: el salto no llega a verse
             const was = before.at, swap = before.mode !== isSearchMode, now = look();
             before = null;
             parts.forEach((id, i) => {
                 if (now[i] === null) return;
-                const e = document.getElementById(id), o = { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)', composite: 'add' };
-                const by = was[i] === null ? 0 : was[i] - now[i];
-                if (by && Math.abs(by) < 160) e.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'translateY(0)' }], o);
-                // Lo que cambia de contenido entra con un fundido (si el mes ya lleva el suyo, basta con ese)
-                if ((swap || was[i] === null) && !e.getAnimations().some((a) => a.id === 'm-month')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+                const e = document.getElementById(id), fresh = swap || was[i] === null;
+                e.getAnimations().forEach((a) => a.cancel());   // una sola animación por pieza: dos a la vez no las mueve la gráfica
+                let by = was[i] === null ? 0 : was[i] - now[i];
+                if (Math.abs(by) > 160) by = 0;
+                if (fresh && !by) by = 28;                      // lo que aparece nuevo sube un poco mientras se aclara
+                if (!by && !fresh) return;
+                // La pequeña espera es para el teclado: el iPhone lo prepara justo al tocar la lupa y se comía el principio
+                e.animate([{ transform: 'translateY(' + by + 'px)', opacity: fresh ? 0 : 1 }, { transform: 'none', opacity: 1 }],
+                    { duration: fresh ? 380 : 460, delay: 50, fill: 'backwards', easing: 'cubic-bezier(.35, 0, .15, 1)' });
             });
         });
     }

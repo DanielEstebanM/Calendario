@@ -520,7 +520,7 @@ body.m-dock #dayEventsModal .empty-state p { margin: 0 !important; font-size: 14
 
 /* Mientras se busca no se muestra la hoja de eventos */
 body #dayEventsModal { transition: visibility 0s; }
-body:has(.calendar-container.search-mode) #dayEventsModal { visibility: hidden; transition: visibility 0s .24s; }
+body:has(.calendar-container.search-mode) #dayEventsModal { visibility: hidden; transition: visibility 0s .38s; }
 body.m-dock:has(.calendar-container.search-mode) #dayEventsModal .modal-content { opacity: 0; transform: translateY(48px); pointer-events: none !important; }
 
 @media (max-width: 600px) {
@@ -2429,11 +2429,11 @@ html body .calendar.month-anim .calendar-day { animation: none; }
 @media (max-width: 600px) {
     html body .calendar-header .search-container.search-container {
         position: absolute; left: 20px; right: 16px; top: calc(100% + 10px); width: auto; max-height: none; margin: 0;
-        opacity: 0; transform: translateY(-14px); transition: opacity .14s ease, transform .26s cubic-bezier(.3, .7, .2, 1);
+        opacity: 0; transform: translateY(-34px) scale(.82); transform-origin: 100% 0; transition: opacity .24s ease, transform .4s cubic-bezier(.45, 0, .2, 1);
     }
     html body .calendar-header .search-container.search-container.visible {
         position: relative; left: auto; right: auto; top: auto; width: 100%; margin-top: 10px;
-        opacity: 1; transform: none; transition: opacity .22s ease .04s, transform .3s cubic-bezier(.2, .8, .2, 1);
+        opacity: 1; transform: none; transition: opacity .32s ease .08s, transform .46s cubic-bezier(.35, 0, .15, 1) .05s;
     }
     body .calendar-header:not(:has(.search-container.visible)) { padding-bottom: 10px !important; }   /* el hueco que dejaba la fila del buscador */
     /* Con el buscador, el alto de la página cambia de golpe: no se ve y ahorra recolocarla en cada fotograma */
