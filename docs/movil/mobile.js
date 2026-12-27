@@ -553,8 +553,8 @@
         '<div class="m-set-colors" role="group" aria-label="Color de fondo"><span class="m-set-ring"></span></div></section>' +
         '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetBirth" aria-expanded="false" aria-controls="mSetBirthBox">' +
         '<span class="m-set-tx"><b>Tu cumpleaños</b><small id="mBirthTxt"></small></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetBirthBox" class="m-set-fold"><div><div class="m-birth">' +
-        '<label for="mBirthDay">Día</label><label for="mBirthMonth">Mes</label>' +
-        '<span class="m-birth-sel"><select id="mBirthDay"></select><i class="fas fa-chevron-down"></i></span><span class="m-birth-sel"><select id="mBirthMonth"></select><i class="fas fa-chevron-down"></i></span>' +
+        '<span class="m-birth-lb" id="mBirthDayLb">Día</span><span class="m-birth-lb" id="mBirthMonthLb">Mes</span>' +
+        '<button type="button" class="m-birth-sel" id="mBirthDay" aria-labelledby="mBirthDayLb mBirthDay" aria-haspopup="dialog" aria-expanded="false"><b></b><i class="fas fa-chevron-down"></i></button><button type="button" class="m-birth-sel" id="mBirthMonth" aria-labelledby="mBirthMonthLb mBirthMonth" aria-haspopup="dialog" aria-expanded="false"><b></b><i class="fas fa-chevron-down"></i></button>' +
         '<div class="m-birth-art" role="group" aria-label="Adorno"></div>' +
         '<button type="button" class="m-set-main" id="mBirthSave">Guardar</button><button type="button" class="m-set-main m-set-soft" id="mBirthDrop">Quitar</button></div></div></div></section>' +
         '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetNoti" aria-expanded="false" aria-controls="mSetNotiBox">' +
@@ -860,11 +860,49 @@
     (function () {
         const day = $('mBirthDay'), month = $('mBirthMonth'), arts = el.querySelector('.m-birth-art'), save = $('mBirthSave'), drop = $('mBirthDrop');
         const names = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString('es-ES', { month: 'long' }));
-        let art = 1;
-        const fill = (sel, first, list) => { const v = sel.value; sel.replaceChildren(new Option(first, ''), ...list.map((t, i) => new Option(t, i + 1))); sel.value = v; if (sel.selectedIndex < 0) sel.value = ''; };
-        const days = () => fill(day, 'Elige', Array.from({ length: month.value ? new Date(2024, +month.value, 0).getDate() : 31 }, (_, i) => i + 1));
-        fill(month, 'Elige', names.map((n) => n[0].toUpperCase() + n.slice(1)));
-        days();
+        const cap = (t) => t[0].toUpperCase() + t.slice(1);
+        let art = 1, d = 0, m = 0;   // 0: sin elegir
+        // El selector usa la misma ventanita que las fechas de los eventos (.dt-popup), sin año: los días o los meses
+        const pop = document.createElement('div');
+        let from = null;
+        pop.className = 'dt-popup m-birth-pop'; pop.setAttribute('role', 'dialog');
+        document.body.append(pop);
+        const place = () => {
+            const r = from.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, up = r.top - h - 6;
+            const top = r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : (up >= 8 ? up : Math.max(8, innerHeight - h - 8));
+            pop.style.top = top + 'px'; pop.style.left = Math.max(8, Math.min(r.left, month.getBoundingClientRect().right - w)) + 'px';
+        };
+        const shut = () => { if (!from) return; from.setAttribute('aria-expanded', 'false'); pop.classList.remove('visible'); from = null; };
+        const openPop = (btn, byKey) => {
+            if (from === btn) { shut(); return; }
+            shut();
+            const isDay = btn === day, last = m ? new Date(2024, m, 0).getDate() : 31, grid = document.createElement('div');
+            grid.className = isDay ? 'dt-grid' : 'dt-months';
+            (isDay ? Array.from({ length: 31 }, (_, i) => i + 1) : names).forEach((t, i) => {
+                const o = document.createElement('button'), on = i + 1 === (isDay ? d : m);
+                o.type = 'button'; o.className = (isDay ? 'dt-day' : 'dt-month') + (on ? ' sel' : ''); o.textContent = isDay ? t : cap(t).slice(0, 3);
+                o.setAttribute('aria-pressed', String(on));
+                if (!isDay) o.setAttribute('aria-label', t);
+                if (isDay && t > last) { o.classList.add('disabled'); o.disabled = true; }
+                o.addEventListener('click', () => {
+                    if (isDay) d = i + 1; else { m = i + 1; if (d > new Date(2024, m, 0).getDate()) d = 0; }
+                    shut(); mark();
+                    if (byKey) btn.focus();
+                });
+                grid.append(o);
+            });
+            pop.replaceChildren(grid); pop.setAttribute('aria-label', isDay ? 'Día' : 'Mes');
+            from = btn; btn.setAttribute('aria-expanded', 'true');
+            place(); pop.classList.add('visible');
+            if (byKey) (grid.querySelector('.sel') || grid.firstChild).focus({ preventScroll: true });
+        };
+        [day, month].forEach((b) => b.addEventListener('click', (e) => openPop(b, e.detail === 0)));
+        document.addEventListener('mousedown', (e) => { if (from && !pop.contains(e.target) && !from.contains(e.target)) shut(); }, true);
+        document.addEventListener('keydown', (e) => { if (from && e.key === 'Escape') { const b = from; e.preventDefault(); e.stopImmediatePropagation(); shut(); b.focus(); } }, true);
+        window.addEventListener('scroll', (e) => { if (!from || pop.contains(e.target)) return; const r = from.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) shut(); else place(); }, true);
+        window.addEventListener('resize', shut);
+        // Al cerrar Ajustes o plegar el apartado, la ventanita se va con ellos
+        new MutationObserver(() => { if (!el.classList.contains('open') || $('mSetBirth').getAttribute('aria-expanded') !== 'true') shut(); }).observe(el, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-expanded'] });
         ['Tarta', 'Globos', 'Regalo'].forEach((n, i) => {
             const b = document.createElement('button');
             b.type = 'button'; b.innerHTML = '<span class="m-birth-' + (i + 1) + '"></span>' + n;
@@ -874,18 +912,17 @@
         function mark() {
             [...arts.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === art)));
             const c = window.mBirthday.get();
-            save.disabled = !day.value || !month.value || !!(c && c.day === +day.value && c.month === +month.value && c.art === art);
+            day.firstChild.textContent = d || 'Elige'; month.firstChild.textContent = m ? cap(names[m - 1]) : 'Elige';
+            save.disabled = !d || !m || !!(c && c.day === d && c.month === m && c.art === art);
         }
         function show() {
             const c = window.mBirthday.get();
-            month.value = c ? c.month : ''; days(); day.value = c ? c.day : ''; art = c ? c.art : 1;
+            m = c ? c.month : 0; d = c ? c.day : 0; art = c ? c.art : 1;
             $('mBirthTxt').textContent = c ? 'El ' + c.day + ' de ' + names[c.month - 1] : 'Ese día saldrá adornado todos los años';
             drop.hidden = !c;
             mark();
         }
-        month.addEventListener('change', () => { days(); mark(); });
-        day.addEventListener('change', mark);
-        save.addEventListener('click', () => { window.mBirthday.set({ day: +day.value, month: +month.value, art }); show(); showToast('Cumpleaños guardado', 'ok'); });
+        save.addEventListener('click', () => { window.mBirthday.set({ day: d, month: m, art }); show(); showToast('Cumpleaños guardado', 'ok'); });
         drop.addEventListener('click', () => { window.mBirthday.set(null); show(); showToast('Cumpleaños quitado'); });
         window.mBirthday.paint = show;
         show();
