@@ -240,6 +240,13 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         try { id = localStorage.getItem(DEVICE); if (!id) { id = newState().slice(2); localStorage.setItem(DEVICE, id); } } catch (e) { }
         return id || 'x';
     }
+    // Quitar uno de la lista (instalaciones borradas): también desaparece en los demás. Si ese aparato sigue con la sesión abierta, se vuelve a apuntar solo
+    function dropDevice(id) {
+        if (!conf.on || !S || id === deviceId()) return;
+        S.devices = (S.devices || []).filter((d) => d.id !== id);
+        keep();
+        paint();
+    }
     function deviceName() {
         const u = navigator.userAgent;
         if (/iPhone|iPod/.test(u)) return 'iPhone';
@@ -543,7 +550,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
             ownPhoto: !!own('photo'), since: own('since') || 0, devices: (S && S.devices) || [], device: deviceId(), at: conf.at || 0,
             busy: !!running, problem, dirty: !!(S && S.dirty), expired: !valid() && !canRenew
         }),
-        login, signOut, eraseCloud, setName: (v) => setProfile('name', v), setPhoto: (v) => { if (!v || isPhoto(v)) setProfile('photo', v); },
+        login, signOut, eraseCloud, dropDevice, setName: (v) => setProfile('name', v), setPhoto: (v) => { if (!v || isPhoto(v)) setProfile('photo', v); },
         sync: () => { if (running) running.then(() => sync(true)); else sync(true); }
     };
     const back = window.__googleBack;

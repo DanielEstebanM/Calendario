@@ -21,18 +21,19 @@
 
     // ---------- Animación al abrir: la estrella del icono, y al terminar se abre como una ventana al calendario ----------
     // Solo se mueven transform y opacity (los pinta la gráfica), así no se traba mientras se carga app.js.
-    const introReady = (function () {
+    // mode: al cambiar entre claro y oscuro (mobile.js) se repite; entra con un fundido y en change() se cambia el modo por debajo.
+    function intro(mode) {
         const STAR = 'M351.8 251.8C349.3 255.1 346.6 258.4 344.7 262.1C342.8 265.8 340.9 269.8 340.5 273.8C340.2 277.8 341.7 282.0 342.6 286.1C343.5 290.2 344.8 294.2 346.0 298.2C347.2 302.2 348.6 306.2 349.8 310.2C351.0 314.2 352.2 318.2 353.2 322.3C354.2 326.3 355.2 330.4 355.7 334.6C356.2 338.7 356.8 343.1 356.3 347.1C355.7 351.1 355.3 356.4 352.7 358.7C350.1 361.0 344.7 360.7 340.6 360.8C336.5 360.8 332.3 359.8 328.2 358.9C324.1 358.0 320.2 356.6 316.2 355.2C312.3 353.8 308.4 352.3 304.5 350.7C300.7 349.0 296.9 347.1 293.1 345.4C289.3 343.7 285.5 341.9 281.6 340.4C277.7 339.0 273.4 336.5 269.6 336.8C265.8 337.1 262.1 340.1 258.7 342.5C255.3 344.8 252.4 347.9 249.2 350.6C246.1 353.4 243.1 356.3 239.9 359.1C236.7 361.8 233.5 364.4 230.1 367.0C226.8 369.5 223.5 372.1 220.1 374.4C216.6 376.7 213.0 379.0 209.2 380.7C205.4 382.4 200.8 385.0 197.3 384.3C193.9 383.6 190.5 379.8 188.4 376.5C186.3 373.2 185.6 368.6 184.7 364.5C183.8 360.5 183.3 356.3 182.8 352.1C182.4 348.0 182.1 343.8 181.9 339.6C181.7 335.4 181.6 331.2 181.6 327.1C181.6 322.9 181.9 318.7 181.8 314.5C181.7 310.3 182.3 305.8 181.2 302.0C180.1 298.1 178.0 294.3 175.3 291.2C172.7 288.2 168.7 286.0 165.3 283.6C161.9 281.2 158.3 279.1 154.8 276.8C151.3 274.5 147.8 272.2 144.4 269.7C141.1 267.2 137.7 264.7 134.6 261.9C131.4 259.2 128.3 256.4 125.5 253.3C122.7 250.1 119.2 246.9 118.0 243.2C116.9 239.6 116.6 234.6 118.3 231.4C120.1 228.2 124.8 226.0 128.3 223.9C131.9 221.7 135.8 220.1 139.7 218.5C143.5 217.0 147.6 215.7 151.6 214.5C155.5 213.2 159.6 212.1 163.6 211.1C167.7 210.0 171.8 209.2 175.8 208.1C179.9 207.0 184.0 206.0 187.8 204.2C191.5 202.5 195.8 200.8 198.4 197.8C201.0 194.8 202.0 190.3 203.4 186.4C204.8 182.4 205.7 178.3 206.8 174.3C207.9 170.2 208.8 166.1 210.0 162.1C211.1 158.1 212.4 154.1 213.8 150.2C215.2 146.2 216.5 142.2 218.3 138.5C220.1 134.7 221.9 130.8 224.4 127.5C226.9 124.3 229.9 119.8 233.3 119.0C236.7 118.1 241.3 120.3 244.9 122.3C248.4 124.2 251.4 127.5 254.4 130.4C257.3 133.4 259.9 136.7 262.5 140.0C265.0 143.3 267.4 146.8 269.7 150.3C272.0 153.8 274.0 157.4 276.3 161.0C278.5 164.5 280.5 168.2 283.0 171.6C285.5 175.0 287.8 178.9 291.0 181.2C294.2 183.6 298.4 185.0 302.4 185.8C306.4 186.6 310.8 186.1 315.0 186.0C319.2 185.8 323.3 185.2 327.5 184.9C331.7 184.6 335.8 184.3 340.0 184.2C344.2 184.0 348.4 184.0 352.6 184.2C356.8 184.4 361.0 184.6 365.1 185.4C369.2 186.1 374.0 186.6 377.1 188.8C380.2 190.9 383.1 194.7 383.6 198.3C384.1 201.9 381.6 206.5 380.0 210.4C378.4 214.2 376.2 217.8 374.1 221.4C371.9 225.0 369.5 228.4 367.1 231.9C364.7 235.3 362.2 238.6 359.7 242.0C357.1 245.3 354.3 248.4 351.8 251.8Z';
         const MID = [250.4, 251.6], UNIT = 156 / 280;          // centro del dibujo y píxeles por unidad: la estrella mide unos 150 px
         const MIN = 1550, MAX = 9000, OPEN = 720;              // lo mínimo que se ve, lo máximo que espera y lo que tarda en abrirse
         const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let dark = matchMedia('(prefers-color-scheme: dark)').matches;
-        try { if (localStorage.getItem('mTheme') !== 'auto') dark = localStorage.getItem('darkMode') === 'true'; } catch (e) { }
+        let dark = mode ? mode.dark : matchMedia('(prefers-color-scheme: dark)').matches;
+        if (!mode) try { if (localStorage.getItem('mTheme') !== 'auto') dark = localStorage.getItem('darkMode') === 'true'; } catch (e) { }
         const svg = (cls, inner) => '<svg class="' + cls + '" viewBox="90.4 91.6 320 320">' + inner + '</svg>';
         const star = (extra) => '<path d="' + STAR + '" ' + extra + '/>';
         const box = document.createElement('div');
         box.id = 'mIntro';
-        box.className = (dark ? 'is-dark' : '') + (calm ? ' is-calm' : '');
+        box.className = (dark ? 'is-dark' : '') + (calm ? ' is-calm' : '') + (mode ? ' is-again' : '');
         box.setAttribute('aria-hidden', 'true');
         let burst = '';
         for (let i = 0; i < 12; i++) burst += '<i style="--a:' + (i * 30 + 9) + 'deg;--d:' + [178, 132, 214][i % 3] + 'px;--s:' + [.2, .12, .15][i % 3] + '">' + svg(i % 2 ? 'm-in-dim' : 'm-in-fill', star('')) + '</i>';
@@ -95,8 +96,12 @@
         const check = () => { if (ready) setTimeout(leave, Math.max(0, (calm ? 300 : MIN) - (performance.now() - born))); };
         box.addEventListener('pointerdown', () => { if (ready) leave(); });   // un toque la salta
         setTimeout(leave, MAX);
-        return () => { ready = true; check(); };
-    })();
+        const done = () => { ready = true; check(); };
+        if (mode) setTimeout(() => { try { mode.change(); } finally { requestAnimationFrame(() => requestAnimationFrame(done)); } }, 260);   // ya está tapado
+        return done;
+    }
+    const introReady = intro();
+    window.mIntroAgain = (dark, change) => intro({ dark, change });
 
     // ---------- IndexedDB mínima (clave -> valor) ----------
     const DB_NAME = 'calendario-movil', STORE = 'kv';

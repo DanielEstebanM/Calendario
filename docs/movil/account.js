@@ -18,14 +18,14 @@
     page.innerHTML =
         '<div class="m-acc-top"><button type="button" class="m-acc-back" aria-label="Volver a Ajustes"><i class="fas fa-chevron-left"></i></button><h2 class="m-set-title">Tu cuenta</h2></div>' +
         '<div class="m-acc-view" id="mAccOut">' +
-        '<section class="m-set-card m-acc-hero"><span class="m-acc-back-img"></span><span class="m-acc-face"></span><h3>Tu calendario, en todas partes</h3>' +
+        '<section class="m-set-card m-acc-hero"><span class="m-acc-halo"></span><span class="m-acc-face"></span><h3>Tu calendario, en todas partes</h3>' +
         '<p>Entra con tu cuenta de Google y tendrás lo mismo en el móvil y en el PC.</p></section>' +
         '<section class="m-set-card m-acc-list"><div><i class="fas fa-sync-alt"></i><span>Lo que apuntas en un sitio aparece en los demás</span></div>' +
         '<div><i class="fas fa-shield-alt"></i><span>Si pierdes el móvil, tus eventos y documentos siguen a salvo</span></div>' +
         '<div><i class="fas fa-lock"></i><span>Se guarda en una carpeta privada de tu Google Drive. La app no ve tus otros archivos</span></div></section>' +
         '<button type="button" class="m-set-main" id="mAccLogin"><i class="fa-brands fa-google"></i>Continuar con Google</button></div>' +
         '<div class="m-acc-view" id="mAccIn">' +
-        '<section class="m-set-card m-acc-hero"><span class="m-acc-back-img"></span>' +
+        '<section class="m-set-card m-acc-hero"><span class="m-acc-halo"></span>' +
         '<button type="button" class="m-acc-photo" id="mAccPhoto" aria-label="Cambiar la foto"><span class="m-acc-face"></span><span class="m-acc-cam"><i class="fas fa-camera"></i></span></button>' +
         '<button type="button" class="m-acc-name" id="mAccName" aria-label="Cambiar el nombre"><b></b><i class="fas fa-pen"></i></button>' +
         '<input type="text" id="mAccNameIn" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Tu nombre" hidden>' +
@@ -60,22 +60,6 @@
         img.src = s.photo;
         el.appendChild(img);
     }
-    // Fondo de la cabecera: la foto reducida a unos pocos puntos y estirada. Se ve desenfocada sin gastar un desenfoque
-    const glow = page.querySelector('#mAccIn .m-acc-back-img');
-    function backdrop(s) {
-        if (glow.dataset.key === s.photo) return;
-        glow.dataset.key = s.photo;
-        glow.style.backgroundImage = '';
-        if (!s.photo.startsWith('data:')) return;
-        const img = new Image();
-        img.onload = () => {
-            const c = document.createElement('canvas');
-            c.width = 8; c.height = 6;
-            c.getContext('2d').drawImage(img, 0, 0, 8, 6);
-            if (glow.dataset.key === s.photo) glow.style.backgroundImage = 'url(' + c.toDataURL() + ')';
-        };
-        img.src = s.photo;
-    }
 
     // ---- Textos ----
     const sameDay = (t, ago) => { const d = new Date(); d.setDate(d.getDate() - ago); return new Date(t).toDateString() === d.toDateString(); };
@@ -98,7 +82,6 @@
         if (!page.classList.contains('open')) return;
         $('mAccOut').hidden = s.on; $('mAccIn').hidden = !s.on;
         if (!s.on) return;
-        backdrop(s);
         $('mAccName').firstChild.textContent = s.name;
         $('mAccMail').textContent = s.email;
         $('mAccReset').hidden = !s.ownPhoto;
@@ -115,7 +98,18 @@
             i.className = 'fas ' + (DEVICE_ICON[d.name] || 'fa-laptop');
             tx.className = 'm-set-tx'; b.textContent = d.name;
             sm.textContent = me ? 'Este dispositivo' : 'Usado ' + day(d.at);
-            tx.append(b, sm); el.append(i, tx); box.appendChild(el);
+            tx.append(b, sm); el.append(i, tx);
+            if (!me) {
+                const x = document.createElement('button');
+                x.type = 'button'; x.className = 'm-acc-drop'; x.textContent = 'Quitar';
+                x.setAttribute('aria-label', 'Quitar ' + d.name + ', ' + sm.textContent.toLowerCase());
+                x.addEventListener('click', () => showConfirmModal({
+                    title: 'Quitar «' + d.name + '»', message: sm.textContent + '. Se quita de la lista y tus datos no cambian. Si todavía usas ese dispositivo, volverá a salir cuando abras la app en él.',
+                    cancelText: 'Cancelar', deleteText: 'Quitar', onConfirm: () => G().dropDevice(d.id)
+                }));
+                el.appendChild(x);
+            }
+            box.appendChild(el);
         });
         box.parentNode.hidden = !s.devices.length;
         $('mAccSave').querySelector('small').textContent = window.mSettings.backupText();

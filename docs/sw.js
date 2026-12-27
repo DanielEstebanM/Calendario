@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261227203000';
+const VERSION = '20261227213000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -90,7 +90,11 @@ self.addEventListener('fetch', (e) => {
 });
 
 // ---------- Avisos con la app cerrada (movil/push.js) ----------
-// El servidor solo dice «es la hora»: qué hay que avisar se lee de IndexedDB, donde lo deja la app
+// El servidor solo dice «es la hora»: qué hay que avisar lo deja apuntado la app en el propio móvil, por duplicado.
+// Primero se mira en Cache Storage y, si no está, en IndexedDB: en iOS, IndexedDB a veces no contesta con la app cerrada
+// y el aviso salía sin el nombre del evento. El nombre de esta caché no puede empezar como CACHE, o se borraría al actualizar.
+const NOTES = 'calendario-avisos';
+const within = (ms, p, d) => Promise.race([Promise.resolve(p).catch(() => d), new Promise((res) => setTimeout(res, ms, d))]);
 function kv(mode, fn) {
     return new Promise((res, rej) => {
         const o = indexedDB.open('calendario-movil', 1);
@@ -103,21 +107,31 @@ function kv(mode, fn) {
         };
     });
 }
+const note = async (k) => { const r = await (await caches.open(NOTES)).match(k); return r ? r.json() : null; };
+const putNote = async (k, v) => (await caches.open(NOTES)).put(k, new Response(JSON.stringify(v)));
+
 async function dueNow() {
-    const now = Date.now(), list = (await kv('readonly', (s) => s.get('avisos'))) || [], seen = (await kv('readonly', (s) => s.get('avisos-vistos'))) || {};
-    const due = list.filter((x) => x.at <= now + 60000 && x.at > now - 3600000 && !seen[x.id + '|' + x.at]);
+    const list = await within(2500, note('lista'), null) || await within(2500, (async () => kv('readonly', (s) => s.get('avisos')))(), null) || [];
+    const seen = await within(1000, note('vistos'), null) || {}, now = Date.now(), key = (x) => x.id + '|' + x.at;
+    const past = list.filter((x) => x.at <= now + 60000 && x.at > now - 3 * 3600000);
+    let due = past.filter((x) => !seen[key(x)]);
+    // El mismo aviso llega a veces dos veces: se repite con su nombre (sustituye al anterior) en vez de sacar uno sin él
+    if (!due.length && past.length) { const last = Math.max(...past.map((x) => x.at)); due = past.filter((x) => x.at === last); }
+    return due.map((x) => ({ key: key(x), title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+}
+async function markSeen(keys) {   // después de enseñarlos: si esto falla, el aviso ya ha salido
+    const seen = await note('vistos').catch(() => null) || {}, now = Date.now();
     Object.keys(seen).forEach((k) => { if (now - seen[k] > 86400000) delete seen[k]; });
-    due.forEach((x) => { seen[x.id + '|' + x.at] = now; });
-    await kv('readwrite', (s) => s.put(seen, 'avisos-vistos'));
-    return due.map((x) => ({ title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+    keys.forEach((k) => { seen[k] = now; });
+    await putNote('vistos', seen);
 }
 self.addEventListener('push', (e) => {
     e.waitUntil((async () => {
-        const wait = new Promise((res) => setTimeout(res, 4000, []));
-        let due = await Promise.race([dueNow().catch(() => []), wait]);
+        let due = await dueNow().catch(() => []);
         // iOS retira el permiso si llega un aviso y no se enseña nada
         if (!due.length) due = [{ title: 'Calendario', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
         await Promise.all(due.map((n) => self.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: n.data, icon: 'movil/icon-192.png' })));
+        await within(2000, markSeen(due.map((n) => n.key).filter(Boolean)));
     })());
 });
 
@@ -132,7 +146,7 @@ self.addEventListener('notificationclick', (e) => {
             w.postMessage({ type: 'notification-click', payload });
         } else {
             // La app tarda en arrancar: se deja apuntado qué abrir y movil/push.js lo recoge
-            if (payload.eventId) await kv('readwrite', (s) => s.put(Object.assign({ t: Date.now() }, payload), 'aviso-tocado')).catch(() => { });
+            if (payload.eventId) await within(1000, putNote('tocado', Object.assign({ t: Date.now() }, payload)));
             await self.clients.openWindow('./index.html');
         }
     })());

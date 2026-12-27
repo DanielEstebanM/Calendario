@@ -1,11 +1,11 @@
 /* Calendario (versión móvil) — avisos con la app cerrada.
    Al servidor (servidor/avisos.js) solo se le mandan las horas. A cada hora despierta a sw.js, que busca aquí,
-   en el propio dispositivo, qué hay que avisar (clave «avisos» de IndexedDB). */
+   en el propio dispositivo, qué hay que avisar (caché «calendario-avisos» y, de reserva, clave «avisos» de IndexedDB). */
 window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // dirección del Worker de Cloudflare
 (function () {
     'use strict';
     const SERVER = window.PUSH_SERVER.trim().replace(/\/+$/, '');
-    const TAP = 'aviso-tocado', LIST = 'avisos';
+    const LIST = 'avisos', NOTES = 'calendario-avisos';
     const ON = 'mPush', KEY = 'mPushKey', SENT = 'mPushSent', EXTRA = 'mPushExtra';
     const DAY = 864e5, MAX = 400;
     const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -26,9 +26,11 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
 
     // ---- Se tocó un aviso con la app cerrada: sw.js deja apuntado cuál y aquí se abre ese día ----
     async function openTapped() {
-        const p = await kv('readonly', (s) => s.get(TAP));
-        if (!p) return;
-        await kv('readwrite', (s) => s.delete(TAP));
+        if (!window.caches) return;
+        const c = await caches.open(NOTES), r = await c.match('tocado');
+        if (!r) return;
+        await c.delete('tocado');
+        const p = await r.json();
         if (Date.now() - p.t < 120000) window.mOpenNotice(p);   // movil/posponer.js
     }
     openTapped().catch((e) => console.error(e));
@@ -73,12 +75,18 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     let list = [], sub = null, timer = null, failed = false, busy = false;
     const isOn = () => read(ON) === '1';
     const post = (o) => fetch(SERVER + '/horas', { method: 'POST', body: JSON.stringify(o), keepalive: true }).then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); return j; });
+    function saveList() {
+        list = entries();
+        // En los dos sitios: con la app cerrada, iOS a veces no deja leer IndexedDB
+        return Promise.all([
+            caches.open(NOTES).then((c) => c.put('lista', new Response(JSON.stringify(list)))).catch((e) => console.error(e)),
+            kv('readwrite', (s) => s.put(list, LIST)).catch((e) => console.error(e))
+        ]);
+    }
     async function sync(force) {
         clearTimeout(timer); timer = null;
         if (!isOn()) return;
-        list = entries();
-        const saved = kv('readwrite', (s) => s.put(list, LIST));
-        saved.catch((e) => console.error(e));
+        const saved = saveList();
         if (!sub) return saved;
         const now = Date.now(), horas = [...new Set(list.map((x) => x.at))].filter((t) => t > now), stamp = sub.endpoint + JSON.stringify(horas);
         if (!force && !failed && read(SENT) === stamp) return saved;
@@ -125,6 +133,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     async function start() {   // al abrir la app: se comprueba la suscripción y, una vez al día, se reenvían las horas
         if (!isOn() || busy) return;
         busy = true;
+        saveList();   // lo primero: aunque ahora no haya conexión, los avisos ya enviados encontrarán su nombre
         try {
             if (Notification.permission === 'granted') {
                 const reg = await navigator.serviceWorker.ready;
@@ -172,6 +181,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         write(ON, null); write(SENT, null); write(EXTRA, null);
         const s = sub; sub = null; failed = false;
         kv('readwrite', (st) => st.delete(LIST)).catch(() => { });
+        caches.delete(NOTES).catch(() => { });
         if (!s) return;
         await post({ url: s.endpoint, fuera: true }).catch(() => { });
         await s.unsubscribe().catch(() => { });   // aunque el servidor no conteste, esa dirección deja de valer

@@ -528,7 +528,7 @@
         $('mSetBackupTxt').textContent = backupText();
         if (window.mAccount) window.mAccount.paint();
         $('mSetSync').querySelector('small').textContent = syncText();
-        const theme = read(THEME) === 'auto' ? 'auto' : (isDarkMode ? 'dark' : 'light');
+        const theme = ['auto', 'light', 'dark'].includes(read(THEME)) ? read(THEME) : (isDarkMode ? 'dark' : 'light');
         select('.m-set-seg', (b) => b.dataset.themeOpt === theme);
         select('.m-set-colors', (b) => b.dataset.color === bgColorName);
         $('mSetSound').setAttribute('aria-checked', String(!!notifSoundOn));
@@ -734,9 +734,19 @@
     el.querySelectorAll('[data-theme-opt]').forEach((b) => b.addEventListener('click', () => {
         const v = b.dataset.themeOpt;
         write(THEME, v);
-        fade(() => applyDarkMode(v === 'auto' ? systemDark.matches : v === 'dark'), true);
+        paint();   // la marca se mueve ya; el modo cambia cuando la animación tapa la pantalla
+        setDark(v === 'auto' ? systemDark.matches : v === 'dark');
     }));
-    const onSystem = () => { if (read(THEME) === 'auto') fade(() => applyDarkMode(systemDark.matches)); };
+    // Cambio de modo: se repite la animación de inicio. Si el aspecto ya es ese (automático y oscuro, por ejemplo), nada
+    function setDark(dark) {
+        if (dark === isDarkMode) return;
+        const change = () => { still(() => applyDarkMode(dark)); paint(); };
+        if (calm.matches || document.getElementById('mIntro')) return change();
+        window.mIntroAgain(dark, change);
+    }
+    // Con la app en segundo plano, iOS cambia de modo un instante para sus capturas: se mira al volver
+    const onSystem = () => { if (!document.hidden && read(THEME) === 'auto') setDark(systemDark.matches); };
+    document.addEventListener('visibilitychange', onSystem);
     if (systemDark.addEventListener) systemDark.addEventListener('change', onSystem); else systemDark.addListener(onSystem);
 
     const colors = el.querySelector('.m-set-colors');
@@ -3958,4 +3968,133 @@ window.mQr = (function () {
         document.querySelectorAll('.event-item.is-done[data-event-id="' + id + '"]').forEach((el) => el.classList.add('m-just'));
         return r;
     };
+})();
+
+// ===== Animación al marcar un evento como hecho y al borrarlo =====
+// Todo cambio en los eventos pasa por safeSave (o por applySnapshot, al deshacer) y después se vuelven a pintar las listas.
+// Se apunta dónde estaba cada tarjeta antes y, ya repintadas, se lleva cada una desde su sitio anterior al nuevo.
+// Solo se mueven transform y opacity (los pinta la gráfica), y solo en las tarjetas que se ven.
+(function () {
+    'use strict';
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const EASE = 'cubic-bezier(.3, .9, .3, 1)', INK = 300, MOVE = 460, GONE = 280, MANY = 6;
+    const TITLE = '.event-title-text, .upcoming-event-item-title, .event-title-sm, .m-pl-ev b';
+    const id = (el) => document.getElementById(el);
+    const isHead = (el) => el.matches('h3, .ev-group, .m-ev-more');   // títulos de grupo: solo se recolocan
+    const own = (el) => (el.__mEv ? el.__mEv.id + '|' + el.__mEv.start : isHead(el) ? 'h|' + (el.firstChild ? el.firstChild.textContent : '') : '');
+    const LISTS = [
+        { box: () => id('dayEventsList'), items: ':scope > .event-item', key: own, on: () => id('dayEventsModal').style.display === 'flex' && !document.body.classList.contains('m-panel-open') },
+        { box: () => id('evList'), items: '.upcoming-event-item, .ev-group', key: own, on: () => sidebarOpen },
+        { box: () => id('upcomingEventsList'), items: '.upcoming-event-item, .m-ev-sec h3, .m-ev-more', key: own, on: () => sidebarOpen },
+        { box: () => id('agendaBody'), items: '.agenda-event-item', key: (el) => { const h = window.mFindInAgenda(el); return h ? h.id + '|' + h.day : ''; }, on: () => agendaPopupOpen },
+        { box: () => document.querySelector('.m-plus .modal-content'), items: '.m-pl-row', key: (el) => el.dataset.key || '', on: () => true }
+    ];
+    const isDone = (el) => /(^| )(is-done|m-done|m-pl-done)( |$)/.test(el.className);
+    const seen = (r, b) => r.height > 0 && r.bottom > Math.max(b.top, 0) - 40 && r.top < Math.min(b.bottom, innerHeight) + 40;
+
+    function look(list) {   // cada tarjeta: su sitio dentro de la lista y si está hecha
+        const box = list.on() && list.box();
+        if (!box || !box.offsetWidth) return null;
+        const b = box.getBoundingClientRect(), all = new Map();
+        box.querySelectorAll(list.items).forEach((el) => {
+            if (el.classList.contains('m-fx-ghost')) return;
+            const r = el.getBoundingClientRect(), k = seen(r, b) || r.height ? list.key(el) : '';
+            if (k && !all.has(k)) all.set(k, { el, x: r.left - b.left + box.scrollLeft, y: r.top - b.top + box.scrollTop, w: r.width, h: r.height, show: seen(r, b) && r.right > b.left + 4, done: isDone(el), head: isHead(el) });
+        });
+        return { box, all };
+    }
+
+    let before = null;
+    function prepare() {
+        if (before || calm.matches || document.hidden) return;
+        try { before = LISTS.map((l) => look(l)); } catch (e) { before = null; return; }
+        if (!before.some((s) => s && s.all.size)) { before = null; return; }
+        // Con muchos eventos la app pinta las listas un momento después, con un «Cargando…» en medio: aquí, a la vez
+        const swap = [['loadUpcomingEvents', window.loadUpcomingEvents, window.loadUpcomingEventsNow], ['renderEventsPanel', window.renderEventsPanel, window.renderEventsPanelNow]];
+        swap.forEach(([n, , now]) => { window[n] = now; });
+        queueMicrotask(() => {   // la app ya lo ha repintado todo y la pantalla aún no se ha dibujado
+            const was = before;
+            before = null;
+            swap.forEach(([n, base]) => { window[n] = base; });
+            LISTS.forEach((l, i) => { if (was[i]) try { play(was[i], look(l)); } catch (e) { console.error(e); } });
+        });
+    }
+
+    function ghost(box, o) {   // copia de la tarjeta tal y como estaba
+        const g = o.el.cloneNode(true);
+        g.classList.add('m-fx-ghost'); g.classList.remove('m-swipe', 'm-swiping', 'm-just');
+        g.removeAttribute('data-event-id'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+        g.style.transform = '';
+        if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+        Object.assign(g.style, { left: o.x - box.clientLeft + 'px', top: o.y - box.clientTop + 'px', width: o.w + 'px', height: o.h + 'px', right: 'auto', bottom: 'auto' });
+        box.appendChild(g);
+        return g;
+    }
+    const run = (el, frames, opt, end) => {
+        const a = el.animate(frames, Object.assign({ fill: 'backwards', easing: EASE }, opt));
+        if (end) { a.onfinish = a.oncancel = end; setTimeout(end, (opt.delay || 0) + opt.duration + 400); }   // por si el móvil deja de pintar a mitad
+        return a;
+    };
+    const px = (x, y, more) => 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)' + (more || '');
+
+    function strike(card, delay) {
+        const t = card.querySelector(TITLE);
+        if (!t) return;
+        let w = '100%';
+        if (getComputedStyle(t).display !== 'inline') { const r = document.createRange(); r.selectNodeContents(t); w = Math.min(t.clientWidth, r.getBoundingClientRect().width) + 'px'; }
+        t.classList.add('m-fx-strike');
+        run(t, [{ backgroundSize: '0px 1.5px' }, { backgroundSize: w + ' 1.5px' }], { duration: INK + 60, delay, fill: 'both', easing: 'ease-in-out' }, () => { t.classList.remove('m-fx-strike'); t.getAnimations().forEach((a) => a.cancel()); });
+    }
+
+    function play(was, now) {
+        if (!now || was.box !== now.box) return;
+        const box = now.box, gone = [], fresh = [], turned = [];
+        was.all.forEach((o, k) => { const n = now.all.get(k); if (!n) { if (!o.head) gone.push(o); } else if (n.done !== o.done) turned.push([o, n]); });
+        now.all.forEach((n, k) => { if (!was.all.has(k) && !n.head) fresh.push(n); });
+        gone.forEach((o) => { const v = o.el.__mEv, ev = v && events.find((e) => e.id === v.id); o.ticked = !!ev && !o.done && (ev.doneDates || []).includes(v.start); });
+        const count = gone.length + fresh.length + turned.length;
+        if (!count || gone.length > MANY || fresh.length > MANY || turned.length > MANY) return;   // otra vista, o llegada de datos: sin animación
+        const ticked = gone.some((o) => o.ticked), wait = ticked ? INK + 160 : turned.length ? INK - 40 : gone.length ? 90 : 0;   // primero cambia la tarjeta y luego se recolocan
+        // Borrado (o ya no va en esta lista): encoge y se desvanece. Si se fue deslizando, ya no está a la vista
+        gone.filter((o) => o.show).forEach((o) => {
+            const g = ghost(box, o);
+            if (o.ticked) {   // en Próximos lo hecho deja de salir: antes de irse se ve tachado
+                const d = ghost(box, o);
+                d.classList.add('m-done'); box.insertBefore(d, g);
+                run(g, [{ opacity: 1 }, { opacity: 0 }], { duration: INK, easing: 'ease', fill: 'both' }, () => g.remove());
+                strike(d, 40);
+                run(d, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px) scale(.92)' }], { duration: GONE, delay: INK + 120, easing: 'ease-in', fill: 'both' }, () => d.remove());
+                return;
+            }
+            run(g, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'scale(1.02)', offset: .2 }, { opacity: 0, transform: 'scale(.8)' }], { duration: GONE, easing: 'ease-in', fill: 'both' }, () => g.remove());
+        });
+        const changed = new Set(turned.map((t) => t[1]));
+        now.all.forEach((n, k) => {
+            const o = was.all.get(k);
+            if (!o || changed.has(n) || !(o.show || n.show)) return;
+            const dx = o.x - n.x, dy = o.y - n.y;
+            if (Math.abs(dx) + Math.abs(dy) > 1) run(n.el, [{ transform: px(dx, dy) }, { transform: 'none' }], { duration: MOVE, delay: wait });
+        });
+        // Hecho o pendiente: el aspecto anterior se funde con el nuevo, se dibuja la raya y la tarjeta viaja a su sitio
+        turned.filter(([o, n]) => o.show || n.show).forEach(([o, n]) => {
+            const dx = n.x - o.x, dy = n.y - o.y, far = Math.abs(dy) > 1, g = ghost(box, o);
+            run(g, [{ opacity: 1 }, { opacity: 0 }], { duration: INK, easing: 'ease', fill: 'both' }, () => g.remove());
+            if (n.done) strike(n.el, 40);
+            if (far) {
+                n.el.classList.add('m-fx-move');
+                run(n.el, [{ transform: px(-dx, -dy) }, { transform: px(-dx * .5, -dy * .5, ' scale(.94)') }, { transform: 'none' }], { duration: MOVE + 80, delay: wait, easing: 'cubic-bezier(.45, .05, .25, 1)' }, () => n.el.classList.remove('m-fx-move'));
+            }
+        });
+        fresh.filter((n) => n.show).forEach((n) => run(n.el, [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 60 }));
+        const none = gone.length && !now.all.size && box.querySelector('.empty-state, .ev-empty, .m-empty');
+        if (none) run(none, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 180 });
+    }
+
+    ['safeSave', 'applySnapshot'].forEach((n) => {
+        const base = window[n];
+        window[n] = function (key) {
+            if (n === 'applySnapshot' || key === 'calendarEvents') prepare();
+            return base.apply(this, arguments);
+        };
+    });
 })();
