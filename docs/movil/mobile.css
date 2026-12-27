@@ -1644,7 +1644,11 @@ html body #eventModal .m-exc .m-exc-all.m-exc-all { width: 100%; min-height: 44p
     html body .calendar-header .calendar-nav.calendar-nav #nextMonth { border-radius: 0 20px 20px 0 !important; padding-right: 3px !important; margin-left: -6px !important; }
     html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle):active { background: var(--m-seg2) !important; }
     /* Fuera del mes actual, «hoy» se marca: es el botón que hace falta para volver */
-    html body .calendar-header.m-away .calendar-nav.calendar-nav #todayBtn { background: var(--m-ink) !important; }
+    /* El blanco va en una capa aparte que solo se enciende y se apaga. Pintado en el propio botón, al volver a hoy
+       el iPhone no borraba bien la última línea y quedaba una raya blanca debajo del icono. */
+    html body .calendar-header .calendar-nav.calendar-nav #todayBtn { position: relative; isolation: isolate; will-change: opacity; }
+    html body .calendar-header .calendar-nav.calendar-nav #todayBtn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-ink); opacity: 0; will-change: opacity; pointer-events: none; }
+    html body .calendar-header.m-away .calendar-nav.calendar-nav #todayBtn::before { opacity: 1; }
     html body .calendar-header.m-away .calendar-nav.calendar-nav #todayBtn i { color: var(--m-sheet-solid) !important; }
 }
 :root { --m-seg2: rgba(28, 28, 32, .18); }
@@ -2409,3 +2413,10 @@ body.dark-mode #mSettings .m-birth-art .m-birth-1 { background-image: url("festi
 body.dark-mode #mSettings .m-birth-art .m-birth-2 { background-image: url("festivos/cumple-2-mini-oscuro.webp"); }
 #mSettings .m-birth-art .m-birth-3 { background-image: url("festivos/cumple-3-mini-claro.webp"); }
 body.dark-mode #mSettings .m-birth-art .m-birth-3 { background-image: url("festivos/cumple-3-mini-oscuro.webp"); }
+
+/* ===== Cambio de mes (27/12/2026) =====
+   Al deslizar al mes siguiente el calendario entra desde 40 px a la derecha. Como se salía de la pantalla, el iPhone
+   alejaba la página entera para que cupiera y luego la devolvía a su tamaño. Recortado aquí, ya no cuenta como ancho. */
+main { overflow-x: clip; }
+/* El mes se anima de una pieza (mobile.js), no casilla a casilla */
+html body .calendar.month-anim .calendar-day { animation: none; }

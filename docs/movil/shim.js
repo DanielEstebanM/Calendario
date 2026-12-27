@@ -11,6 +11,20 @@
         window.__googleBack = back;
     }
 
+    // ---------- Fechas escritas: se reutiliza el formateador ----------
+    // Crear uno nuevo en cada llamada (es lo que hace toLocaleDateString) es de lo más lento que hay en Safari,
+    // y el calendario y los avisos escriben cientos de fechas de golpe.
+    {
+        const plain = Date.prototype.toLocaleDateString;
+        let made = {};
+        Date.prototype.toLocaleDateString = function (lang, o) {
+            if (typeof lang !== 'string' || !o || !(o.weekday || o.year || o.month || o.day) || isNaN(this)) return plain.call(this, lang, o);
+            const k = lang + JSON.stringify(o);
+            return (made[k] || (made[k] = new Intl.DateTimeFormat(lang, o))).format(this);
+        };
+        document.addEventListener('visibilitychange', () => { made = {}; });   // por si se ha cambiado de zona horaria
+    }
+
     // ---------- Icono de la pantalla de inicio: claro u oscuro según el modo del móvil al añadir la app ----------
     {
         const dark = matchMedia('(prefers-color-scheme: dark)'), link = document.querySelector('link[rel="apple-touch-icon"]');
@@ -108,25 +122,42 @@
     let dbp = null;
     function db() {
         if (dbp) return dbp;
+        // En iOS, a veces la base de datos no contesta al abrir la app: si tarda, se vuelve a pedir y vale la primera respuesta
         dbp = new Promise((resolve, reject) => {
-            const rq = indexedDB.open(DB_NAME, 1);
-            rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
-            rq.onsuccess = () => resolve(rq.result);
-            rq.onerror = () => reject(rq.error);
+            let done = false, tries = 0, timer = null;
+            const ask = () => {
+                clearTimeout(timer);
+                const last = ++tries >= 6;
+                const rq = indexedDB.open(DB_NAME, 1);
+                rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
+                rq.onsuccess = () => {
+                    const d = rq.result;
+                    if (done) { d.close(); return; }
+                    done = true; clearTimeout(timer);
+                    d.onclose = () => { dbp = null; };   // iOS la ha cerrado por su cuenta: la próxima vez se abre otra
+                    resolve(d);
+                };
+                rq.onerror = () => { if (!done && last) { done = true; reject(rq.error); } };
+                if (!last) timer = setTimeout(() => { if (!done) ask(); }, 1200);
+            };
+            ask();
         });
+        dbp.catch(() => { dbp = null; });
         return dbp;
     }
-    const idbGet = k => db().then(d => new Promise((res, rej) => {
+    // Si la conexión se ha perdido (pasa al volver de segundo plano), se abre otra y se repite una vez
+    const withDb = fn => db().then(fn).catch(() => { dbp = null; return db().then(fn); });
+    const idbGet = k => withDb(d => new Promise((res, rej) => {
         const r = d.transaction(STORE).objectStore(STORE).get(k);
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     }));
-    const idbKeys = () => db().then(d => new Promise((res, rej) => {
+    const idbKeys = () => withDb(d => new Promise((res, rej) => {
         const r = d.transaction(STORE).objectStore(STORE).getAllKeys();
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     }));
     // Documentos (Word/PDF) cuyo archivo está realmente en este dispositivo
     window.__movilDocs = new Set();
-    const idbSet = (k, v) => db().then(d => new Promise((res, rej) => {
+    const idbSet = (k, v) => withDb(d => new Promise((res, rej) => {
         const t = d.transaction(STORE, 'readwrite');
         t.objectStore(STORE).put(v, k);
         t.oncomplete = () => res(true); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
@@ -139,7 +170,7 @@
         clearTimeout(saveTimer); saveTimer = null;
         if (!pending) return Promise.resolve();
         const d = pending; pending = null;
-        return idbSet('data', d).catch(err => { console.error('No se pudo guardar:', err); });
+        return idbSet('data', d).catch(err => { console.error('No se pudo guardar:', err); if (!pending) pending = d; });   // se reintenta en el próximo guardado
     }
 
     const toBytes = d => d instanceof ArrayBuffer ? new Uint8Array(d)
@@ -313,14 +344,17 @@
         document.body.appendChild(s);
         return s;
     }
-    // Librerías que solo hacen falta para exportar a PDF y ver documentos (≈1,2 MB).
-    // Antes bloqueaban el arranque desde el <head>; ahora se cargan cuando el calendario ya se ve.
-    const LIBS_DIFERIDAS = ['vendor/js/html2canvas.min.js', 'vendor/js/jspdf.umd.min.js',
-        'vendor/js/pdf.min.js', 'vendor/js/jszip.min.js', 'vendor/js/docx-preview.min.js'];
-    function loadDeferredLibs() {
-        const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
-        idle(() => LIBS_DIFERIDAS.forEach(src => addScript(src)), { timeout: 4000 });
-    }
+    // Librerías que solo hacen falta para exportar a PDF y ver documentos (≈1 MB).
+    // Se cargan la primera vez que se usan (mobile.js), no en cada arranque: gastaban memoria y trababan la app recién abierta.
+    // El service worker las tiene guardadas, así que también funcionan sin conexión.
+    const LIBS = { salida: ['html2canvas', 'jspdf.umd'], pdf: ['pdf'], docx: ['jszip', 'docx-preview'] }, asked = {};
+    window.mLibs = (kind) => {
+        if (!LIBS[kind]) return Promise.resolve();
+        return asked[kind] || (asked[kind] = Promise.all(LIBS[kind].map(n => new Promise((res, rej) => {
+            const s = addScript('vendor/js/' + n + '.min.js', res);
+            s.onerror = () => { asked[kind] = null; s.remove(); rej(new Error('No se pudo cargar ' + n)); };
+        }))));
+    };
     function startApp() {
         // Tema «Automático» (Ajustes): se decide antes de que app.js pinte, para que no parpadee
         try {
@@ -336,7 +370,6 @@
             addScript('movil/posponer.js'); // posponer, agenda de la mañana y resumen de la noche
             const last = addScript('movil/push.js', () => requestAnimationFrame(() => requestAnimationFrame(introReady)));     // avisos con la app cerrada; al acabar, se abre la animación
             last.onerror = introReady;
-            requestAnimationFrame(() => setTimeout(loadDeferredLibs, 0));
         });
     }
     Promise.all([

@@ -83,10 +83,10 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
             kv('readwrite', (s) => s.put(list, LIST)).catch((e) => console.error(e))
         ]);
     }
-    async function sync(force) {
+    async function sync(force, ready) {   // ready: la lista ya está recién hecha
         clearTimeout(timer); timer = null;
         if (!isOn()) return;
-        const saved = saveList();
+        const saved = ready || saveList();
         if (!sub) return saved;
         const now = Date.now(), horas = [...new Set(list.map((x) => x.at))].filter((t) => t > now), stamp = sub.endpoint + JSON.stringify(horas);
         if (!force && !failed && read(SENT) === stamp) return saved;
@@ -104,7 +104,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     const baseSave = window.store.save;
     window.store.save = function (data) { later(); return baseSave.call(this, data); };
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { if (timer) sync(); } else { start(); openTapped().catch((e) => console.error(e)); }
+        if (document.hidden) { clearTimeout(waking); if (timer) sync(); } else { wake(700); openTapped().catch((e) => console.error(e)); }
     });
     window.addEventListener('online', () => { if (failed) start(); });
 
@@ -129,18 +129,21 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         await post({ url: sub.endpoint, horas: list.map((x) => x.at).filter((t) => t > Date.now()) });
         write(SENT, null);
     }
+    // Hacer la lista cuesta: se deja para cuando la app ya se ha abierto y responde
+    let waking = null;
+    const wake = (ms) => { clearTimeout(waking); waking = setTimeout(start, ms); };
     let checked = 0;
     async function start() {   // al abrir la app: se comprueba la suscripción y, una vez al día, se reenvían las horas
         if (!isOn() || busy) return;
         busy = true;
-        saveList();   // lo primero: aunque ahora no haya conexión, los avisos ya enviados encontrarán su nombre
+        const saved = saveList();   // lo primero: aunque ahora no haya conexión, los avisos ya enviados encontrarán su nombre
         try {
             if (Notification.permission === 'granted') {
                 const reg = await navigator.serviceWorker.ready;
                 sub = await reg.pushManager.getSubscription() || await subscribe();
             } else sub = null;
             const force = Date.now() - checked > DAY;
-            await sync(force);
+            await sync(force, saved);
             if (force && !failed) checked = Date.now();
         } catch (e) { console.warn('Avisos:', e); failed = true; } finally { busy = false; paint(); }
     }
@@ -209,5 +212,5 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         return covered ? Promise.resolve() : baseNotify.call(this, p);
     };
     paint();
-    start();
+    wake(3500);   // después de la animación de entrada
 })();

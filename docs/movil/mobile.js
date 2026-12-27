@@ -40,10 +40,10 @@
     const skippable = window.isSkippableHoliday;
     window.isSkippableHoliday = (d) => skippable(d) || !!(getHoliday(d) || {}).skip;
 
-    function refresh() {
+    function refresh(first) {
         years.clear();
         try {
-            renderCalendar();
+            if (!first) renderCalendar();   // al arrancar ya lo dibuja más abajo la vista del móvil: no hace falta dos veces
             if (typeof selectedDay !== 'string' || !selectedDay) return;
             applyDayModalHoliday(selectedDay);
             if (window.mFestName) window.mFestName(selectedDay);
@@ -60,7 +60,16 @@
         // Al restaurar una copia o al sincronizar
         apply(s) { if (typeof s[KEY] === 'string') { window.mBirthday.set(parse(s[KEY])); if (window.mBirthday.paint) window.mBirthday.paint(); } }
     };
-    refresh();
+    refresh(true);
+})();
+
+// ===== Librerías de documentos: se cargan la primera vez que hacen falta (mLibs, en shim.js) =====
+(function () {
+    'use strict';
+    const read = window.readStoredBuffer, text = window.attachmentPlainText, out = window.exportAsPdfNow;
+    window.readStoredBuffer = async (file) => (await Promise.all([read(file), window.mLibs(file.ext)]))[0];
+    window.attachmentPlainText = async (buf, ext) => { await window.mLibs(ext); return text(buf, ext); };
+    window.exportAsPdfNow = async () => { await window.mLibs('salida').catch(() => { }); return out(); };   // si falla, avisa la propia función
 })();
 
 (function () {
@@ -116,8 +125,8 @@
         const forward = (dx > 0) === RIGHT_SWIPE_GOES_FORWARD;
         const slide = (el) => {
             if (el && el.animate) el.animate(
-                [{ opacity: 0.25, transform: 'translateX(' + (dx > 0 ? -40 : 40) + 'px)' }, { opacity: 1, transform: 'none' }],
-                { duration: 200, easing: 'ease-out' });
+                [{ opacity: el.id === 'calendar' ? 0 : 0.25, transform: 'translateX(' + (dx > 0 ? -40 : 40) + 'px)' }, { opacity: 1, transform: 'none' }],
+                { duration: el.id === 'calendar' ? 280 : 200, easing: 'ease-out', id: 'm-slide' });
         };
         if (s.ctx === 'month') {
             document.getElementById(forward ? 'nextMonth' : 'prevMonth').click();
@@ -3475,7 +3484,17 @@ window.mEmpty = function (icon, title, text, action, fn) {
     'use strict';
     const head = document.getElementById('calendarHeader'), title = document.getElementById('currentMonth'), today = document.getElementById('todayBtn');
     const f = () => { const t = new Date(); const away = currentDate.getFullYear() !== t.getFullYear() || currentDate.getMonth() !== t.getMonth(); head.classList.toggle('m-away', away); today.disabled = !away; };
-    new MutationObserver(f).observe(title, { childList: true, characterData: true, subtree: true });
+    // El mes entra como una sola pieza: antes se animaban las 42 casillas por separado, 42 capas para el móvil.
+    // Si se ha cambiado deslizando, ya lleva su propia animación.
+    const cal = document.getElementById('calendar'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let seen = title.textContent;
+    const enter = () => {
+        if (title.textContent === seen) return;
+        seen = title.textContent;
+        if (calm.matches || !cal.animate || cal.getAnimations().some((a) => a.id === 'm-slide')) return;
+        cal.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease' });
+    };
+    new MutationObserver(() => { f(); enter(); }).observe(title, { childList: true, characterData: true, subtree: true });
     // La app puede llevar abierta desde el mes pasado
     document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); });
     f();

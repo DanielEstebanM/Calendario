@@ -272,7 +272,19 @@
     }
 
     // Lo que movil/push.js añade a su lista: los pospuestos y los resúmenes de los próximos 30 días
+    // Se miran unos 500 días sueltos: los eventos se reparten antes por días, de una pasada, en lugar de repasarlos todos cada vez
     window.mExtraNotices = function () {
+        const first = addDaysStr(today(), -2), last = addDaysStr(today(), 125), days = new Map();
+        for (let d = first; d <= last; d = addDaysStr(d, 1)) days.set(d, []);
+        events.forEach((ev) => eventOccurrences(ev, first, last).forEach((o) => {
+            const end = o.end || o.start;
+            for (let d = o.start < first ? first : o.start; d <= end && d <= last; d = addDaysStr(d, 1)) days.get(d).push(o);
+        }));
+        const was = dayEventsCache;
+        dayEventsCache = days;
+        try { return extraNotices(); } finally { dayEventsCache = was; }
+    };
+    function extraNotices() {
         const now = Date.now(), out = [], from = today();
         snoozed.forEach((x) => {
             const ev = occurrence(x.id, x.date);
@@ -288,7 +300,7 @@
             }
         });
         return out.concat(specials().filter((x) => x.at > now - HOUR));
-    };
+    }
 
     function row(ev, day, extra) {
         const r = el('div', 'm-pl-row' + (isEventDone(ev) ? ' m-pl-done' : '')), dot = el('i', 'm-pl-dot'), main = button('m-pl-ev', '', () => openSnooze(ev.id, ev.start));
