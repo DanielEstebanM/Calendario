@@ -467,7 +467,6 @@ body.dark-mode .doc-actions-menu button.danger, body.dark-mode .doc-actions-menu
 body.dark-mode .m-fest-dot { background: #fff; }
 /* Festivos con imagen: número un poco mayor y sin que nada se suba */
 body .calendar-day.holiday .day-number { font-size: 19px !important; line-height: 22px !important; height: 22px; margin-top: 0 !important; color: #fff; }
-body .calendar-day.holiday-valentine .day-number { font-size: 24px !important; }
 body .calendar-day.holiday .m-dots, body .calendar-day.holiday .extra-events-indicator { position: absolute !important; bottom: 5px !important; top: auto !important; }
 body .calendar-day.holiday .m-more { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
 
@@ -536,7 +535,6 @@ body:has(.calendar-container.search-mode) #dayEventsModal { display: none !impor
 /* Punto de festivo: en HOY al revés (blanco en claro, negro en oscuro); en Navidad siempre blanco */
 body .calendar-day.today .m-fest-dot { background: #fff; }
 body.dark-mode .calendar-day.today .m-fest-dot { background: #000; }
-body .calendar-day.holiday-christmas .m-fest-dot, body.dark-mode .calendar-day.holiday-christmas .m-fest-dot { background: #fff; }
 
 /* Hoja de eventos: llega hasta el borde inferior, así detrás de la barra tiene el mismo color */
 body.m-dock #dayEventsModal { bottom: 0 !important; }
@@ -546,18 +544,6 @@ html body.m-dock #dayEventsModal#dayEventsModal .modal-content {
     border-radius: 26px 26px 0 0 !important;
     padding-bottom: calc(var(--m-nav-h) + var(--m-nav-gap) + 8px + 12px + env(safe-area-inset-bottom)) !important;
 }
-
-/* Navidad: el botón de añadir evento siempre negro */
-body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay,
-body.dark-mode #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay,
-body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay:hover,
-body #dayEventsModal .modal-content.holiday-modal-christmas #addEventToDay:active { background: #000 !important; color: #fff !important; }
-
-/* Navidad: textos y botones claros sobre la imagen */
-body #dayEventsModal .holiday-modal-christmas .m-day-fest { color: #fff !important; }
-body #dayEventsModal .holiday-modal-christmas .m-day-fest::before { background: #fff !important; }
-body #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; color: #000 !important; }
-body #dayEventsModal .holiday-modal-christmas .day-step i { color: #000 !important; }
 
 /* ==========================================================================
    v5
@@ -620,7 +606,6 @@ body.dark-mode #dayEventsModal .day-step, body.dark-mode #dayEventsModal #mDockH
 body.dark-mode .agenda-popup .agenda-actions button {
     box-shadow: none !important; background: rgba(255, 255, 255, 0.16) !important; border-color: transparent !important;
 }
-body.dark-mode #dayEventsModal .holiday-modal-christmas .day-step { background: rgba(255, 255, 255, 0.85) !important; }
 
 /* Fecha y hora: recuadro visible también en iOS */
 body input[type="date"], body input[type="time"] {
@@ -1060,7 +1045,6 @@ body .m-backup .m-b-no { background: rgba(128, 128, 128, .18); color: inherit; }
 body .m-backup .m-b-yes { background: var(--m-ink); color: var(--m-sheet-solid); }
 
 /* ===== Halloween: la misma imagen en WebP, sin descargar el PNG de 1,4 MB ===== */
-html body .calendar-day.holiday-halloween, html body #dayEventsModal .modal-content.holiday-modal-halloween { background-image: url("iconos/halloween.webp") !important; }
 
 /* ===== Agenda: selector y navegación ===== */
 :root { --m-seg: rgba(28, 28, 32, .09); --m-seg-on: #fff; --m-rail: #fcfcfd; }
@@ -1706,46 +1690,9 @@ html body #docActionsMenu#docActionsMenu button.danger i { color: inherit !impor
     html body #pdfScrollbar#pdfScrollbar { height: calc(100% - 66px - max(10px, env(safe-area-inset-bottom) - 12px)); }
 }
 
-/* ===== San Valentín, Halloween y Navidad ===== */
-/* Estas letras solo tienen un grosor: la app pedía negrita y el móvil la inventaba engordando el trazo */
-body .calendar-day.holiday:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .day-number,
-body #dayEventsModal .holiday-modal .modal-title { font-weight: 400 !important; font-synthesis: none; -webkit-font-synthesis: none; }
-html body #dayEventsModal .modal-content.holiday-modal-valentine { --m-fi: #7d0f2e; }
-html body #dayEventsModal .modal-content:is(.holiday-modal-halloween, .holiday-modal-christmas) { --m-fi: #fff; }
-html body.m-dock #dayEventsModal .holiday-modal .modal-title { color: var(--m-fi) !important; text-shadow: none !important; letter-spacing: normal; line-height: 1.15; }
-html body.m-dock #dayEventsModal  .holiday-modal-valentine .modal-title { font-size: min(25px, 5.8vw) !important; }
-html body.m-dock #dayEventsModal .holiday-modal-halloween .modal-title { font-size: 22px !important; letter-spacing: .6px; }
-html body.m-dock #dayEventsModal .holiday-modal-christmas .modal-title { font-size: 20px !important; }
-html body #dayEventsModal .holiday-modal .m-day-fest { color: var(--m-fi) !important; }
-html body #dayEventsModal .holiday-modal .m-day-fest::before { background: var(--m-fi) !important; }
-/* Los cuatro botones iguales, también el de ocultar */
-html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step { background: rgba(255, 255, 255, .92) !important; border-color: transparent !important; box-shadow: none !important; }
-html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step i { color: #1c1c20 !important; }
-/* Sin eventos: aviso en una pastilla, y el dibujo se ve entero */
-html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state { display: flex; justify-content: flex-start; padding: 2px 0 !important; text-shadow: none !important; }
-html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state i { display: none !important; }
-html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state p { padding: 8px 14px; border-radius: 18px; background: rgba(255, 255, 255, .92); color: #1c1c20 !important; font-size: 14px; font-weight: 700; text-shadow: none !important; }
-@media (max-width: 600px) {
-    /* La casilla ya lleva el dibujo: el punto de festivo sobraba y tapaba la luna y el número */
-    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-fest-dot { display: none; }
-    body .calendar-day.holiday-halloween.holiday .day-number, body .calendar-day.holiday-christmas.holiday .day-number { color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .45) !important; }
-    body .calendar-day.holiday-valentine.holiday .day-number { color: #8f1233 !important; text-shadow: none !important; }
-    body .calendar-day.holiday-halloween.holiday-halloween .day-number { font-size: 21px !important; }
-    body .calendar-day.holiday-valentine.holiday-valentine .day-number { font-size: 27px !important; }
-    /* Puntos sobre una pastilla oscura: encima del dibujo no se distinguían */
-    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-dots.m-dots { box-sizing: content-box; bottom: 4px !important; padding: 4px 4px; border-radius: 10px; background: rgba(18, 18, 22, .66); }
-    body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .m-dots .m-more { color: #fff !important; text-shadow: none; }
-}
 /* Barra de abajo sobre el dibujo: más opaca, para que los iconos se lean */
 html body.m-dock:not(.m-dock-hidden):has(#dayEventsModal .holiday-modal) .left-menu { background: var(--m-bar) !important; }
 html body .file-item.m-open.m-open .m-opt.m-opt, html body .file-item.m-open.m-open .m-opt.m-opt i { color: var(--m-danger) !important; }
-/* Hoy y festivo con dibujo: la misma luz desde arriba que el resto de los días, sobre el dibujo; el número, como cuando no es hoy */
-html body .calendar-day.today.holiday:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) { --m-luz: radial-gradient(120% 74% at 50% 0%, rgba(255, 255, 255, .46), rgba(255, 255, 255, .2) 52%, rgba(255, 255, 255, 0)); background-size: 100% 100%, cover !important; background-repeat: no-repeat !important; box-shadow: none !important; }
-html body .calendar-day.today.holiday.holiday-christmas { background-image: var(--m-luz), url("../Fondos/Navidad.jpg") !important; background-position: 0 0, center bottom !important; }
-html body .calendar-day.today.holiday.holiday-halloween { background-image: var(--m-luz), url("iconos/halloween.webp") !important; background-position: 0 0, center center !important; }
-html body .calendar-day.today.holiday.holiday-valentine { --m-luz: radial-gradient(120% 74% at 50% 0%, rgba(255, 255, 255, .95), rgba(255, 255, 255, .5) 52%, rgba(255, 255, 255, 0)); background-image: var(--m-luz), url("../Fondos/SanValentin.jpg") !important; background-position: 0 0, center center !important; }
-html body .calendar-day.today.holiday:is(.holiday-valentine, .holiday-halloween, .holiday-christmas) .day-number { background: none !important; box-shadow: none !important; }
-
 /* ===== «Hoy» apagado en el mes actual, y X del buscador dibujada ===== */
 html body .calendar-header .calendar-nav.calendar-nav #todayBtn:disabled, html body .calendar-header .calendar-nav.calendar-nav #todayBtn:disabled:active { opacity: .4 !important; background: var(--m-seg) !important; cursor: default; pointer-events: none; }
 .close-search svg, .m-mini-x svg { display: block; flex: none; fill: none; stroke: var(--m-ink); stroke-width: 2.4; stroke-linecap: round; }
@@ -2305,3 +2252,150 @@ html body #agendaPopup .agenda-event-item.m-fit-tight:not(#_) { align-items: cen
 html body #agendaPopup .agenda-event-item.m-fit:not(#_) .event-title-sm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--m-lines, 1); line-clamp: var(--m-lines, 1); line-height: 15px; white-space: normal; overflow-wrap: anywhere; overflow: hidden; }
 html body #agendaPopup .agenda-event-item.m-fit-solo:not(#_) .event-time-sm { display: none; }
 html body #agendaPopup .agenda-event-item.m-done:not(#_) .event-text-sm { padding-right: 14px; }
+
+/* ===== Festivos con dibujo y tu cumpleaños (los nombres los pone el principio de mobile.js) ===== */
+/* Antes de que arranque mobile.js: que no se pidan las imágenes antiguas, que ya no están */
+html body .calendar-day:is(.holiday-valentine, .holiday-halloween, .holiday-christmas), html body #dayEventsModal .modal-content:is(.holiday-modal-valentine, .holiday-modal-halloween, .holiday-modal-christmas) { background-image: none !important; }
+html body .calendar-day.holiday.holiday { background-size: cover !important; background-position: center bottom !important; color: var(--m-fi); box-shadow: none !important; }
+html body #dayEventsModal .modal-content.holiday-modal.holiday-modal { background-size: cover !important; background-position: right bottom !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-navidad { --m-fi: #1d5a41; background-image: url("festivos/navidad-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-navidad { --m-fi: #1d5a41; background-image: url("festivos/navidad-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-navidad { --m-fi: #fbeed3; background-image: url("festivos/navidad-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-navidad { --m-fi: #fbeed3; background-image: url("festivos/navidad-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-brujas { --m-fi: #3a1c52; background-image: url("festivos/halloween-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-brujas { --m-fi: #3a1c52; background-image: url("festivos/halloween-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-brujas { --m-fi: #ffeccb; background-image: url("festivos/halloween-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-brujas { --m-fi: #ffeccb; background-image: url("festivos/halloween-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-valentin { --m-fi: #7a1329; background-image: url("festivos/valentin-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-valentin { --m-fi: #7a1329; background-image: url("festivos/valentin-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-valentin { --m-fi: #ffe3d6; background-image: url("festivos/valentin-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-valentin { --m-fi: #ffe3d6; background-image: url("festivos/valentin-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-ano-nuevo { --m-fi: #5a2f14; background-image: url("festivos/ano-nuevo-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-ano-nuevo { --m-fi: #5a2f14; background-image: url("festivos/ano-nuevo-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-ano-nuevo { --m-fi: #fbeed3; background-image: url("festivos/ano-nuevo-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-ano-nuevo { --m-fi: #fbeed3; background-image: url("festivos/ano-nuevo-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-reyes { --m-fi: #5a2a4a; background-image: url("festivos/reyes-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-reyes { --m-fi: #5a2a4a; background-image: url("festivos/reyes-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-reyes { --m-fi: #fbeed3; background-image: url("festivos/reyes-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-reyes { --m-fi: #fbeed3; background-image: url("festivos/reyes-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-padre { --m-fi: #1f4668; background-image: url("festivos/padre-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-padre { --m-fi: #1f4668; background-image: url("festivos/padre-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-padre { --m-fi: #fbeed3; background-image: url("festivos/padre-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-padre { --m-fi: #fbeed3; background-image: url("festivos/padre-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-madre { --m-fi: #8a1f3d; background-image: url("festivos/madre-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-madre { --m-fi: #8a1f3d; background-image: url("festivos/madre-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-madre { --m-fi: #ffe3d6; background-image: url("festivos/madre-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-madre { --m-fi: #ffe3d6; background-image: url("festivos/madre-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-pascua { --m-fi: #1d5a41; background-image: url("festivos/pascua-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-pascua { --m-fi: #1d5a41; background-image: url("festivos/pascua-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-pascua { --m-fi: #fbeed3; background-image: url("festivos/pascua-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-pascua { --m-fi: #fbeed3; background-image: url("festivos/pascua-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-1 { --m-fi: #8a1f3d; background-image: url("festivos/cumple-1-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-1 { --m-fi: #8a1f3d; background-image: url("festivos/cumple-1-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-cumple-1 { --m-fi: #fbeed3; background-image: url("festivos/cumple-1-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-1 { --m-fi: #fbeed3; background-image: url("festivos/cumple-1-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-2 { --m-fi: #234a6b; background-image: url("festivos/cumple-2-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-2 { --m-fi: #234a6b; background-image: url("festivos/cumple-2-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-cumple-2 { --m-fi: #fbeed3; background-image: url("festivos/cumple-2-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-2 { --m-fi: #fbeed3; background-image: url("festivos/cumple-2-panel-oscuro.webp") !important; }
+html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-3 { --m-fi: #5a2f7a; background-image: url("festivos/cumple-3-casilla-claro.webp") !important; }
+html body:not(.dark-mode) #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-3 { --m-fi: #5a2f7a; background-image: url("festivos/cumple-3-panel-claro.webp") !important; }
+html body.dark-mode .calendar-day.holiday.holiday-cumple-3 { --m-fi: #fbeed3; background-image: url("festivos/cumple-3-casilla-oscuro.webp") !important; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal.holiday-modal-cumple-3 { --m-fi: #fbeed3; background-image: url("festivos/cumple-3-panel-oscuro.webp") !important; }
+/* Pantallas anchas (tableta): la casilla es apaisada y usa el dibujo grande */
+@media (min-width: 601px) {
+    html body .calendar-day.holiday.holiday { background-position: right bottom !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-navidad { background-image: url("festivos/navidad-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-navidad { background-image: url("festivos/navidad-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-brujas { background-image: url("festivos/halloween-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-brujas { background-image: url("festivos/halloween-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-valentin { background-image: url("festivos/valentin-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-valentin { background-image: url("festivos/valentin-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-ano-nuevo { background-image: url("festivos/ano-nuevo-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-ano-nuevo { background-image: url("festivos/ano-nuevo-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-reyes { background-image: url("festivos/reyes-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-reyes { background-image: url("festivos/reyes-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-padre { background-image: url("festivos/padre-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-padre { background-image: url("festivos/padre-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-madre { background-image: url("festivos/madre-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-madre { background-image: url("festivos/madre-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-pascua { background-image: url("festivos/pascua-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-pascua { background-image: url("festivos/pascua-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-1 { background-image: url("festivos/cumple-1-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-cumple-1 { background-image: url("festivos/cumple-1-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-2 { background-image: url("festivos/cumple-2-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-cumple-2 { background-image: url("festivos/cumple-2-panel-oscuro.webp") !important; }
+    html body:not(.dark-mode) .calendar-day.holiday.holiday-cumple-3 { background-image: url("festivos/cumple-3-panel-claro.webp") !important; }
+    html body.dark-mode .calendar-day.holiday.holiday-cumple-3 { background-image: url("festivos/cumple-3-panel-oscuro.webp") !important; }
+}
+/* Número y título: del color y con la letra de cada fiesta. Todas estas letras tienen un solo grosor */
+@font-face { font-family: 'Numeros Navidad'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-numeros-navidad.woff2") format('woff2'); }
+@font-face { font-family: 'Limelight'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-limelight.woff2") format('woff2'); }
+@font-face { font-family: 'Uncial Antiqua'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-uncial-antiqua.woff2") format('woff2'); }
+@font-face { font-family: 'Lobster'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-lobster.woff2") format('woff2'); }
+@font-face { font-family: 'Courgette'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-courgette.woff2") format('woff2'); }
+@font-face { font-family: 'Chewy'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-chewy.woff2") format('woff2'); }
+@font-face { font-family: 'Pacifico'; font-style: normal; font-weight: 400; font-display: swap; src: url("festivos/letra-pacifico.woff2") format('woff2'); }
+html body .calendar-day.holiday.holiday .day-number.day-number { font-size: 15px !important; color: var(--m-fi) !important; background: none !important; box-shadow: none !important; text-shadow: none !important; }
+/* Los números: todos igual de altos (algo más que los normales) y centrados con ellos; cada letra tiene su tamaño y su ajuste --m-fy */
+html body .calendar-day.holiday .day-number.day-number { font-weight: 400 !important; transform: translateY(var(--m-fy, 0px)); font-synthesis: none; -webkit-font-synthesis: none; }
+html body .calendar-day.holiday.holiday-navidad .day-number.day-number { font-family: 'Numeros Navidad', 'Berkshire Swash', cursive; font-size: 16.8px !important; --m-fy: 0.8px; }
+html body .calendar-day.holiday.holiday-brujas .day-number.day-number { font-family: 'Creepster', cursive; font-size: 16.2px !important; --m-fy: 1.5px; letter-spacing: .5px; }
+html body .calendar-day.holiday.holiday-valentin .day-number.day-number { font-family: 'Great Vibes', cursive; font-size: 21px !important; --m-fy: 1.7px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .modal-title { color: var(--m-fi) !important; text-shadow: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .modal-title { font-weight: 400 !important; font-synthesis: none; -webkit-font-synthesis: none; letter-spacing: normal; line-height: 1.15; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-navidad .modal-title { font-family: 'Berkshire Swash', cursive; font-size: 20px !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-brujas .modal-title { font-family: 'Creepster', cursive; font-size: 22px !important; letter-spacing: .6px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-valentin .modal-title { font-family: 'Great Vibes', cursive; font-size: min(25px, 5.8vw) !important; }
+html body .calendar-day.holiday.holiday-ano-nuevo .day-number.day-number { font-family: 'Limelight', cursive; font-size: 17.5px !important; --m-fy: 1.7px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-ano-nuevo .modal-title { font-family: 'Limelight', cursive; font-size: 18px !important; }
+html body .calendar-day.holiday.holiday-reyes .day-number.day-number { font-family: 'Uncial Antiqua', cursive; font-size: 16.7px !important; --m-fy: 1.55px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-reyes .modal-title { font-family: 'Uncial Antiqua', cursive; font-size: 16px !important; }
+html body .calendar-day.holiday.holiday-padre .day-number.day-number { font-family: 'Lobster', cursive; font-size: 16.3px !important; --m-fy: 0.8px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-padre .modal-title { font-family: 'Lobster', cursive; font-size: 20px !important; }
+html body .calendar-day.holiday.holiday-madre .day-number.day-number { font-family: 'Courgette', cursive; font-size: 16.1px !important; --m-fy: 0.75px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-madre .modal-title { font-family: 'Courgette', cursive; font-size: 18px !important; }
+html body .calendar-day.holiday.holiday-pascua .day-number.day-number { font-family: 'Chewy', cursive; font-size: 16.1px !important; --m-fy: 1px; }
+html body #dayEventsModal#dayEventsModal .holiday-modal-pascua .modal-title { font-family: 'Chewy', cursive; font-size: 20px !important; }
+html body .calendar-day.holiday:is(.holiday-cumple-1, .holiday-cumple-2, .holiday-cumple-3) .day-number.day-number { font-family: 'Pacifico', cursive; font-size: 20.7px !important; --m-fy: -2.3px; }
+html body #dayEventsModal#dayEventsModal :is(.holiday-modal-cumple-1, .holiday-modal-cumple-2, .holiday-modal-cumple-3) .modal-title { font-family: 'Pacifico', cursive; font-size: 17px !important; }
+html body #dayEventsModal .holiday-modal .m-day-fest { color: var(--m-fi) !important; }
+html body #dayEventsModal .holiday-modal .m-day-fest::before { background: var(--m-fi) !important; }
+/* Los cuatro botones y el aviso de «sin eventos»: blancos en claro y de cristal en oscuro */
+html body #dayEventsModal .modal-content.holiday-modal { --m-fb: rgba(255, 255, 255, .82); --m-fp: rgba(255, 255, 255, .8); --m-ft: #1c1c20; }
+html body.dark-mode #dayEventsModal .modal-content.holiday-modal { --m-fb: rgba(255, 255, 255, .18); --m-fp: rgba(20, 18, 26, .6); --m-ft: #fff; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step { background: var(--m-fb) !important; border-color: transparent !important; box-shadow: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step i { color: var(--m-ft) !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state { display: flex; justify-content: flex-start; padding: 2px 0 !important; text-shadow: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state i { display: none !important; }
+html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state p { padding: 8px 14px; border-radius: 18px; background: var(--m-fp); color: var(--m-ft) !important; font-size: 14px; font-weight: 700; text-shadow: none !important; }
+@media (max-width: 600px) {
+    /* La casilla ya lleva el dibujo: el punto de festivo sobra */
+    body .calendar-day.holiday .m-fest-dot.m-fest-dot { display: none; }
+    /* Puntos de los eventos sobre una pastilla oscura: encima del dibujo no se distinguen */
+    body .calendar-day.holiday .m-dots.m-dots { box-sizing: content-box; bottom: 4px !important; padding: 4px 4px; border-radius: 10px; background: rgba(18, 18, 22, .66); }
+    body .calendar-day.holiday .m-dots .m-more { color: #fff !important; text-shadow: none; }
+}
+/* Hoy y festivo: la misma luz desde arriba que el resto de los días, sobre el dibujo */
+html body .calendar-day.today.holiday.holiday::before { content: '' !important; display: block !important; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 1; background: radial-gradient(120% 74% at 50% 0%, rgba(255, 255, 255, .9), rgba(255, 255, 255, .4) 52%, rgba(255, 255, 255, 0)) !important; }
+html body.dark-mode .calendar-day.today.holiday.holiday::before { background: radial-gradient(120% 74% at 50% 0%, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16) 52%, rgba(255, 255, 255, 0)) !important; }
+
+/* Ajustes: Tu cumpleaños */
+#mSettings .m-birth { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 10px; padding: 2px 16px 16px; }
+#mSettings .m-birth label { margin: 0 0 6px; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--m-set-ink2); }
+#mSettings .m-birth-sel { position: relative; display: block; }
+html body #mSettings .m-birth-sel select { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; margin: 0; padding: 0 36px 0 16px; border: 0; border-radius: 24px; background: var(--m-set-sel); color: var(--m-ink); font: 700 16px/1.2 Nunito, sans-serif; box-shadow: none; }
+#mSettings .m-birth-sel option { color: #1c1c20; background: #fff; }
+#mSettings .m-birth-sel i { position: absolute; right: 16px; top: 17px; font-size: 14px; color: var(--m-ink); pointer-events: none; }
+#mSettings .m-birth-art { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+#mSettings .m-birth-art button { display: block; width: 100%; height: auto; padding: 0; font-size: 14px; font-weight: 700; line-height: 20px; text-align: center; color: var(--m-ink); background: none; }
+#mSettings .m-birth-art span { display: block; height: 104px; margin: 3px 3px 7px; border-radius: 16px; background: center / cover no-repeat; box-shadow: 0 0 0 0 var(--m-ink); transition: box-shadow .18s ease; }
+#mSettings .m-birth-art button[aria-pressed="true"] span { box-shadow: 0 0 0 3px var(--m-ink); }
+#mSettings .m-birth .m-set-main { grid-column: 1 / -1; transition: opacity .18s ease; }
+#mSettings .m-birth .m-set-main:disabled { opacity: .4; }
+#mSettings .m-birth-art .m-birth-1 { background-image: url("festivos/cumple-1-mini-claro.webp"); }
+body.dark-mode #mSettings .m-birth-art .m-birth-1 { background-image: url("festivos/cumple-1-mini-oscuro.webp"); }
+#mSettings .m-birth-art .m-birth-2 { background-image: url("festivos/cumple-2-mini-claro.webp"); }
+body.dark-mode #mSettings .m-birth-art .m-birth-2 { background-image: url("festivos/cumple-2-mini-oscuro.webp"); }
+#mSettings .m-birth-art .m-birth-3 { background-image: url("festivos/cumple-3-mini-claro.webp"); }
+body.dark-mode #mSettings .m-birth-art .m-birth-3 { background-image: url("festivos/cumple-3-mini-oscuro.webp"); }
