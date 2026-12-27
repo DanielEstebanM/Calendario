@@ -57,7 +57,7 @@ html = optimizarHtml(html);   // menos cosas que bloqueen el arranque en el móv
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
 // Ficheros propios de la versión móvil
-for (const f of ['shim.js', 'mobile.js', 'google.js', 'account.js', 'push.js', 'mobile.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+for (const f of ['shim.js', 'mobile.js', 'google.js', 'account.js', 'posponer.js', 'push.js', 'mobile.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icono-claro-180.png', 'icono-oscuro-180.png']) {
     fs.copyFileSync(path.join(MOV, f), path.join(OUT, 'movil', f));
 }
 fs.copyFileSync(path.join(MOV, 'manifest.webmanifest'), path.join(OUT, 'manifest.webmanifest'));
@@ -67,7 +67,7 @@ fs.cpSync(path.join(MOV, 'iconos'), path.join(OUT, 'movil', 'iconos'), { recursi
 // Iconos reducidos: aviso si falta alguno (habría que añadirlo a movil/iconos/iconos-mini.css)
 {
     const leer = (f) => fs.existsSync(path.join(OUT, f)) ? fs.readFileSync(path.join(OUT, f), 'utf8') : '';
-    const texto = ['index.html', 'js/app.js', 'css/styles.css', 'movil/mobile.js', 'movil/mobile.css', 'movil/google.js', 'movil/account.js', 'movil/push.js', 'movil/shim.js'].map(leer).join('\n');
+    const texto = ['index.html', 'js/app.js', 'css/styles.css', 'movil/mobile.js', 'movil/mobile.css', 'movil/google.js', 'movil/account.js', 'movil/posponer.js', 'movil/push.js', 'movil/shim.js'].map(leer).join('\n');
     const faltan = iconosQueFaltan(texto, leer('movil/iconos/iconos-mini.css'));
     if (faltan.length) console.error('Aviso: estos iconos no están en movil/iconos/iconos-mini.css y no se verán en el móvil: ' + faltan.join(', '));
 }
