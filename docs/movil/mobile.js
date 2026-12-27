@@ -425,7 +425,43 @@
     })();
 })();
 
-// ===== Pantalla de Ajustes (dic 2026): lo esencial arriba y lo demás plegado en «Avanzado» =====
+// ===== Categorías fijas (dic 2026): «Cumple», además de Tareas y Planes, y un icono para las tres =====
+(function () {
+    'use strict';
+    const OFF = 'mCatNoIcon', KEY = 'birthdays', NAME = 'Cumple';
+    const ICONS = { tasks: 'fi-sr-list-check', plans: 'fi-sr-glass-cheers', [KEY]: 'fi-sr-cake-birthday' };
+    const icon = (key) => '<i class="fi ' + ICONS[key] + '"></i>';
+    let off = {};   // a las que se les ha quitado el icono a mano no se les vuelve a poner
+    try { off = JSON.parse(localStorage.getItem(OFF)) || {}; } catch (e) { }
+    LOCKED_CATEGORY_KEYS[KEY] = NAME;
+    DEFAULT_CATEGORIES.push({ id: 8, name: NAME, color: '#e0469b', type: 'color', key: KEY });
+    DEFAULT_CATEGORIES.forEach((c) => { if (ICONS[c.key]) c.icon = icon(c.key); });
+
+    const base = ensureDefaultCategories;
+    ensureDefaultCategories = function () {
+        // Si ya había una de cumpleaños, pasa a ser la fija y conserva su color, su icono y sus eventos
+        if (!categories.some((c) => c.key === KEY || String(c.name).trim().toLowerCase() === NAME.toLowerCase())) {
+            const own = categories.find((c) => !c.key && /^cumple(s|a[ñn]os?)$/i.test(String(c.name).trim().normalize('NFC')));
+            if (own) own.name = NAME;
+        }
+        let changed = base();
+        categories.forEach((c) => { if (ICONS[c.key] && !c.icon && !off[c.key]) { c.icon = icon(c.key); changed = true; } });
+        return changed;
+    };
+    document.getElementById('editCategoryForm').addEventListener('submit', () => {
+        const c = categories.find((x) => x.id === editingCategoryId);
+        if (!c || !ICONS[c.key]) return;
+        if (editCategoryIconPreviewEl.querySelector('i, img')) delete off[c.key]; else off[c.key] = 1;
+        try { localStorage.setItem(OFF, JSON.stringify(off)); } catch (e) { }
+    }, true);
+    if (ensureDefaultCategories()) {
+        safeSave('eventCategories', categories);
+        lastSnap = snapState(); undoStack.length = 0;
+        renderCategorySelector(); renderCalendar(); loadUpcomingEvents();
+    }
+})();
+
+// ===== Pantalla de Ajustes (dic 2026): lo esencial arriba y lo demás plegado en «Notificaciones» y «Avanzado» =====
 (function () {
     'use strict';
     const LAST_BACKUP = 'mLastBackup', THEME = 'mTheme';
@@ -451,10 +487,12 @@
         '<div class="m-set-seg" role="group" aria-label="Tema"><span class="m-set-pill"></span>' +
         '<button type="button" data-theme-opt="light">Claro</button><button type="button" data-theme-opt="dark">Oscuro</button><button type="button" data-theme-opt="auto">Automático</button></div>' +
         '<div class="m-set-colors" role="group" aria-label="Color de fondo"><span class="m-set-ring"></span></div></section>' +
-        '<section class="m-set-card"><button type="button" class="m-set-row" id="mSetSound" role="switch">' +
-        '<span class="m-set-tx"><b>Sonido de avisos</b><small>Los avisos llegan con la app abierta</small></span><span class="m-set-switch"></span></button></section>' +
+        '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetNoti" aria-expanded="false" aria-controls="mSetNotiBox">' +
+        '<span class="m-set-tx"><b>Notificaciones</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetNotiBox" class="m-set-fold"><div>' +
+        '<button type="button" class="m-set-row" id="mSetSound" role="switch">' +
+        '<span class="m-set-tx"><b>Sonido de avisos</b><small>Los avisos llegan con la app abierta</small></span><span class="m-set-switch"></span></button></div></div></section>' +
         '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetAdv" aria-expanded="false" aria-controls="mSetAdvBox">' +
-        '<span class="m-set-tx"><b>Avanzado</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetAdvBox"><div>' +
+        '<span class="m-set-tx"><b>Avanzado</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetAdvBox" class="m-set-fold"><div>' +
         row('mSetImport', 'Importar eventos', 'Archivo .ics de Google, Apple u Outlook') +
         row('mSetExport', 'Exportar solo los eventos', 'Archivo .ics para otro calendario') +
         row('mSetSync', 'Sincronizar con el PC', '') +
@@ -589,6 +627,7 @@
         if (v('notifSound')) { notifSoundOn = v('notifSound') !== 'false'; write('notifSound', String(notifSoundOn)); }
         if (v('inviteWebBase')) setInviteWebBase(v('inviteWebBase'));
         if (['3', '7'].includes(v('mAgendaView'))) write('mAgendaView', v('mAgendaView'));
+        if (window.mDailyApply) window.mDailyApply(s);   // movil/posponer.js
         paint();
     }
     async function restoreDocs(list) {
@@ -715,17 +754,27 @@
 
     el.querySelector('.m-set-x').addEventListener('click', () => window.mSettings.close());
 
-    // ---- Avanzado ----
-    $('mSetAdv').addEventListener('click', () => {
-        const open = $('mSetAdv').getAttribute('aria-expanded') !== 'true';
-        $('mSetAdv').setAttribute('aria-expanded', String(open));
-        $('mSetAdvBox').inert = !open;
-        if (!open) return;
-        const box = el.firstChild, t0 = performance.now();   // la pantalla baja a la vez que se abre, para que se vean las tres opciones
-        const follow = (t) => { box.scrollTop = box.scrollHeight; if (t - t0 < 700 && $('mSetAdv').getAttribute('aria-expanded') === 'true') requestAnimationFrame(follow); };
-        requestAnimationFrame(follow);
+    // ---- Apartados plegados: Notificaciones y Avanzado ----
+    ['mSetNoti', 'mSetAdv'].forEach((id) => {
+        const head = $(id), fold = $(id + 'Box'), isOpen = () => head.getAttribute('aria-expanded') === 'true';
+        fold.inert = true;
+        head.addEventListener('click', () => {
+            const open = !isOpen();
+            head.setAttribute('aria-expanded', String(open));
+            fold.inert = !open;
+            if (!open) return;
+            // La pantalla baja a la vez que se abre: hasta ver todo el apartado o, si no cabe, hasta dejar su título arriba
+            const box = el.firstChild, t0 = performance.now(), from = box.scrollTop;
+            const follow = (t) => {
+                const k = Math.min(1, Math.max(0, t - t0) / 350), edge = box.getBoundingClientRect(), card = head.parentElement.getBoundingClientRect();
+                const top = card.top - edge.top - parseFloat(getComputedStyle(box).paddingTop), below = id === 'mSetAdv' ? box.scrollHeight - box.clientHeight - box.scrollTop : card.bottom - edge.bottom + 110;
+                const goal = box.scrollTop + Math.max(0, Math.min(top, below));
+                box.scrollTop = from + (Math.max(from, goal) - from) * (1 - Math.pow(1 - k, 3));
+                if (k < 1 && isOpen()) requestAnimationFrame(follow);
+            };
+            requestAnimationFrame(follow);
+        });
     });
-    $('mSetAdvBox').inert = true;
     $('mSetImport').addEventListener('click', () => $('importIcsFile').click());
     $('mSetExport').addEventListener('click', () => exportICS());
 
@@ -982,7 +1031,8 @@ window.mParsePhrase = (function () {
         ['salud medico medicos medicina', 'dentista medico medica doctor doctora hospital clinica fisio fisioterapeuta psicologo psicologa analitica analisis vacuna revision oculista dermatologo dermatologa pediatra ginecologo ginecologa ambulatorio urgencias pastilla pastillas medicamento operacion ortodoncia'],
         ['educacion estudios estudio uni universidad uned clase clases colegio instituto formacion academia', 'examen examenes clase clases uni universidad uned tutoria pec estudiar repasar deberes profesor profesora instituto colegio academia seminario biblioteca practicas'],
         ['trabajo curro oficina empresa laboral', 'reunion oficina cliente clientes jefe jefa turno entrevista presentacion trabajo curro'],
-        ['social amigos familia ocio', 'cena cenar comida comer cumpleanos cumple fiesta boda bautizo comunion quedar quedada cafe cerveza cervezas amigos amigas familia'],
+        ['cumple cumples cumpleanos', 'cumple cumples cumpleanos'],
+        ['social amigos familia ocio', 'cena cenar comida comer fiesta boda bautizo comunion quedar quedada cafe cerveza cervezas amigos amigas familia'],
         ['planes plan ocio viajes viaje', 'cine concierto viaje viajar teatro excursion vuelo tren hotel museo escapada playa festival'],
         ['tareas recados pendientes', 'comprar compra llamar pagar limpiar lavadora enviar renovar banco itv recado recados tramite gestion'],
         ['personal', 'peluqueria peluquero peluquera corte barberia']

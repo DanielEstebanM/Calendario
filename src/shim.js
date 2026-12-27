@@ -11,6 +11,93 @@
         window.__googleBack = back;
     }
 
+    // ---------- Icono de la pantalla de inicio: claro u oscuro según el modo del móvil al añadir la app ----------
+    {
+        const dark = matchMedia('(prefers-color-scheme: dark)'), link = document.querySelector('link[rel="apple-touch-icon"]');
+        const pick = () => { if (link) link.href = 'movil/icono-' + (dark.matches ? 'oscuro' : 'claro') + '-180.png?v=2'; };   // v: subirlo si cambia el dibujo, para que Safari no use el guardado
+        pick();
+        if (dark.addEventListener) dark.addEventListener('change', pick);
+    }
+
+    // ---------- Animación al abrir: la estrella del icono, y al terminar se abre como una ventana al calendario ----------
+    // Solo se mueven transform y opacity (los pinta la gráfica), así no se traba mientras se carga app.js.
+    const introReady = (function () {
+        const STAR = 'M351.8 251.8C349.3 255.1 346.6 258.4 344.7 262.1C342.8 265.8 340.9 269.8 340.5 273.8C340.2 277.8 341.7 282.0 342.6 286.1C343.5 290.2 344.8 294.2 346.0 298.2C347.2 302.2 348.6 306.2 349.8 310.2C351.0 314.2 352.2 318.2 353.2 322.3C354.2 326.3 355.2 330.4 355.7 334.6C356.2 338.7 356.8 343.1 356.3 347.1C355.7 351.1 355.3 356.4 352.7 358.7C350.1 361.0 344.7 360.7 340.6 360.8C336.5 360.8 332.3 359.8 328.2 358.9C324.1 358.0 320.2 356.6 316.2 355.2C312.3 353.8 308.4 352.3 304.5 350.7C300.7 349.0 296.9 347.1 293.1 345.4C289.3 343.7 285.5 341.9 281.6 340.4C277.7 339.0 273.4 336.5 269.6 336.8C265.8 337.1 262.1 340.1 258.7 342.5C255.3 344.8 252.4 347.9 249.2 350.6C246.1 353.4 243.1 356.3 239.9 359.1C236.7 361.8 233.5 364.4 230.1 367.0C226.8 369.5 223.5 372.1 220.1 374.4C216.6 376.7 213.0 379.0 209.2 380.7C205.4 382.4 200.8 385.0 197.3 384.3C193.9 383.6 190.5 379.8 188.4 376.5C186.3 373.2 185.6 368.6 184.7 364.5C183.8 360.5 183.3 356.3 182.8 352.1C182.4 348.0 182.1 343.8 181.9 339.6C181.7 335.4 181.6 331.2 181.6 327.1C181.6 322.9 181.9 318.7 181.8 314.5C181.7 310.3 182.3 305.8 181.2 302.0C180.1 298.1 178.0 294.3 175.3 291.2C172.7 288.2 168.7 286.0 165.3 283.6C161.9 281.2 158.3 279.1 154.8 276.8C151.3 274.5 147.8 272.2 144.4 269.7C141.1 267.2 137.7 264.7 134.6 261.9C131.4 259.2 128.3 256.4 125.5 253.3C122.7 250.1 119.2 246.9 118.0 243.2C116.9 239.6 116.6 234.6 118.3 231.4C120.1 228.2 124.8 226.0 128.3 223.9C131.9 221.7 135.8 220.1 139.7 218.5C143.5 217.0 147.6 215.7 151.6 214.5C155.5 213.2 159.6 212.1 163.6 211.1C167.7 210.0 171.8 209.2 175.8 208.1C179.9 207.0 184.0 206.0 187.8 204.2C191.5 202.5 195.8 200.8 198.4 197.8C201.0 194.8 202.0 190.3 203.4 186.4C204.8 182.4 205.7 178.3 206.8 174.3C207.9 170.2 208.8 166.1 210.0 162.1C211.1 158.1 212.4 154.1 213.8 150.2C215.2 146.2 216.5 142.2 218.3 138.5C220.1 134.7 221.9 130.8 224.4 127.5C226.9 124.3 229.9 119.8 233.3 119.0C236.7 118.1 241.3 120.3 244.9 122.3C248.4 124.2 251.4 127.5 254.4 130.4C257.3 133.4 259.9 136.7 262.5 140.0C265.0 143.3 267.4 146.8 269.7 150.3C272.0 153.8 274.0 157.4 276.3 161.0C278.5 164.5 280.5 168.2 283.0 171.6C285.5 175.0 287.8 178.9 291.0 181.2C294.2 183.6 298.4 185.0 302.4 185.8C306.4 186.6 310.8 186.1 315.0 186.0C319.2 185.8 323.3 185.2 327.5 184.9C331.7 184.6 335.8 184.3 340.0 184.2C344.2 184.0 348.4 184.0 352.6 184.2C356.8 184.4 361.0 184.6 365.1 185.4C369.2 186.1 374.0 186.6 377.1 188.8C380.2 190.9 383.1 194.7 383.6 198.3C384.1 201.9 381.6 206.5 380.0 210.4C378.4 214.2 376.2 217.8 374.1 221.4C371.9 225.0 369.5 228.4 367.1 231.9C364.7 235.3 362.2 238.6 359.7 242.0C357.1 245.3 354.3 248.4 351.8 251.8Z';
+        const MID = [250.4, 251.6], UNIT = 156 / 280;          // centro del dibujo y píxeles por unidad: la estrella mide unos 150 px
+        const MIN = 1550, MAX = 9000, OPEN = 720;              // lo mínimo que se ve, lo máximo que espera y lo que tarda en abrirse
+        const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        try { if (localStorage.getItem('mTheme') !== 'auto') dark = localStorage.getItem('darkMode') === 'true'; } catch (e) { }
+        const svg = (cls, inner) => '<svg class="' + cls + '" viewBox="90.4 91.6 320 320">' + inner + '</svg>';
+        const star = (extra) => '<path d="' + STAR + '" ' + extra + '/>';
+        const box = document.createElement('div');
+        box.id = 'mIntro';
+        box.className = (dark ? 'is-dark' : '') + (calm ? ' is-calm' : '');
+        box.setAttribute('aria-hidden', 'true');
+        let burst = '';
+        for (let i = 0; i < 12; i++) burst += '<i style="--a:' + (i * 30 + 9) + 'deg;--d:' + [178, 132, 214][i % 3] + 'px;--s:' + [.2, .12, .15][i % 3] + '">' + svg(i % 2 ? 'm-in-dim' : 'm-in-fill', star('')) + '</i>';
+        box.innerHTML = '<div class="m-in-stage"><div class="m-in-ring"></div><div class="m-in-burst">' + burst + '</div>' +
+            svg('m-in-glass', '<defs><linearGradient id="mInG" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient><clipPath id="mInC">' + star('') + '</clipPath>' +
+                '<filter id="mInB" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter></defs>' +
+                '<g class="m-in-shadow" filter="url(#mInB)" transform="translate(0 7)">' + star('') + '</g>' +
+                '<g clip-path="url(#mInC)">' + star('class="m-in-base"') + '<g filter="url(#mInB)" transform="translate(-17 -17)">' + star('class="m-in-fill"') + '</g>' + star('fill="url(#mInG)"') + '</g>') +
+            '<div class="m-in-ink">' + svg('m-in-fill', star('')) + '<div class="m-in-shine"><b></b></div></div></div>';
+        const mask = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="90.4 91.6 320 320"><path d="' + STAR + '"/></svg>') + '") center / 100% 100% no-repeat';
+        const shine = box.querySelector('.m-in-shine');
+        shine.style.webkitMask = mask; shine.style.mask = mask;
+        document.body.appendChild(box);
+        root.classList.add('m-in');                            // quita la tapa lisa de mobile.css
+        const born = performance.now(), stage = box.firstChild;
+        let ready = false, leaving = false;
+
+        function fade() {
+            box.style.transition = 'opacity .3s'; box.style.opacity = '0';
+            setTimeout(() => box.remove(), 320);
+        }
+        function leave() {
+            if (leaving) return;
+            leaving = true;
+            box.style.pointerEvents = 'none';
+            if (calm || !window.CSS || !CSS.supports('clip-path', 'path(evenodd, "M0 0H1V1Z")')) return fade();
+            const w = box.offsetWidth, h = box.offsetHeight, cx = w / 2, cy = h / 2;
+            const nums = STAR.match(/[A-Z]|-?[\d.]+/g), from = new DOMMatrix(getComputedStyle(stage).transform).a || 1;
+            const end = Math.hypot(w, h) / 2 / (84 * UNIT);    // 84: distancia del centro al hueco entre dos puntas
+            const hole = (k, deg) => {
+                const c = Math.cos(deg * Math.PI / 180) * k * UNIT, n = Math.sin(deg * Math.PI / 180) * k * UNIT;
+                let d = 'M0 0H' + w + 'V' + h + 'H0Z', x = null;
+                for (const t of nums) {
+                    if (/[A-Z]/.test(t)) { d += t; continue; }
+                    if (x === null) { x = t - MID[0]; continue; }
+                    const y = t - MID[1];
+                    d += (cx + x * c - y * n).toFixed(1) + ' ' + (cy + x * n + y * c).toFixed(1) + ' ';
+                    x = null;
+                }
+                return 'path(evenodd, "' + d + '")';
+            };
+            stage.style.animation = 'none';
+            const t0 = performance.now();
+            (function step(now) {
+                const p = Math.min(1, Math.max(0, (now - t0) / OPEN)), dip = .3;
+                if (p < dip) {                                  // coge impulso
+                    const q = p / dip, k = from + (.82 - from) * (1 - (1 - q) * (1 - q));
+                    stage.style.transform = 'scale(' + k + ')';
+                } else {                                        // y se abre: dentro de la estrella ya está el calendario
+                    const q = (p - dip) / (1 - dip), k = .82 * Math.pow(end / .82, q * q * (1.6 - .6 * q)), deg = 40 * q * q;
+                    const clip = hole(k, deg);
+                    box.style.webkitClipPath = clip; box.style.clipPath = clip;
+                    stage.style.transform = 'rotate(' + deg + 'deg) scale(' + Math.min(k, 6) + ')';
+                    stage.style.opacity = String(Math.max(0, 1 - q * 1.5));
+                }
+                if (p < 1) requestAnimationFrame(step); else box.remove();
+            })(t0);
+            setTimeout(() => box.remove(), OPEN + 900);         // por si el móvil deja de pintar a mitad
+        }
+        const check = () => { if (ready) setTimeout(leave, Math.max(0, (calm ? 300 : MIN) - (performance.now() - born))); };
+        box.addEventListener('pointerdown', () => { if (ready) leave(); });   // un toque la salta
+        setTimeout(leave, MAX);
+        return () => { ready = true; check(); };
+    })();
+
     // ---------- IndexedDB mínima (clave -> valor) ----------
     const DB_NAME = 'calendario-movil', STORE = 'kv';
     let dbp = null;
@@ -241,7 +328,9 @@
             addScript('movil/mobile.js');
             addScript('movil/account.js');  // pantalla de la cuenta
             addScript('movil/google.js');   // sesión y sincronización con Google Drive
-            addScript('movil/push.js');     // avisos con la app cerrada
+            addScript('movil/posponer.js'); // posponer, agenda de la mañana y resumen de la noche
+            const last = addScript('movil/push.js', () => requestAnimationFrame(() => requestAnimationFrame(introReady)));     // avisos con la app cerrada; al acabar, se abre la animación
+            last.onerror = introReady;
             requestAnimationFrame(() => setTimeout(loadDeferredLibs, 0));
         });
     }

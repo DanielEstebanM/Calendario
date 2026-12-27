@@ -60,7 +60,7 @@ async function dueNow() {
     Object.keys(seen).forEach((k) => { if (now - seen[k] > 86400000) delete seen[k]; });
     due.forEach((x) => { seen[x.id + '|' + x.at] = now; });
     await kv('readwrite', (s) => s.put(seen, 'avisos-vistos'));
-    return due.map((x) => ({ title: x.title || 'Calendario', body: now - x.at > 180000 ? x.late : x.body, tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+    return due.map((x) => ({ title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
 }
 self.addEventListener('push', (e) => {
     e.waitUntil((async () => {

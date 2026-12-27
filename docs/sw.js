@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261227050000';
+const VERSION = '20261227203000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -13,6 +13,8 @@ const FILES = [
  "movil/icon-192.png",
  "movil/icon-512.png",
  "movil/icon-maskable-512.png",
+ "movil/icono-claro-180.png",
+ "movil/icono-oscuro-180.png",
  "movil/iconos/iconos-mini.css",
  "movil/iconos/uicons-bold-rounded-ui.woff2",
  "movil/iconos/uicons-regular-chubby-mini.woff2",
@@ -21,6 +23,7 @@ const FILES = [
  "movil/iconos/uicons-solid-straight-mini.woff2",
  "movil/mobile.css",
  "movil/mobile.js",
+ "movil/posponer.js",
  "movil/push.js",
  "movil/shim.js",
  "privacidad.html",
@@ -106,7 +109,7 @@ async function dueNow() {
     Object.keys(seen).forEach((k) => { if (now - seen[k] > 86400000) delete seen[k]; });
     due.forEach((x) => { seen[x.id + '|' + x.at] = now; });
     await kv('readwrite', (s) => s.put(seen, 'avisos-vistos'));
-    return due.map((x) => ({ title: x.title || 'Calendario', body: now - x.at > 180000 ? x.late : x.body, tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+    return due.map((x) => ({ title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
 }
 self.addEventListener('push', (e) => {
     e.waitUntil((async () => {

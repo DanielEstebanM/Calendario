@@ -29,7 +29,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         const p = await kv('readonly', (s) => s.get(TAP));
         if (!p) return;
         await kv('readwrite', (s) => s.delete(TAP));
-        if (Date.now() - p.t < 120000 && events.some((ev) => ev.id === p.eventId)) goToEventAndGlow(p.eventId, p.date);
+        if (Date.now() - p.t < 120000) window.mOpenNotice(p);   // movil/posponer.js
     }
     openTapped().catch((e) => console.error(e));
 
@@ -57,7 +57,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         return { id: occ.id, date: occ.start, at, title: occ.title, body, late };
     }
     function entries() {
-        const now = Date.now(), from = formatDate(new Date()), far = addDaysStr(from, 370), out = extras();
+        const now = Date.now(), from = formatDate(new Date()), far = addDaysStr(from, 370), out = extras().concat(window.mExtraNotices());   // pospuestos y resúmenes
         events.forEach((ev) => {
             if (ev.reminder === null || ev.reminder === undefined || ev.reminder === '') return;
             eventOccurrences(ev, from, far).forEach((occ) => {
@@ -92,6 +92,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         return saved;
     }
     const later = () => { if (isOn()) { clearTimeout(timer); timer = setTimeout(sync, 1000); } };
+    window.mPushSync = () => sync();   // enseguida: tras posponer se suele cerrar la app
     const baseSave = window.store.save;
     window.store.save = function (data) { later(); return baseSave.call(this, data); };
     document.addEventListener('visibilitychange', () => {
@@ -144,7 +145,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     row.type = 'button'; row.className = 'm-set-row'; row.id = 'mSetPush'; row.style.borderTop = '1px solid var(--m-set-line)';
     row.setAttribute('role', 'switch');
     row.innerHTML = '<span class="m-set-tx"><b>Avisos con la app cerrada</b><small></small></span><span class="m-set-switch"></span>';
-    sound.parentElement.appendChild(row);
+    sound.after(row);
     let working = false;
     function paint() {
         const blocked = Notification.permission === 'denied', on = isOn() && !blocked;
@@ -196,21 +197,6 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     window.store.notify = function (p) {
         const covered = isOn() && sub && !failed && p.eventId && list.some((x) => x.id === p.eventId && Math.abs(x.at - Date.now()) < 180000);
         return covered ? Promise.resolve() : baseNotify.call(this, p);
-    };
-    // «Aplazar» también tiene que sonar con la app cerrada
-    const baseCard = window.showReminderCard;
-    window.showReminderCard = function (ev, startMs) {
-        const r = baseCard.apply(this, arguments), card = document.querySelector('#remHost .rem-card:last-child');
-        if (card) card.querySelectorAll('.rem-actions button').forEach((b) => {
-            const min = { '5 min': 5, '15 min': 15, '1 h': 60 }[b.textContent];
-            if (min) b.addEventListener('click', () => {
-                if (!isOn()) return;
-                const text = 'Aplazado · ' + (ev.startTime ? ev.startTime.substring(0, 5) : 'todo el día') + (ev.location ? ' · ' + ev.location : '');
-                addExtra({ id: ev.id, date: formatDate(new Date(startMs)), at: Date.now() + min * 60000, title: ev.title, body: text, late: text });
-                sync();
-            });
-        });
-        return r;
     };
     paint();
     start();
