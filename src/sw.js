@@ -40,6 +40,38 @@ self.addEventListener('fetch', (e) => {
     })());
 });
 
+// ---------- Avisos con la app cerrada (movil/push.js) ----------
+// El servidor solo dice «es la hora»: qué hay que avisar se lee de IndexedDB, donde lo deja la app
+function kv(mode, fn) {
+    return new Promise((res, rej) => {
+        const o = indexedDB.open('calendario-movil', 1);
+        o.onupgradeneeded = () => o.result.createObjectStore('kv');
+        o.onerror = () => rej(o.error);
+        o.onsuccess = () => {
+            const t = o.result.transaction('kv', mode), r = fn(t.objectStore('kv'));
+            t.oncomplete = () => { res(r.result); o.result.close(); };
+            t.onerror = t.onabort = () => { rej(t.error); o.result.close(); };
+        };
+    });
+}
+async function dueNow() {
+    const now = Date.now(), list = (await kv('readonly', (s) => s.get('avisos'))) || [], seen = (await kv('readonly', (s) => s.get('avisos-vistos'))) || {};
+    const due = list.filter((x) => x.at <= now + 60000 && x.at > now - 3600000 && !seen[x.id + '|' + x.at]);
+    Object.keys(seen).forEach((k) => { if (now - seen[k] > 86400000) delete seen[k]; });
+    due.forEach((x) => { seen[x.id + '|' + x.at] = now; });
+    await kv('readwrite', (s) => s.put(seen, 'avisos-vistos'));
+    return due.map((x) => ({ title: x.title || 'Calendario', body: now - x.at > 180000 ? x.late : x.body, tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+}
+self.addEventListener('push', (e) => {
+    e.waitUntil((async () => {
+        const wait = new Promise((res) => setTimeout(res, 4000, []));
+        let due = await Promise.race([dueNow().catch(() => []), wait]);
+        // iOS retira el permiso si llega un aviso y no se enseña nada
+        if (!due.length) due = [{ title: 'Calendario', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
+        await Promise.all(due.map((n) => self.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: n.data, icon: 'movil/icon-192.png' })));
+    })());
+});
+
 self.addEventListener('notificationclick', (e) => {
     e.notification.close();
     const payload = e.notification.data || {};
@@ -50,8 +82,9 @@ self.addEventListener('notificationclick', (e) => {
             await w.focus();
             w.postMessage({ type: 'notification-click', payload });
         } else {
-            const w = await self.clients.openWindow('./index.html');
-            if (w) setTimeout(() => w.postMessage({ type: 'notification-click', payload }), 1500);
+            // La app tarda en arrancar: se deja apuntado qué abrir y movil/push.js lo recoge
+            if (payload.eventId) await kv('readwrite', (s) => s.put(Object.assign({ t: Date.now() }, payload), 'aviso-tocado')).catch(() => { });
+            await self.clients.openWindow('./index.html');
         }
     })());
 });

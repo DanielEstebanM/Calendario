@@ -384,7 +384,7 @@
             if (!list.length) return;
             const box = document.createElement('div'); box.className = 'm-dots';
             list.slice(0, 6).forEach(ev => {
-                const dot = document.createElement('span'); dot.className = 'event-dot'; dot.style.backgroundColor = catColor(ev); box.appendChild(dot);
+                const dot = document.createElement('span'); dot.className = 'event-dot' + (isEventDone(ev) ? ' m-done' : ''); dot.style.backgroundColor = catColor(ev); dot.style.color = catColor(ev); box.appendChild(dot);
             });
             if (list.length > 6) { const m = document.createElement('span'); m.className = 'm-more'; m.textContent = '+' + (list.length - 6); box.appendChild(m); }
             el.appendChild(box);
@@ -1822,6 +1822,7 @@ window.mHaptic = (function () {
         } });
     }
     window.mOpenFromAgenda = openFromAgenda;
+    window.mFindInAgenda = find;
 })();
 
 // ===== Al abrir: aviso si hace tiempo de la última copia de seguridad =====
@@ -3761,5 +3762,144 @@ window.mQr = (function () {
         document.addEventListener('keydown', onKey, true);
         q('.m-inv-x').addEventListener('click', close);
         ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+    };
+})();
+
+// ===== Recordatorios: se quitan deslizándolos hacia arriba, como los del sistema =====
+(function () {
+    'use strict';
+    let g = null;
+    document.addEventListener('touchstart', (e) => {
+        g = null;
+        const card = e.target.closest && e.target.closest('#remHost .rem-card');
+        const host = card && card.parentElement;
+        if (!card || e.touches.length > 1 || host.scrollHeight > host.clientHeight + 1) return;   // si hay tantos que se desplazan, manda el desplazamiento
+        g = { card, y: e.touches[0].clientY, x: e.touches[0].clientX, dy: 0, on: false };
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (!g) return;
+        const dy = e.touches[0].clientY - g.y, dx = e.touches[0].clientX - g.x;
+        if (!g.on) {
+            if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+            if (Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+            g.on = true;
+        }
+        if (e.cancelable) e.preventDefault();
+        g.dy = dy;
+        g.card.style.transition = 'none';
+        g.card.style.transform = 'translateY(' + (dy < 0 ? dy : dy * .15) + 'px)';
+        g.card.style.opacity = dy < 0 ? Math.max(.2, 1 + dy / 160) : '';
+    }, { passive: false });
+    const end = (e) => {
+        if (!g) return;
+        const { card, dy, on } = g; g = null;
+        if (!on) return;
+        card.style.transition = '';
+        if (e.type === 'touchend' && dy < -40) {
+            card.style.transform = 'translateY(-120%)'; card.style.opacity = '0';
+            card.querySelector('.rem-close').click();
+        } else { card.style.transform = ''; card.style.opacity = ''; }
+    };
+    document.addEventListener('touchend', end);
+    document.addEventListener('touchcancel', end);
+})();
+
+// ===== iPhone: avisos con la app cerrada, a través del Calendario del propio iPhone =====
+// iOS no deja que una web instalada programe avisos: con la app cerrada no se ejecuta nada. El Calendario del iPhone sí avisa,
+// así que se le pasan los eventos con aviso en un .ics. Se recuerda lo ya pasado para no repetirlo.
+(function () {
+    'use strict';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) return;
+    const KEY = 'mAlarmsPassed';   // { id del evento: sus datos cuando se pasó }
+    let passed = {};
+    try { passed = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
+
+    const hasAlarm = (ev) => ev.reminder !== null && ev.reminder !== undefined && ev.reminder !== '';
+    const sign = (ev) => JSON.stringify([ev.title, ev.start, ev.end, ev.startTime, ev.endTime, ev.reminder, ev.reminderTime, ev.repeat, ev.repeatUntil, ev.repeatExcept, ev.repeatSkipHolidays]);
+    const fireAt = (occ) => {
+        const [y, m, d] = occ.start.split('-').map(Number), [hh, mm] = (occ.startTime || occ.reminderTime || '09:00').split(':').map(Number);
+        return new Date(y, m - 1, d, hh, mm).getTime() - Number(occ.reminder) * 60000;
+    };
+    // El evento tal como hay que pasarlo: desde la próxima vez que toca avisar, o null si ya no queda ninguna
+    function upcoming(ev) {
+        if (!hasAlarm(ev)) return null;
+        const now = Date.now(), today = formatDate(new Date()), far = addDaysStr(today, 370);
+        const occ = eventOccurrences(ev, today, ev.repeat || ev.start < far ? far : ev.start).find((o) => fireAt(o) > now && !isEventDone(o));
+        if (!occ || !occ.repeat || !occ.repeatSkipHolidays || !['daily', 'weekly', 'monthWeekly'].includes(occ.repeat)) return occ || null;
+        // «Menos festivos» no existe en los .ics: los del próximo año viajan como días sueltos excluidos
+        const skip = (occ.repeatExcept || []).slice();
+        for (let d = occ.start; d <= far; d = addDaysStr(d, occ.repeat === 'daily' ? 1 : 7)) if (isSkippableHoliday(d) && !skip.includes(d)) skip.push(d);
+        return Object.assign({}, occ, { repeatExcept: skip });
+    }
+    const collect = (all) => events.filter((ev) => all || passed[ev.id] !== sign(ev)).map((ev) => ({ ev, out: upcoming(ev) })).filter((x) => x.out);
+
+    const card = document.getElementById('mSetSound').parentElement;
+    const row = document.createElement('button');
+    row.type = 'button'; row.className = 'm-set-row'; row.id = 'mSetAlarms'; row.style.borderTop = '1px solid var(--m-set-line)';
+    row.innerHTML = '<span class="m-set-tx"><b>Avisos con la app cerrada</b><small></small></span><i class="fas fa-chevron-right m-set-go"></i>';
+    card.appendChild(row);
+    function paint() {
+        const n = collect(false).length;
+        row.querySelector('small').textContent = n ? n + (n === 1 ? ' aviso' : ' avisos') + ' sin pasar al Calendario del iPhone' : 'Sin avisos nuevos que pasar al Calendario del iPhone';
+    }
+
+    async function send(list) {
+        const name = 'Avisos ' + formatDate(new Date()) + '.ics', body = buildICSText(list.map((x) => x.out), { resolvePlaces: true });
+        const files = [new File([body], name, { type: 'text/calendar' })];
+        if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
+            try { await navigator.share({ files }); } catch (e) {
+                if (e && e.name === 'AbortError') { showToast('No se han pasado los avisos'); return; }
+                downloadText(body, name, 'text/calendar;charset=utf-8');
+            }
+        } else downloadText(body, name, 'text/calendar;charset=utf-8');
+        list.forEach((x) => { passed[x.ev.id] = sign(x.ev); });
+        const ids = new Set(events.map((ev) => String(ev.id)));
+        Object.keys(passed).forEach((id) => { if (!ids.has(id)) delete passed[id]; });
+        try { localStorage.setItem(KEY, JSON.stringify(passed)); } catch (e) { }
+        paint();
+    }
+    row.addEventListener('click', () => {
+        const fresh = collect(false), list = fresh.length ? fresh : collect(true);
+        if (!list.length) { showToast('No tienes eventos próximos con aviso'); return; }
+        const n = list.length, changed = fresh.some((x) => passed[x.ev.id]);
+        showConfirmModal({
+            title: fresh.length ? 'Pasar ' + n + (n === 1 ? ' aviso' : ' avisos') + ' al iPhone' : 'No hay avisos nuevos',
+            message: (fresh.length ? '' : 'Si no llegaste a añadirlos, puedes pasarlos otra vez. Los que ya estén saldrán repetidos. ') +
+                'Elige Calendario y toca «Añadir todo». Si no sale, guárdalo en Archivos y ábrelo desde allí.' +
+                (changed ? ' Algunos han cambiado: borra el anterior en el Calendario del iPhone.' : ''),
+            cancelText: 'Cancelar', deleteText: fresh.length ? 'Pasar avisos' : 'Pasar otra vez', variant: 'save',
+            onConfirm: () => { send(list).catch((e) => { console.error(e); showToast('No se pudieron pasar los avisos'); }); }
+        });
+    });
+    new MutationObserver(() => { if (window.mSettings.isOpen()) paint(); }).observe(document.getElementById('mSettings'), { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ===== Evento hecho: la tarjeta pierde el color de su categoría y queda en cristal, con la marca en verde (ver mobile.css) =====
+(function () {
+    'use strict';
+    // Eventos (mes)
+    const card = window.evBuildCard;
+    window.evBuildCard = function (ev) {
+        const el = card.apply(this, arguments);
+        if (el && isEventDone(ev)) el.classList.add('m-done');
+        return el;
+    };
+    // Agenda: la app no distinguía los hechos
+    const agenda = window.renderAgenda;
+    window.renderAgenda = function () {
+        const r = agenda.apply(this, arguments);
+        document.querySelectorAll('#agendaBody .agenda-event-item').forEach((el) => {
+            const hit = window.mFindInAgenda(el), ev = hit && getEventsForDay(hit.day).find((e) => e.id === hit.id);
+            if (ev) el.classList.toggle('m-done', isEventDone(ev));
+        });
+        return r;
+    };
+    // Al marcarlo, la marca «salta» una vez
+    const toggle = window.toggleEventDone;
+    window.toggleEventDone = function (id) {
+        const r = toggle.apply(this, arguments);
+        document.querySelectorAll('.event-item.is-done[data-event-id="' + id + '"]').forEach((el) => el.classList.add('m-just'));
+        return r;
     };
 })();

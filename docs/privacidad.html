@@ -37,12 +37,12 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 <header>
 <img src="movil/icon-192.png" alt="">
 <h1>Privacidad de Kronos</h1>
-<p>Kronos es una app de calendario para organizar eventos, notas y documentos. Lo que guardas en ella es tuyo: su desarrollador no lo ve ni lo guarda.</p>
+<p>Kronos es una app de calendario para organizar eventos, notas y documentos. Lo que guardas en ella es tuyo: su desarrollador no ve ni guarda tus eventos, notas ni documentos.</p>
 </header>
 
 <section>
 <h2>Dónde están tus datos</h2>
-<p>Tus eventos, notas, documentos y ajustes se guardan en tu propio dispositivo, dentro del navegador o de la app instalada. Kronos funciona sin cuenta y no tiene servidores que reciban tus datos. Tampoco lleva publicidad ni herramientas que midan lo que haces.</p>
+<p>Tus eventos, notas, documentos y ajustes se guardan en tu propio dispositivo, dentro del navegador o de la app instalada. Kronos funciona sin cuenta y no tiene servidores que reciban tus eventos, notas ni documentos. Solo usa uno para los avisos con la app cerrada, si los activas. Tampoco lleva publicidad ni herramientas que midan lo que haces.</p>
 </section>
 
 <section>
@@ -54,6 +54,16 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 </ul>
 <p>Kronos no puede ver, cambiar ni borrar ningún otro archivo de tu Drive.</p>
 <p>Los datos viajan cifrados (HTTPS) directamente entre tu dispositivo y Google. El permiso para entrar se guarda en tu dispositivo y dura una hora.</p>
+</section>
+
+<section>
+<h2>Si activas los avisos con la app cerrada</h2>
+<p>Es opcional. Un servidor de Kronos, alojado en Cloudflare, guarda dos cosas de cada dispositivo:</p>
+<ul>
+<li><b>Las horas de tus próximos avisos</b>, sin títulos, lugares ni ningún otro dato de los eventos.</li>
+<li><b>La dirección que permite avisar a ese dispositivo</b>, que crea Apple, Google o el servicio de tu navegador. El aviso pasa por ese servicio, también sin contenido.</li>
+</ul>
+<p>El texto del aviso lo pone tu propio dispositivo.</p>
 </section>
 
 <section>
@@ -75,6 +85,7 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 <ul>
 <li><b>En Google Drive:</b> en Ajustes, toca tu cuenta y luego «Eliminar mis datos de Google».</li>
 <li><b>En tu dispositivo:</b> al cerrar sesión, elige «Cerrar y quitarlos de aquí». También se borran al eliminar los datos de esta web en tu navegador.</li>
+<li><b>En el servidor de avisos:</b> se borra al desactivar «Avisos con la app cerrada» en Ajustes.</li>
 <li><b>El permiso de Google:</b> puedes retirarlo cuando quieras en <a href="https://myaccount.google.com/connections">las conexiones de tu cuenta de Google</a>.</li>
 </ul>
 <p>Los Word y PDF que borras en la app pueden seguir hasta unos 30 días en tu carpeta privada de Drive, por si deshaces el borrado.</p>

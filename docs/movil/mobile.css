@@ -892,8 +892,8 @@ html.m-notrans .m-veil { animation-duration: .35s !important; }
 #mSettings .m-set-switch { flex: none; width: 52px; height: 32px; padding: 3px; border-radius: 16px; background: #8a8a91; }
 #mSettings .m-set-switch::before { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.18s ease; }
 body.dark-mode #mSettings .m-set-switch { background: #6c6c74; }
-#mSetSound[aria-checked="true"] .m-set-switch, body.dark-mode #mSetSound[aria-checked="true"] .m-set-switch { background: var(--m-ink); }
-#mSetSound[aria-checked="true"] .m-set-switch::before { transform: translateX(20px); background: var(--m-set-on); }
+#mSettings .m-set-row[aria-checked="true"] .m-set-switch, body.dark-mode #mSettings .m-set-row[aria-checked="true"] .m-set-switch { background: var(--m-ink); }
+#mSettings .m-set-row[aria-checked="true"] .m-set-switch::before { transform: translateX(20px); background: var(--m-set-on); }
 
 /* ===== Paneles translúcidos con desenfoque (dic 2026) =====
    Un solo desenfoque por pantalla: el del panel abierto. Para compensarlo se quitan los que no se notaban:
@@ -2068,3 +2068,100 @@ html body #mSettings #mAccount { position: absolute; left: 0; right: 0; bottom: 
 body.dark-mode #mSettings .m-acc-bad b { color: #ff8a8a; }
 #mAccount .m-acc-legal { flex: none; align-self: center; min-height: 44px; padding: 0 14px; display: flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--m-ink); text-underline-offset: 3px; }
 #mAccount .m-acc-since { text-align: center; font-size: 13px; color: var(--m-set-ink2); padding: 4px 0; }
+
+/* ===== Avisos dentro de la app: recordatorios arriba y mensajes sobre el menú, en cristal como el resto ===== */
+:root { --m-note: rgba(255, 255, 255, .78); --m-note-shadow: 0 14px 38px rgba(20, 20, 30, .2); }
+body.dark-mode { --m-note: rgba(28, 28, 32, .78); --m-note-shadow: 0 14px 38px rgba(0, 0, 0, .5); }
+html body #remHost#remHost {
+    top: 0; left: 0; right: 0; width: auto; max-width: 480px; margin: 0 auto; box-sizing: border-box; gap: 10px;
+    max-height: calc(100dvh - var(--m-nav-h) - var(--m-nav-gap) - env(safe-area-inset-bottom));
+    padding: calc(env(safe-area-inset-top) + 10px) 12px 44px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+}
+#remHost::-webkit-scrollbar { display: none; }
+html body #remHost#remHost .rem-card {
+    flex: none; gap: 14px; padding: 16px; border: 0; border-radius: 28px; color: var(--m-ink);
+    background: var(--m-note); box-shadow: var(--m-note-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+    transform: translateY(-28px) scale(.97); transition: opacity .24s ease, transform .36s cubic-bezier(.2, .8, .2, 1);
+}
+html body #remHost#remHost .rem-card.show { transform: none; }
+#remHost .rem-card::before { content: none; }
+#remHost .rem-top { gap: 12px; }
+#remHost .rem-bell { width: 44px; height: 44px; font-size: 19px; }
+#remHost .rem-bell i { color: #fff; line-height: 1; }
+#remHost .rem-text { align-self: center; }
+#remHost .rem-title { font-size: 17px; line-height: 1.25; font-weight: 800; letter-spacing: -.2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+html body #remHost#remHost .rem-when { margin-top: 3px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--m-ink2); }
+#remHost .rem-actions { gap: 8px; }
+html body #remHost#remHost .rem-actions span { margin: 0 4px 0 2px; font-size: 14px; color: var(--m-ink2); }
+html body #remHost#remHost button {
+    margin: 0; border: 0 !important; background: var(--m-seg) !important; color: var(--m-ink) !important; box-shadow: none !important; transform: none; filter: none;
+    font-family: inherit; transition: background .15s ease;
+}
+html body #remHost#remHost .rem-actions button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 22px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+html body #remHost#remHost .rem-close { width: 36px; height: 36px; font-size: 14px; position: relative; }
+#remHost .rem-close::after { content: ''; position: absolute; inset: -6px; }
+#remHost .rem-close i { color: inherit; }
+html body #remHost#remHost button:active { background: var(--m-seg2) !important; }
+html body #remHost#remHost .rem-actions .rem-view { background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+html body #remHost#remHost .rem-actions .rem-view:active { opacity: .8; }
+/* Con «Aplazar» delante, el botón principal ocupa su propia línea */
+html body #remHost#remHost .rem-actions span ~ .rem-view { flex: 1 0 100%; }
+
+body .toast-host { width: calc(100vw - 24px); max-width: 456px; }
+html body #toastHost#toastHost .app-toast {
+    box-sizing: border-box; max-width: 100%; min-height: 52px; gap: 12px; padding: 8px 20px 8px 16px; border: 0; border-radius: 26px;
+    font-size: 15px; font-weight: 700; color: var(--m-ink); background: var(--m-note); box-shadow: var(--m-note-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+    transform: translateY(16px) scale(.97); transition: opacity .22s ease, transform .32s cubic-bezier(.2, .8, .2, 1);
+}
+html body #toastHost#toastHost .app-toast.show { transform: none; }
+#toastHost .app-toast span { min-width: 0; overflow-wrap: anywhere; }
+html body #toastHost#toastHost .app-toast i { font-size: 21px; line-height: 1; color: #1a8a45; }
+html body #toastHost#toastHost .app-toast-error i { color: #c4232b; }
+html body.dark-mode #toastHost#toastHost .app-toast i { color: #4cd97b; }
+html body.dark-mode #toastHost#toastHost .app-toast-error i { color: #ff8a8a; }
+#toastHost .app-toast:has(button) { padding-right: 6px !important; }
+html body #toastHost#toastHost .app-toast button {
+    flex: none; margin: 0; min-height: 40px; padding: 0 16px; border: 0 !important; border-radius: 20px; font-size: 14px; font-weight: 800; white-space: nowrap;
+    background: var(--m-seg) !important; color: var(--m-ink) !important; box-shadow: none !important; position: relative;
+}
+#toastHost .app-toast button::after { content: ''; position: absolute; inset: -4px 0; }
+html body #toastHost#toastHost .app-toast button:active { background: var(--m-seg2) !important; }
+@media (prefers-reduced-motion: reduce) {
+    html body #remHost#remHost .rem-card, html body #toastHost#toastHost .app-toast { transform: none; transition: opacity .2s ease; }
+    #remHost .rem-bell { animation: none; }
+}
+
+/* ===== Evento hecho: sin el color de su categoría, en cristal, y con la marca en verde ===== */
+:root { --m-done: rgba(28, 28, 32, .07); --m-done-ink: #5a5a63; --m-ok: #1f8a3b; --m-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.6l4 4 8-9'/%3E%3C/svg%3E"); }
+body.dark-mode { --m-done: rgba(255, 255, 255, .09); --m-done-ink: #b4b4bc; --m-ok: #2ea04b; }
+html body :is(.event-item.is-done, .upcoming-event-item.m-done, .agenda-event-item.m-done, .m-ad-chip.m-done, #calendar .event.done):not(#_) {
+    background: var(--m-done) !important; border-color: transparent !important; box-shadow: none !important; text-shadow: none !important; opacity: 1; color: var(--m-done-ink) !important; --ink: var(--m-done-ink);
+}
+html body :is(.event-item.is-done, .upcoming-event-item.m-done, .agenda-event-item.m-done, #calendar .event.done):not(#_) :is([class*="title"], [class*="time"], [class*="date"], [class*="location"], [class*="desc"], .event-text, .m-wk-l, .m-when) { color: var(--m-done-ink) !important; text-shadow: none !important; }
+.event-item.is-done .event-item-overlay { display: none; }
+.event-item.is-done .event-item-header, #calendar .event.done { opacity: 1; }
+html body :is(.event-item.is-done .event-title-text, .upcoming-event-item.m-done .upcoming-event-item-title, .agenda-event-item.m-done .event-title-sm, .m-ad-chip.m-done, #calendar .event.done .event-text):not(#_) { text-decoration: line-through; text-decoration-thickness: 1.5px; opacity: 1; }
+.event-item.is-done .event-title { text-decoration: none; }
+html body :is(.event-item.is-done .event-item-icon, .upcoming-event-item.m-done .upcoming-event-item-icon, .agenda-event-item.m-done .event-icon-sm):not(#_) { opacity: .5 !important; filter: grayscale(1); }
+/* El botón de hecho pasa a ser la marca: tocarlo lo vuelve a dejar pendiente */
+html body .event-item.is-done .event-actions > .event-action-btn:not(#_) { background: var(--m-ok) var(--m-check) center / 20px no-repeat !important; border-color: transparent !important; }
+.event-item.is-done .event-actions > .event-action-btn i { visibility: hidden; }
+html body .event-item.is-done .event-actions-more .event-action-btn:not(#_) { background: var(--m-seg) !important; color: var(--m-done-ink) !important; border-color: transparent !important; }
+html body .upcoming-event-item.m-done .ev-badge i:not(#_), html body .agenda-event-item.m-done .important-indicator:not(#_) { display: none !important; }
+.upcoming-event-item.m-done .ev-badge, .agenda-event-item.m-done::after, .m-ad-chip.m-done::before {
+    content: ''; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--m-ok) var(--m-check) center / 18px no-repeat;
+}
+.m-ad-chip.m-done::before { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background-size: 12px; }
+.agenda-event-item.m-done::after { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; background-size: 12px; }
+.agenda-event-item.agenda-event-short.m-done::after { display: none; }
+#agendaPopup.m-v-7 .agenda-event-item.m-done::after { top: auto; bottom: 5px; right: calc(50% - 8px); }
+.wk-chip.m-done { position: relative !important; }
+.event-item.is-done .event-flag { opacity: .55; }
+html body #agendaPopup.m-v-7 .wk-chip.m-done:not(#_) > * { display: none !important; }
+/* Calendario: el punto se queda en aro */
+.m-dots .event-dot.m-done { background: none !important; box-shadow: inset 0 0 0 2px currentColor; }
+@keyframes m-check { 0% { transform: scale(.4); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+.event-item.is-done.m-just .event-actions > .event-action-btn { animation: m-check .34s ease-out; }
+@media (prefers-reduced-motion: reduce) { .event-item.is-done.m-just .event-actions > .event-action-btn { animation: none; } }

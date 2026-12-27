@@ -241,6 +241,7 @@
             addScript('movil/mobile.js');
             addScript('movil/account.js');  // pantalla de la cuenta
             addScript('movil/google.js');   // sesión y sincronización con Google Drive
+            addScript('movil/push.js');     // avisos con la app cerrada
             requestAnimationFrame(() => setTimeout(loadDeferredLibs, 0));
         });
     }
