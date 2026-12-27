@@ -4040,10 +4040,22 @@ window.mQr = (function () {
     function strike(card, delay) {
         const t = card.querySelector(TITLE);
         if (!t) return;
-        let w = '100%';
-        if (getComputedStyle(t).display !== 'inline') { const r = document.createRange(); r.selectNodeContents(t); w = Math.min(t.clientWidth, r.getBoundingClientRect().width) + 'px'; }
+        let w = '100%', n = 1;
+        const st = t.style, props = ['background-image', 'background-position'];
+        if (getComputedStyle(t).display !== 'inline') {
+            const r = document.createRange(); r.selectNodeContents(t);
+            const tops = []; [...r.getClientRects()].forEach((q) => { if (!tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top); });
+            w = Math.min(t.clientWidth, r.getBoundingClientRect().width) + 'px';
+            const h = t.clientHeight, line = parseFloat(getComputedStyle(t).lineHeight) || h;
+            n = Math.max(1, Math.min(tops.length, Math.round(h / line)));
+            if (n > 1) {    // nombre en varias líneas: una raya por línea
+                st.setProperty(props[0], Array(n).fill('linear-gradient(currentColor, currentColor)').join(','), 'important');
+                st.setProperty(props[1], Array.from({ length: n }, (_, i) => '0 ' + (h / n * (i + .56)).toFixed(1) + 'px').join(','), 'important');
+            }
+        }
+        const size = (x) => Array(n).fill(x + ' 1.5px').join(',');
         t.classList.add('m-fx-strike');
-        run(t, [{ backgroundSize: '0px 1.5px' }, { backgroundSize: w + ' 1.5px' }], { duration: INK + 60, delay, fill: 'both', easing: 'ease-in-out' }, () => { t.classList.remove('m-fx-strike'); t.getAnimations().forEach((a) => a.cancel()); });
+        run(t, [{ backgroundSize: size('0px') }, { backgroundSize: size(w) }], { duration: INK + 60, delay, fill: 'both', easing: 'ease-in-out' }, () => { t.classList.remove('m-fx-strike'); if (n > 1) props.forEach((k) => st.removeProperty(k)); t.getAnimations().forEach((a) => a.cancel()); });
     }
 
     function play(was, now) {
@@ -4097,4 +4109,40 @@ window.mQr = (function () {
             return base.apply(this, arguments);
         };
     });
+})();
+
+// ---------- Sin carteles emergentes: el recuadro con el texto completo venía del PC (setupTooltips en app.js) ----------
+// Se quita de la página; los data-tooltip se quedan porque la agenda los usa para saber qué evento se ha tocado.
+document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
+
+// ---------- Agenda (Día y 3 días): el nombre largo ocupa las líneas que caben en su bloque, sin agrandarlo ----------
+// Solo se tocan los bloques con el nombre cortado. Si aun así no cabe, se quita la hora de dentro (ya la marca su sitio en la agenda).
+(() => {
+    const popup = document.getElementById('agendaPopup'), LINE = 15;
+    function fitNames() {
+        if (popup.classList.contains('m-v-7')) return;
+        const cut = (t) => t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 1;
+        popup.querySelectorAll('.agenda-event-item:not(.wk-chip):not(.agenda-event-short):not(.wk-ev-narrow)').forEach((card) => {
+            const t = card.querySelector('.event-title-sm'), time = card.querySelector('.event-time-sm');
+            if (!t || !t.clientWidth || !cut(t)) return;
+            const pad = getComputedStyle(card), below = time && card.classList.contains('agenda-event-stacked') ? time.offsetHeight : 0;
+            const lines = (px) => card.style.setProperty('--m-lines', Math.max(1, Math.floor(px / LINE)));
+            card.classList.add('m-fit');
+            lines(card.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - below);
+            if (!cut(t)) return;
+            card.classList.add('m-fit-tight');    // con menos margen caben más líneas
+            const room = card.clientHeight - 6;
+            lines(room - below);
+            if (!time || !cut(t)) return;
+            card.classList.add('m-fit-solo');
+            lines(room);
+        });
+    }
+    const base = window.renderAgenda;
+    window.renderAgenda = function () {
+        const r = base.apply(this, arguments);
+        fitNames();
+        requestAnimationFrame(fitNames);    // al abrirse, la agenda aún no tiene medidas
+        return r;
+    };
 })();
