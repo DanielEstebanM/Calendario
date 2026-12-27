@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261228023000';
+const VERSION = '20261228030000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -113,7 +113,7 @@ const FILES = [
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {
         const c = await caches.open(CACHE);
-        await Promise.all(FILES.map(f => c.add(f).catch(() => { })));
+        await Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => { })));
         self.skipWaiting();
     })());
 });
@@ -126,7 +126,23 @@ self.addEventListener('activate', (e) => {
     })());
 });
 
+// Repaso al abrir la app: si al instalarse esta versión algún archivo aún no estaba subido (o GitHub servía el anterior),
+// se quedaba el viejo para siempre. Aquí se comprueba con el servidor y, si ha cambiado, se verá la próxima vez que se abra.
+const CORE = FILES.filter(f => /^(index\.html|(js|css|movil)\/[^/]+\.(js|css))$/.test(f));
+async function recheck() {
+    await new Promise(r => setTimeout(r, 6000));   // sin competir con el arranque
+    const c = await caches.open(CACHE);
+    const mark = (r) => r.headers.get('etag') || r.headers.get('last-modified');
+    for (const f of CORE) {
+        try {
+            const r = await fetch(f, { cache: 'no-cache' }), was = await c.match(f);
+            if (r.ok && (!was || !mark(r) || mark(r) !== mark(was))) await c.put(f, r);
+        } catch (err) { return; }   // sin conexión
+    }
+}
+
 self.addEventListener('fetch', (e) => {
+    if (e.request.mode === 'navigate') e.waitUntil(recheck());
     const req = e.request;
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
