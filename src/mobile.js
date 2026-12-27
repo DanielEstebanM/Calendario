@@ -870,6 +870,8 @@
 
     document.addEventListener('submit', (e) => {
         if (e.target !== form) return;
+        // Ya se guardó y el formulario está cerrado: un segundo envío crearía el evento otra vez
+        if (getComputedStyle(document.getElementById('eventModal')).display === 'none') { e.preventDefault(); e.stopImmediatePropagation(); return; }
         if (confirmed) { confirmed = false; return; }
         let clashes = [];
         try {
@@ -1316,7 +1318,11 @@ window.mHaptic = (function () {
         // El toque lo recibe el interruptor; al botón se le pasa como una pulsación normal
         label.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (e.target === label) setTimeout(() => btn.click(), 0);
+            if (e.target !== label) return;
+            // Parar el evento no evita que un botón de enviar envíe el formulario por su cuenta: con la pulsación de después serían dos
+            const submits = btn.type === 'submit';
+            if (submits) btn.type = 'button';
+            setTimeout(() => { if (submits) btn.type = 'submit'; btn.click(); }, 0);
         });
         btn.appendChild(label);
     };
