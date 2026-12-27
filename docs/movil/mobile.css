@@ -234,7 +234,6 @@ body.m-dock #dayEventsModal .modal-title { font-size: 17px !important; }
 body.m-dock #closeDayEventsModal { display: none !important; }
 body.m-dock #dayEventsModal .day-events { flex: 1; min-height: 0; overflow-y: auto; max-height: none !important; }
 body.m-dock #dayEventsModal #addEventToDay { flex: none; margin-top: 8px !important; padding: 8px !important; }
-body.m-dock .calendar-container.search-mode ~ #dayEventsModal { display: none !important; }
 
 /* ==========================================================================
    v2: transiciones, sin bordes, documentos, menús
@@ -520,7 +519,9 @@ body.m-dock #dayEventsModal .empty-state i { font-size: 34px !important; margin-
 body.m-dock #dayEventsModal .empty-state p { margin: 0 !important; font-size: 14px; }
 
 /* Mientras se busca no se muestra la hoja de eventos */
-body:has(.calendar-container.search-mode) #dayEventsModal { display: none !important; }
+body #dayEventsModal { transition: visibility 0s; }
+body:has(.calendar-container.search-mode) #dayEventsModal { visibility: hidden; transition: visibility 0s .24s; }
+body.m-dock:has(.calendar-container.search-mode) #dayEventsModal .modal-content { opacity: 0; transform: translateY(48px); pointer-events: none !important; }
 
 @media (max-width: 600px) {
     body .agenda-popup, body.dark-mode .agenda-popup {
@@ -2420,3 +2421,24 @@ body.dark-mode #mSettings .m-birth-art .m-birth-3 { background-image: url("festi
 main { overflow-x: clip; }
 /* El mes se anima de una pieza (mobile.js), no casilla a casilla */
 html body .calendar.month-anim .calendar-day { animation: none; }
+
+/* ===== Abrir y cerrar el buscador (27/12/2026) =====
+   Antes crecía la altura del campo, y en cada fotograma el móvil recolocaba el calendario entero: iba a trompicones.
+   Ahora el hueco se abre de una vez y lo de debajo se desliza con transform (mobile.js), que lo mueve la gráfica.
+   Cerrado, el campo espera en su mismo sitio, sin ocupar. */
+@media (max-width: 600px) {
+    html body .calendar-header .search-container.search-container {
+        position: absolute; left: 20px; right: 16px; top: calc(100% + 10px); width: auto; max-height: none; margin: 0;
+        opacity: 0; transform: translateY(-14px); transition: opacity .14s ease, transform .26s cubic-bezier(.3, .7, .2, 1);
+    }
+    html body .calendar-header .search-container.search-container.visible {
+        position: relative; left: auto; right: auto; top: auto; width: 100%; margin-top: 10px;
+        opacity: 1; transform: none; transition: opacity .22s ease .04s, transform .3s cubic-bezier(.2, .8, .2, 1);
+    }
+    body .calendar-header:not(:has(.search-container.visible)) { padding-bottom: 10px !important; }   /* el hueco que dejaba la fila del buscador */
+    /* Con el buscador, el alto de la página cambia de golpe: no se ve y ahorra recolocarla en cada fotograma */
+    html.m-seek body main { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body .calendar-header .search-container.search-container.search-container { transform: none; transition: opacity .15s; }
+}

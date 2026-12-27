@@ -125,12 +125,11 @@
         const forward = (dx > 0) === RIGHT_SWIPE_GOES_FORWARD;
         const slide = (el) => {
             if (el && el.animate) el.animate(
-                [{ opacity: el.id === 'calendar' ? 0 : 0.25, transform: 'translateX(' + (dx > 0 ? -40 : 40) + 'px)' }, { opacity: 1, transform: 'none' }],
-                { duration: el.id === 'calendar' ? 280 : 200, easing: 'ease-out', id: 'm-slide' });
+                [{ opacity: 0.25, transform: 'translateX(' + (dx > 0 ? -40 : 40) + 'px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 200, easing: 'ease-out' });
         };
         if (s.ctx === 'month') {
-            document.getElementById(forward ? 'nextMonth' : 'prevMonth').click();
-            slide(document.getElementById('calendar'));
+            document.getElementById(forward ? 'nextMonth' : 'prevMonth').click();   // la animación del mes va con la cabecera, más abajo
         } else if (s.ctx === 'day' && typeof selectedDay === 'string' && selectedDay) {
             showDayEvents(addDaysStr(selectedDay, forward ? 1 : -1));
             slide(document.getElementById('dayEventsList'));
@@ -972,6 +971,36 @@
         const today = document.querySelector('#calendar .calendar-day.today');
         if (today) today.scrollIntoView = () => { };
         window.scrollTo(0, 0);
+    });
+
+    // Transición: se apunta dónde está cada pieza, la página cambia de una vez y cada pieza se desliza desde donde estaba.
+    // Solo se mueven transform y opacity, así el móvil no tiene que recolocar nada en cada fotograma.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const parts = ['weekdays', 'calendar', 'mSearchList'], root = document.documentElement;
+    let before = null, calmDown = null;
+    const look = () => parts.map((id) => { const e = document.getElementById(id); return e && e.offsetHeight ? e.getBoundingClientRect().top : null; });
+    function glide() {
+        if (before || !phone.matches || calm.matches) return;
+        before = { at: look(), mode: isSearchMode };
+        root.classList.add('m-seek');
+        clearTimeout(calmDown); calmDown = setTimeout(() => root.classList.remove('m-seek'), 450);
+        requestAnimationFrame(() => {   // antes de pintar: el salto no llega a verse
+            const was = before.at, swap = before.mode !== isSearchMode, now = look();
+            before = null;
+            parts.forEach((id, i) => {
+                if (now[i] === null) return;
+                const e = document.getElementById(id), o = { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)', composite: 'add' };
+                const by = was[i] === null ? 0 : was[i] - now[i];
+                if (by && Math.abs(by) < 160) e.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'translateY(0)' }], o);
+                // Lo que cambia de contenido entra con un fundido (si el mes ya lleva el suyo, basta con ese)
+                if ((swap || was[i] === null) && !e.getAnimations().some((a) => a.id === 'm-month')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+            });
+        });
+    }
+    ['searchToggle', 'closeSearch'].forEach((id) => document.getElementById(id).addEventListener('click', glide, true));
+    ['enterSearchMode', 'exitSearchMode', 'clearSearchResults'].forEach((n) => {
+        const run = window[n];
+        window[n] = function () { if (n !== 'enterSearchMode' || !isSearchMode) glide(); return run.apply(this, arguments); };
     });
 
     // Lista con los eventos encontrados: las casillas del móvil solo tienen puntos y no dicen cuál es
@@ -3485,14 +3514,16 @@ window.mEmpty = function (icon, title, text, action, fn) {
     const head = document.getElementById('calendarHeader'), title = document.getElementById('currentMonth'), today = document.getElementById('todayBtn');
     const f = () => { const t = new Date(); const away = currentDate.getFullYear() !== t.getFullYear() || currentDate.getMonth() !== t.getMonth(); head.classList.toggle('m-away', away); today.disabled = !away; };
     // El mes entra como una sola pieza: antes se animaban las 42 casillas por separado, 42 capas para el móvil.
-    // Si se ha cambiado deslizando, ya lleva su propia animación.
+    // Entra de lado, igual al deslizar, con las flechas y con Hoy: desde la derecha si se avanza y desde la izquierda si se vuelve.
     const cal = document.getElementById('calendar'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let seen = title.textContent;
+    const month = () => currentDate.getFullYear() * 12 + currentDate.getMonth();
+    let seen = month();
     const enter = () => {
-        if (title.textContent === seen) return;
-        seen = title.textContent;
-        if (calm.matches || !cal.animate || cal.getAnimations().some((a) => a.id === 'm-slide')) return;
-        cal.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease' });
+        const now = month(), from = now > seen ? 40 : -40;
+        if (now === seen) return;
+        seen = now;
+        if (calm.matches || !cal.animate) return;
+        cal.animate([{ opacity: 0, transform: 'translateX(' + from + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out', id: 'm-month' });
     };
     new MutationObserver(() => { f(); enter(); }).observe(title, { childList: true, characterData: true, subtree: true });
     // La app puede llevar abierta desde el mes pasado
