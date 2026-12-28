@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261228030000';
+const VERSION = '20261228120000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -190,7 +190,7 @@ async function dueNow() {
     let due = past.filter((x) => !seen[key(x)]);
     // El mismo aviso llega a veces dos veces: se repite con su nombre (sustituye al anterior) en vez de sacar uno sin él
     if (!due.length && past.length) { const last = Math.max(...past.map((x) => x.at)); due = past.filter((x) => x.at === last); }
-    return due.map((x) => ({ key: key(x), title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date } }));
+    return due.map((x) => ({ key: key(x), title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date }, item: { k: key(x), id: x.id, date: x.date, at: x.at, title: x.title || 'Calendario', body: x.body } }));
 }
 async function markSeen(keys) {   // después de enseñarlos: si esto falla, el aviso ya ha salido
     const seen = await note('vistos').catch(() => null) || {}, now = Date.now();
@@ -198,13 +198,20 @@ async function markSeen(keys) {   // después de enseñarlos: si esto falla, el 
     keys.forEach((k) => { seen[k] = now; });
     await putNote('vistos', seen);
 }
+// Para «Notificaciones recientes»: lo que se ha enseñado hoy. La app lo recoge al abrirse (movil/posponer.js) y nunca escribe aquí
+async function addRecent(items) {
+    const day = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const now = Date.now(), d = day(now), was = await note('recientes').catch(() => null), l = was && was.d === d ? was.l : [];
+    items.forEach((x) => { if (!l.some((y) => y.k === x.k)) l.push({ k: x.k, id: x.id, date: x.date, t: day(x.at) === d ? x.at : now, title: x.title, body: x.body }); });
+    await putNote('recientes', { d, l });
+}
 self.addEventListener('push', (e) => {
     e.waitUntil((async () => {
         let due = await dueNow().catch(() => []);
         // iOS retira el permiso si llega un aviso y no se enseña nada
         if (!due.length) due = [{ title: 'Calendario', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
         await Promise.all(due.map((n) => self.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: n.data, icon: 'movil/icon-192.png' })));
-        await within(2000, markSeen(due.map((n) => n.key).filter(Boolean)));
+        await within(2000, Promise.all([markSeen(due.map((n) => n.key).filter(Boolean)), addRecent(due.map((n) => n.item).filter(Boolean))]));
     })());
 });
 
