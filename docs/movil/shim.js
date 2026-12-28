@@ -360,11 +360,15 @@
         try {
             if (localStorage.getItem('mTheme') === 'auto') localStorage.setItem('darkMode', String(matchMedia('(prefers-color-scheme: dark)').matches));
         } catch (e) { }
+        const css = document.createElement('link');
+        css.rel = 'stylesheet'; css.href = 'movil/selectores.css';
+        document.head.appendChild(css);
         // La lista de iconos tiene que estar antes que app.js (si no, app.js la pediría a internet)
         addScript('vendor/uicons/icon-list.js');
         // Cuando app.js ya está cargado se añaden los gestos y ajustes propios del móvil
         addScript('js/app.js', () => {
             addScript('movil/mobile.js');
+            addScript('movil/selectores.js'); // hoja de los selectores de fecha y hora
             addScript('movil/account.js');  // pantalla de la cuenta
             addScript('movil/google.js');   // sesión y sincronización con Google Drive
             addScript('movil/posponer.js'); // posponer, agenda de la mañana y resumen de la noche

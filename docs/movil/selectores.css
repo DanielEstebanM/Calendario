@@ -1,0 +1,91 @@
+/* Calendario (versión móvil) — hoja de los selectores de fecha y hora (ver selectores.js) */
+:root { --m-dt-bg: rgba(255, 255, 255, .8); --m-dt-f: rgba(28, 28, 32, .07); }
+body.dark-mode { --m-dt-bg: rgba(28, 28, 32, .82); --m-dt-f: rgba(255, 255, 255, .1); }
+
+.m-dt-veil { position: fixed; inset: 0; z-index: 25999; background: rgba(0, 0, 0, .2); opacity: 0; visibility: hidden; touch-action: none; transition: opacity .3s ease, visibility 0s linear .3s; }
+body.dark-mode .m-dt-veil { background: rgba(0, 0, 0, .42); }
+.m-dt-veil.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+html body .dt-popup.m-dt.m-dt {
+    top: auto; bottom: 0; left: 0; right: 0; box-sizing: border-box; width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); margin: 0 auto;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom)); gap: 0; overflow: hidden auto; overscroll-behavior: contain;
+    border: 0; border-radius: 30px 30px 0 0; color: var(--m-ink); background: var(--m-dt-bg); box-shadow: 0 -8px 40px rgba(0, 0, 0, .16);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3);
+    opacity: 1; visibility: hidden; transform: translateY(102%); transition: transform .26s cubic-bezier(.4, 0, .8, .5), visibility 0s linear .26s;
+}
+html body .dt-popup.m-dt.m-dt.visible { visibility: visible; transform: none; transition: transform .38s cubic-bezier(.2, .9, .25, 1); }
+html body .dt-popup.m-dt.m-dt.m-drag { transition: none; }
+.m-dt > * { flex: none; }
+.m-dt [hidden] { display: none !important; }
+
+.m-dt-grip { height: 26px; margin: 0 -16px; touch-action: none; }
+.m-dt-grip::before { content: ""; display: block; width: 38px; height: 5px; margin: 0 auto; border-radius: 3px; background: currentColor; opacity: .24; transform: translateY(10px); }
+
+html body .m-dt.m-dt button {
+    display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0 !important; background: none; box-shadow: none !important; transform: none; filter: none;
+    color: var(--m-ink); font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; transition: background .15s ease, color .15s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+html body .m-dt.m-dt button:focus-visible, .m-dt-wheel:focus-visible { outline: 2px solid var(--m-ink); outline-offset: -2px; }
+html body .m-dt.m-dt button:active { background: var(--m-seg2); }
+html body .m-dt.m-dt button:disabled { opacity: .3; pointer-events: none; color: var(--m-ink) !important; }
+html body .m-dt.m-dt :is(.m-dt-days, .m-dt-months) button:disabled { background: none !important; }
+html body .m-dt.m-dt :is(.m-dt-chips, .m-dt-foot) button:disabled { background: var(--m-dt-f) !important; }
+html body .m-dt.m-dt button.on, html body .m-dt.m-dt button.sel { background: var(--m-ink); color: var(--m-sheet-solid); font-weight: 800; }
+
+.m-dt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; touch-action: none; }
+html body .m-dt.m-dt .m-dt-nav { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--m-dt-f); font-size: 15px; }
+html body .m-dt.m-dt .m-dt-title { flex: 1; gap: 8px; height: 48px; border-radius: 24px; font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+.m-dt-title i { font-size: 12px; transition: transform .25s ease; }
+.m-dt-title[aria-expanded="true"] i { transform: rotate(180deg); }
+.m-dt-thead > b { padding-left: 4px; font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+html body .m-dt.m-dt .m-dt-big { height: 48px; padding: 0 18px; border-radius: 24px; background: var(--m-dt-f); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+html body .m-dt.m-dt .m-dt-big[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+
+.m-dt-chips { display: flex; gap: 8px; margin: 12px 0; }
+html body .m-dt.m-dt .m-dt-chips button { flex: 1 1 auto; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--m-dt-f); font-size: 15px; white-space: nowrap; }
+html body .m-dt.m-dt .m-dt-chips button.on { background: var(--m-ink); }
+
+.m-dt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.m-dt-days em { height: 26px; font-size: 13px; line-height: 20px; font-style: normal; font-weight: 700; color: var(--m-ink2); }
+html body .m-dt.m-dt .m-dt-days button { position: relative; width: 100%; max-width: 46px; height: 46px; border-radius: 23px; font-size: 17px; font-weight: 600; }
+html body .m-dt.m-dt .m-dt-days button.out:not(.on) { color: var(--m-ink2); opacity: .5; }
+html body .m-dt.m-dt .m-dt-days button.out:disabled, html body .m-dt.m-dt .m-dt-days button:disabled { opacity: .22; }
+html body .m-dt.m-dt :is(.m-dt-days, .m-dt-months) button.on { font-weight: 800; }
+/* Hoy: raya debajo del número; el elegido, círculo lleno */
+html body .m-dt.m-dt :is(.m-dt-days, .m-dt-months) .today { position: relative; font-weight: 800; }
+.m-dt :is(.m-dt-days, .m-dt-months) .today::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: currentColor; }
+.m-dt-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; height: 302px; }
+html body .m-dt.m-dt .m-dt-months button { height: auto; border-radius: 22px; font-size: 17px; }
+
+.m-dt-tbody { height: 240px; margin-top: 8px; }
+.m-dt-wheels { position: relative; display: grid; grid-template-columns: 1fr 20px 1fr; height: 100%; margin: 0 24px; }
+.m-dt-wheels::before { content: ""; position: absolute; left: 0; right: 0; top: 96px; height: 48px; border-radius: 18px; background: var(--m-dt-f); }
+.m-dt-wheels > b { position: relative; align-self: center; text-align: center; font-size: 26px; font-weight: 800; line-height: 44px; }
+.m-dt-wheel {
+    position: relative; height: 240px; box-sizing: border-box; padding: 96px 0; overflow: hidden scroll; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; outline: 0; border-radius: 18px;
+    -webkit-mask: linear-gradient(transparent, #000 34%, #000 66%, transparent); mask: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+}
+.m-dt-wheel::-webkit-scrollbar { display: none; }
+.m-dt-wheel span { display: block; height: 48px; scroll-snap-align: center; text-align: center; font-size: 21px; font-weight: 600; line-height: 48px; color: var(--m-ink2); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .15s ease; }
+.m-dt-wheel span.on { font-weight: 800; color: var(--m-ink); transform: scale(1.28); }
+.m-dt-wheel span.off { opacity: .35; }
+.m-dt-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 54px; gap: 8px; }
+html body .m-dt.m-dt .m-dt-pad button { border-radius: 20px; background: var(--m-dt-f); font-size: 22px; }
+
+html body .m-dt .m-dt-note { margin: 10px 4px 0; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--m-ink2); }
+html body .m-dt .m-dt-note.bad { color: #c62828; }
+html body.dark-mode .m-dt .m-dt-note.bad { color: #ff8a80; }
+.m-dt-note + .m-dt-chips { margin-top: 8px; }
+.m-dt-foot { display: flex; gap: 8px; margin-top: 12px; }
+.m-dt-chips + .m-dt-foot { margin-top: 0; }
+html body .m-dt.m-dt .m-dt-foot button { flex: 1 1 0; height: 52px; border-radius: 26px; background: var(--m-dt-f); }
+html body .m-dt.m-dt .m-dt-foot .m-dt-main { flex-grow: 2; background: var(--m-ink); color: var(--m-sheet-solid); font-weight: 800; }
+html body .m-dt.m-dt .m-dt-foot .m-dt-main:active { opacity: .8; }
+
+@media (max-width: 374px) { html body .m-dt.m-dt .m-dt-chips button { font-size: 14px; padding: 0 4px; } .m-dt-wheels { margin: 0; } }
+@media (max-height: 640px) { html body .m-dt.m-dt .m-dt-days button { height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+    html body .dt-popup.m-dt.m-dt, html body .dt-popup.m-dt.m-dt.visible { transform: none; transition: opacity .15s ease, visibility 0s; }
+    html body .dt-popup.m-dt.m-dt:not(.visible) { opacity: 0; }
+    .m-dt-title i, .m-dt-wheel span { transition: none; }
+}

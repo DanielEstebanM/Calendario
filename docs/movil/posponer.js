@@ -127,6 +127,7 @@
         if (!first) { showToast('Ese evento ya no está en el calendario'); return false; }
         quiet(id, day);
         const soon = new Date(Date.now() + 2 * HOUR), dateIn = field('date', formatDate(soon)), timeIn = field('time', pad2n(soon.getHours()) + ':00');
+        dateIn.i.min = today();   // los días pasados salen apagados
         sheet('Posponer el aviso', (me) => {
             const ev = occurrence(id, day);
             if (!ev) { setTimeout(() => me.close(true)); return []; }

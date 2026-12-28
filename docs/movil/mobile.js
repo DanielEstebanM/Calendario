@@ -870,28 +870,23 @@
         const names = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString('es-ES', { month: 'long' }));
         const cap = (t) => t[0].toUpperCase() + t.slice(1);
         let art = 1, d = 0, m = 0;   // 0: sin elegir
-        // El selector usa la misma ventanita que las fechas de los eventos (.dt-popup), sin año: los días o los meses
+        // El selector usa la misma hoja que las fechas de los eventos (selectores.js), sin año: los días o los meses
         const pop = document.createElement('div');
         let from = null;
-        pop.className = 'dt-popup m-birth-pop'; pop.setAttribute('role', 'dialog');
+        pop.className = 'dt-popup m-dt m-birth-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true');
         document.body.append(pop);
-        const place = () => {
-            const r = from.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, up = r.top - h - 6;
-            const top = r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : (up >= 8 ? up : Math.max(8, innerHeight - h - 8));
-            pop.style.top = top + 'px'; pop.style.left = Math.max(8, Math.min(r.left, month.getBoundingClientRect().right - w)) + 'px';
-        };
-        const shut = () => { if (!from) return; from.setAttribute('aria-expanded', 'false'); pop.classList.remove('visible'); from = null; };
+        const shut = () => { if (!from) return; from.setAttribute('aria-expanded', 'false'); window.mDtSheet.hide(pop); from = null; };
         const openPop = (btn, byKey) => {
             if (from === btn) { shut(); return; }
             shut();
             const isDay = btn === day, last = m ? new Date(2024, m, 0).getDate() : 31, grid = document.createElement('div');
-            grid.className = isDay ? 'dt-grid' : 'dt-months';
+            grid.className = isDay ? 'm-dt-days' : 'm-dt-months';
             (isDay ? Array.from({ length: 31 }, (_, i) => i + 1) : names).forEach((t, i) => {
                 const o = document.createElement('button'), on = i + 1 === (isDay ? d : m);
-                o.type = 'button'; o.className = (isDay ? 'dt-day' : 'dt-month') + (on ? ' sel' : ''); o.textContent = isDay ? t : cap(t).slice(0, 3);
+                o.type = 'button'; o.className = on ? 'on' : ''; o.textContent = isDay ? t : cap(t).slice(0, 3);
                 o.setAttribute('aria-pressed', String(on));
                 if (!isDay) o.setAttribute('aria-label', t);
-                if (isDay && t > last) { o.classList.add('disabled'); o.disabled = true; }
+                if (isDay && t > last) o.disabled = true;
                 o.addEventListener('click', () => {
                     if (isDay) d = i + 1; else { m = i + 1; if (d > new Date(2024, m, 0).getDate()) d = 0; }
                     shut(); mark();
@@ -899,15 +894,16 @@
                 });
                 grid.append(o);
             });
-            pop.replaceChildren(grid); pop.setAttribute('aria-label', isDay ? 'Día' : 'Mes');
+            const top = document.createElement('div'), name = document.createElement('b');
+            top.className = 'm-dt-head m-dt-thead'; name.textContent = isDay ? 'Día de tu cumpleaños' : 'Mes de tu cumpleaños'; top.append(name);
+            pop.replaceChildren(window.mDtSheet.grip(pop, shut, top), top, grid); pop.setAttribute('aria-label', name.textContent);
             from = btn; btn.setAttribute('aria-expanded', 'true');
-            place(); pop.classList.add('visible');
-            if (byKey) (grid.querySelector('.sel') || grid.firstChild).focus({ preventScroll: true });
+            window.mDtSheet.show(pop);
+            if (byKey) (grid.querySelector('.on') || grid.firstChild).focus({ preventScroll: true });
         };
         [day, month].forEach((b) => b.addEventListener('click', (e) => openPop(b, e.detail === 0)));
         document.addEventListener('mousedown', (e) => { if (from && !pop.contains(e.target) && !from.contains(e.target)) shut(); }, true);
         document.addEventListener('keydown', (e) => { if (from && e.key === 'Escape') { const b = from; e.preventDefault(); e.stopImmediatePropagation(); shut(); b.focus(); } }, true);
-        window.addEventListener('scroll', (e) => { if (!from || pop.contains(e.target)) return; const r = from.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) shut(); else place(); }, true);
         window.addEventListener('resize', shut);
         // Al cerrar Ajustes o plegar el apartado, la ventanita se va con ellos
         new MutationObserver(() => { if (!el.classList.contains('open') || $('mSetBirth').getAttribute('aria-expanded') !== 'true') shut(); }).observe(el, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-expanded'] });
