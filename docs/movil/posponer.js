@@ -13,9 +13,9 @@
     const svg = (d) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
     const ICON = {
         dia: svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19'),
-        noche: svg('M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'), ok: svg('M5 12.5l4.5 4.5L19 7.5')
+        noche: svg('M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'), ok: svg('M5 12.5l4.5 4.5L19 7.5'), inv: '<i class="fas fa-paper-plane"></i>'
     };
-    const COLOR = { dia: '#f59e0b', noche: '#5b4bd6', fin: '#4b5563', imp: '#d92d3a', cum: '#e0469b', fiesta: '#1f8a3b' };
+    const COLOR = { dia: '#f59e0b', noche: '#5b4bd6', fin: '#4b5563', imp: '#d92d3a', cum: '#e0469b', inv: '#2f6fed', fiesta: '#1f8a3b' };
 
     const today = () => formatDate(new Date());
     const ms = (day, time) => { const [y, m, d] = day.split('-').map(Number), [h, n] = time.split(':').map(Number); return new Date(y, m - 1, d, h, n).getTime(); };
@@ -139,6 +139,11 @@
                 s.append(el('span', '', 'Te avisaré ' + spoken(later.at)), button('', 'Quitar', () => { unsnooze(id, day); pushNow(); again(); }));
                 body.push(s);
             }
+            if (window.mInvTally(id)) {
+                const s = el('div', 'm-pl-set');
+                s.append(el('span', '', window.mInvTally(id)), button('', 'Invitados', () => { me.close(true); window.mInvOpen(id); }));
+                body.push(s);
+            }
             if (!done) {
                 body.push(el('h3', '', later ? '¿Lo cambio?' : ev.reminder === null || manual ? '¿Cuándo te aviso?' : '¿Cuándo te aviso otra vez?'));
                 if (manual) {
@@ -194,6 +199,7 @@
         keepRecent(l.concat(fresh));
         if (panel && open === panel) panel.draw();
     }
+    window.mAddRecent = (l) => addRecent(l.map((x) => ({ ...x, t: formatDate(new Date(x.t)) === today() ? x.t : Date.now() })));   // movil/invitar.js
     // Texto que sigue valiendo horas después: «Empieza en 10 min» ya no sería verdad al leerlo por la tarde
     const steady = (ev) => cap(near(ev.start)) + (time(ev) ? ' a las ' + time(ev) : ' · todo el día') + (ev.location ? ' · ' + ev.location : '');
     // Apunta el aviso de una tarjeta. Tocarla o cerrarla a mano cuenta como leído; si se va sola, queda sin leer
@@ -565,7 +571,8 @@
             see(p.eventId, p.date);
             document.querySelectorAll('#remHost .rem-card').forEach((c) => { if (c.dataset.of === p.eventId) c.remove(); });
             OPEN[p.eventId](p.date);
-        } else if (p.eventId === 'semana') openWeekPlanner(p.date);
+        } else if (/^inv-\d/.test(p.eventId)) window.mInvOpen(Number(p.eventId.slice(4)));
+        else if (p.eventId === 'semana') openWeekPlanner(p.date);
         else if (p.eventId === 'fiesta') goToEventAndGlow('', p.date);
         else if (/^(imp|cum)-\d/.test(p.eventId)) {
             const id = Number(p.eventId.slice(4));

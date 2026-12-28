@@ -100,6 +100,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         return saved;
     }
     const later = () => { if (isOn()) { clearTimeout(timer); timer = setTimeout(sync, 1000); } };
+    window.mPushEndpoint = () => (isOn() && sub ? sub.endpoint : '');   // movil/invitar.js: a qué dispositivo avisar de las respuestas
     window.mPushSync = () => sync();   // enseguida: tras posponer se suele cerrar la app
     const baseSave = window.store.save;
     window.store.save = function (data) { later(); return baseSave.call(this, data); };

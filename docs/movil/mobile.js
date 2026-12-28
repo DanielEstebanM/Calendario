@@ -486,15 +486,6 @@
         };
         if (typeof selectedDay === 'string' && selectedDay) g(() => updateFest(selectedDay));
     }
-
-    // ===== Invitación abierta con un enlace (…/index.html#d=…) =====
-    (function () {
-        const m = /[#?&]d=([A-Za-z0-9_\-]+)/.exec(location.hash + location.search);
-        if (m && typeof importInviteLink === 'function') {
-            importInviteLink('d=' + m[1]);
-            try { history.replaceState(null, '', location.pathname); } catch (e) { }
-        }
-    })();
 })();
 
 // ===== Categorías fijas (dic 2026): «Cumple», además de Tareas y Planes, y un icono para las tres =====
@@ -707,6 +698,7 @@
         if (['3', '7'].includes(v('mAgendaView'))) write('mAgendaView', v('mAgendaView'));
         window.mBirthday.apply(s);
         if (window.mDailyApply) window.mDailyApply(s);   // movil/posponer.js
+        if (window.mInvApply) window.mInvApply(s);       // movil/invitar.js
         paint();
     }
     async function restoreDocs(list) {
@@ -754,6 +746,7 @@
             window.planMerge = function (d) {   // los documentos cuyo archivo viene en la copia también se fusionan
                 const plan = basePlan.apply(this, arguments);
                 plan.files = mergeById(files, d.files, (x) => isDoc(x) && !ready.has(x.stored));
+                if (window.mNotes) window.mNotes.plan(plan, d);   // movil/pendientes.js
                 return plan;
             };
         }
@@ -1670,7 +1663,7 @@ window.mHaptic = (function () {
         if (sw) reset(false);
         if (e.touches.length !== 1) return;
         const el = e.target.closest && e.target.closest('.m-swipe');
-        if (!el || !el.__mEv || !el.parentElement) return;
+        if (!el || !(el.__mEv || el.__mNote) || !el.parentElement) return;   // __mNote: apunte de «Sin fecha» (movil/pendientes.js)
         const t = e.touches[0];
         sw = { el, x: t.clientX, y: t.clientY, bg: null, dx: 0, past: false };
     }, { passive: true });
@@ -1683,7 +1676,7 @@ window.mHaptic = (function () {
             const bg = sw.bg = document.createElement('div'), list = sw.el.parentElement;
             bg.className = 'm-swipe-bg';
             bg.innerHTML = '<span class="m-sw-ok"><i class="fas fa-check"></i><b></b></span><span class="m-sw-del"><b>Eliminar</b><i class="fas fa-trash"></i></span>';
-            bg.querySelector('.m-sw-ok b').textContent = isEventDone(sw.el.__mEv) ? 'Pendiente' : 'Hecho';
+            bg.querySelector('.m-sw-ok b').textContent = (sw.el.__mNote ? sw.el.__mNote.done : isEventDone(sw.el.__mEv)) ? 'Pendiente' : 'Hecho';
             if (getComputedStyle(list).position === 'static') list.style.position = 'relative';
             bg.style.cssText = 'left:' + sw.el.offsetLeft + 'px;top:' + sw.el.offsetTop + 'px;width:' + sw.el.offsetWidth + 'px;height:' + sw.el.offsetHeight + 'px;border-radius:' + getComputedStyle(sw.el).borderRadius;
             list.insertBefore(bg, sw.el);
@@ -1701,9 +1694,9 @@ window.mHaptic = (function () {
         if (!sw) return;
         const { el, dx, past, bg } = sw;
         if (!bg) { sw = null; return; }
-        const view = el.__mEv;
-        const go = past ? (dx > 0 ? done : del) : null;
-        if (go === del && !view.repeat) {   // se va por la izquierda
+        const note = el.__mNote, view = note || el.__mEv;
+        const go = !past ? null : note ? (dx > 0 ? (n) => window.mNotes.toggle(n.id) : (n) => window.mNotes.remove(n.id)) : (dx > 0 ? done : del);
+        if (go && dx < 0 && !view.repeat) {   // se va por la izquierda
             sw = null;
             el.style.transition = 'transform .2s ease-in'; el.style.transform = 'translateX(-110%)';
             setTimeout(() => { bg.remove(); go(view); }, 200);
@@ -1858,6 +1851,7 @@ window.mHaptic = (function () {
             row.className = 'm-q-pick';
             row.appendChild(pick('Hoy', () => chooseDay(t)));
             row.appendChild(pick('Mañana', () => chooseDay(addDaysStr(t, 1))));
+            if (title && window.mNotes && !window.mNotes.isConverting()) row.appendChild(pick('Sin fecha', () => { stopMic(); window.mNotes.fromForm(text.value); }));   // se apunta y se organiza después
             miss.appendChild(row);
         }
         if (title && day && !a) say('No has dicho la hora. Añádela a la frase o créalo sin hora.');
@@ -2734,9 +2728,11 @@ window.mEmpty = function (icon, title, text, action, fn) {
     tabs.classList.add('m-ev-seg'); tabs.prepend(pill);
     const orig = window.setEvTab;
     const mark = () => {
-        tabs.style.setProperty('--i', evTab === 'month' ? 1 : 0);
-        document.getElementById('evTabUpcoming').setAttribute('aria-pressed', String(evTab !== 'month'));
+        tabs.style.setProperty('--i', evTab === 'month' ? 1 : evTab === 'notes' ? 2 : 0);
+        document.getElementById('evTabUpcoming').setAttribute('aria-pressed', String(evTab === 'upcoming'));
         document.getElementById('evTabMonth').setAttribute('aria-pressed', String(evTab === 'month'));
+        const notes = document.getElementById('evTabNotes');
+        if (notes) notes.setAttribute('aria-pressed', String(evTab === 'notes'));
     };
     window.setEvTab = function () { const r = orig.apply(this, arguments); mark(); return r; };
     mark();
@@ -3844,185 +3840,6 @@ window.mQr = (function () {
     };
 })();
 
-// ===== Invitar: la invitación como tarjeta; el enlace va por dentro y no se enseña =====
-(function () {
-    'use strict';
-    const LOGO = 'movil/icon-192.png', calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
-    const cap = (t) => t[0].toUpperCase() + t.slice(1);
-    const dateText = (iso, o) => parseD(iso).toLocaleDateString('es-ES', o);
-
-    function details(ev) {
-        const full = { weekday: 'long', day: 'numeric', month: 'long' };
-        const hours = ev.startTime ? ev.startTime + (ev.endTime ? ' - ' + ev.endTime : '') : '';
-        return {
-            month: dateText(ev.start, { month: 'short' }).replace('.', ''), day: String(parseD(ev.start).getDate()),
-            when: ev.end ? 'Del ' + dateText(ev.start, { day: 'numeric', month: 'long' }) + ' al ' + dateText(ev.end, { day: 'numeric', month: 'long' }) : cap(dateText(ev.start, full)),
-            hours, place: ev.location ? placeAddress(ev.location) : ''
-        };
-    }
-    // Los datos primero y el enlace al final
-    function message(ev, link) {
-        const d = details(ev);
-        const lines = ['Te invito a *' + ev.title + '*', '📅 ' + d.when + (d.hours ? ', ' + d.hours : '')];
-        if (d.place) lines.push('📍 ' + d.place);
-        return lines.join('\n') + '\n\nAñádelo a tu calendario:\n' + link;
-    }
-    // Para el QR se deja fuera la descripción: con menos texto se lee mejor
-    const qrOf = (ev) => window.mQr(inviteLinkFor(Object.assign({}, ev, { description: '' })));
-    function drawQr(ctx, grid, x, y, size) {
-        const n = grid.length, s = Math.floor(size / n), o = Math.floor((size - s * n) / 2);
-        ctx.fillStyle = '#111114';
-        grid.forEach((r, j) => r.forEach((on, i) => { if (on) ctx.fillRect(x + o + i * s, y + o + j * s, s, s); }));
-    }
-
-    const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-    function wrap(ctx, text, width, max) {
-        const out = [];
-        let line = '';
-        text.split(/\s+/).forEach((w) => {
-            while (ctx.measureText(w).width > width) {   // palabra más larga que la línea
-                let k = w.length; while (k > 1 && ctx.measureText(w.slice(0, k)).width > width) k--;
-                if (line) { out.push(line); line = ''; }
-                out.push(w.slice(0, k)); w = w.slice(k);
-            }
-            const t = line ? line + ' ' + w : w;
-            if (ctx.measureText(t).width > width) { out.push(line); line = w; } else line = t;
-        });
-        if (line) out.push(line);
-        if (out.length > max) { out.length = max; let l = out[max - 1]; while (l && ctx.measureText(l + '…').width > width) l = l.slice(0, -1); out[max - 1] = l.trim() + '…'; }
-        return out;
-    }
-    // La invitación como imagen, para mandarla con el logo y el código QR
-    async function picture(ev) {
-        const W = 1080, d = details(ev), logo = await image(LOGO), grid = qrOf(ev), color = (bgColors[bgColorName] || bgColors.azul).color2;
-        try { await Promise.all([500, 700].map((w) => document.fonts.load(w + ' 40px Nunito'))); } catch (e) { }
-        const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), font = (w, s) => { ctx.font = w + ' ' + s + 'px Nunito, -apple-system, sans-serif'; };
-        cv.width = W;
-        font(700, 76);
-        const title = wrap(ctx, ev.title, W - 256, 3);
-        font(500, 42);
-        const place = d.place ? wrap(ctx, d.place, W - 256, 2) : [];
-        const qr = grid ? 400 : 0;
-        const H = cv.height = 64 + 64 + 104 + 76 + title.length * 88 + 28 + 60 + (d.hours ? 60 : 0) + place.length * 56 + (qr ? 64 + qr + 90 : 0) + 64 + 64;
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-        const g = ctx.createRadialGradient(W * .62, 0, 0, W * .62, 0, H * .95);
-        g.addColorStop(0, 'rgba(' + color + ',.75)'); g.addColorStop(.55, 'rgba(' + color + ',.22)'); g.addColorStop(1, 'rgba(' + color + ',.08)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        const box = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
-        ctx.fillStyle = 'rgba(255,255,255,.72)'; box(64, 64, W - 128, H - 128, 64); ctx.fill();
-        ctx.textBaseline = 'middle';
-        let y = 128;
-        if (logo) { ctx.save(); box(128, y, 104, 104, 30); ctx.clip(); ctx.drawImage(logo, 128, y, 104, 104); ctx.restore(); }
-        ctx.fillStyle = '#3f3f46'; font(700, 44); ctx.fillText('Tienes una invitación', logo ? 260 : 128, y + 54);
-        y += 104 + 76;
-        ctx.fillStyle = '#1c1c20'; font(700, 76); title.forEach((t) => { ctx.fillText(t, 128, y + 36); y += 88; });
-        y += 28;
-        font(700, 46); ctx.fillText(d.when, 128, y + 26); y += 60;
-        if (d.hours) { ctx.fillText(d.hours, 128, y + 26); y += 60; }
-        ctx.fillStyle = '#3f3f46'; font(500, 42); place.forEach((t) => { ctx.fillText(t, 128, y + 26); y += 56; });
-        if (qr) {
-            y += 64;
-            ctx.fillStyle = '#fff'; box(W / 2 - qr / 2, y, qr, qr, 44); ctx.fill();
-            drawQr(ctx, grid, W / 2 - qr / 2 + 24, y + 24, qr - 48);
-            ctx.fillStyle = '#3f3f46'; font(500, 36); ctx.textAlign = 'center'; ctx.fillText('Escanéalo para añadirlo a tu calendario', W / 2, y + qr + 56);
-        }
-        return new Promise((ok) => cv.toBlob(ok, 'image/png'));
-    }
-
-    window.openInviteShare = function (ev) {
-        const old = document.getElementById('inviteShareModal');
-        if (old) old.remove();
-        const d = details(ev), ov = el('div', 'modal m-sheet'), box = el('div', 'modal-content m-inv');
-        ov.id = 'inviteShareModal';
-        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Invitar');
-        box.innerHTML =
-            '<div class="m-inv-head"><h2>Invitar</h2><button type="button" class="m-inv-x" aria-label="Cerrar"><i class="fas fa-times"></i></button></div>' +
-            '<div class="m-inv-stage"><div class="m-inv-card"><div class="m-inv-from"><img src="' + LOGO + '" alt="" draggable="false"><span>Tienes una invitación</span></div>' +
-            '<div class="m-inv-main"><div class="m-inv-date"><small></small><b></b></div><div class="m-inv-tx"><b></b><span class="m-inv-when"></span><span class="m-inv-place"></span></div></div></div>' +
-            '<div class="m-inv-qr" aria-hidden="true"><canvas role="img" aria-label="Código QR de la invitación"></canvas><p>Que lo escanee con la cámara de su móvil</p></div></div>' +
-            '<button type="button" class="m-inv-send"><i class="fas fa-paper-plane"></i><span>Enviar invitación</span></button>' +
-            '<div class="m-inv-apps"></div>' +
-            '<button type="button" class="m-inv-link"><img src="' + LOGO + '" alt="" draggable="false"><span><b>Enlace de la invitación</b><small>Toca para copiarlo</small></span><i class="fi fi-sr-duplicate"></i></button>' +
-            '<button type="button" class="m-inv-more" aria-expanded="false" aria-controls="mInvWeb"><span>Opciones del enlace</span><i class="fas fa-chevron-down"></i></button>' +
-            '<div class="m-inv-web" id="mInvWeb"><div><label for="mInvPage">Página que abre la invitación</label><input type="text" id="mInvPage" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://tu-pagina/invitacion.html">' +
-            '<p>Déjala como está si no tienes una propia. Sin página, el enlace solo se abre en un PC con Calendario.</p></div></div>';
-        const q = (s) => box.querySelector(s);
-        q('.m-inv-date small').textContent = d.month; q('.m-inv-date b').textContent = d.day;
-        q('.m-inv-tx b').textContent = ev.title;
-        q('.m-inv-when').textContent = d.when + (d.hours ? ' · ' + d.hours : '');
-        q('.m-inv-place').textContent = d.place; q('.m-inv-place').hidden = !d.place;
-
-        // La imagen se prepara al abrir: el iPhone solo deja compartir justo después del toque
-        let link = inviteLinkFor(ev), pic = null, turn = 0;
-        const prepare = () => {
-            const me = ++turn;
-            pic = null;
-            picture(ev).then((b) => { if (b && me === turn) pic = new File([b], 'Invitacion.png', { type: 'image/png' }); }).catch((e) => console.error(e));
-        };
-        prepare();
-        const text = () => message(ev, link), plain = () => text().replace('*' + ev.title + '*', '«' + ev.title + '»');
-
-        const share = (data, instead) => navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') instead(); });
-        q('.m-inv-send').addEventListener('click', () => {
-            const copy = () => copyText(plain(), 'Invitación copiada: pégala donde quieras');
-            if (!navigator.share) { copy(); return; }
-            const data = { title: 'Invitación: ' + ev.title, text: plain() }, files = pic && [pic];
-            if (files && navigator.canShare && navigator.canShare({ files })) data.files = files;
-            share(data, copy);
-        });
-
-        const apps = q('.m-inv-apps');
-        const app = (icon, name, fn) => { const b = el('button', '', '<span><i class="' + icon + '"></i></span><small>' + name + '</small>'); b.type = 'button'; b.addEventListener('click', () => fn(b)); apps.append(b); return b; };
-        app('fi fi-brands-whatsapp', 'WhatsApp', () => openExternalUrl('https://wa.me/?text=' + encodeURIComponent(text())));
-        app('fas fa-paper-plane', 'Telegram', () => openExternalUrl('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(plain().split('\n\n')[0])));
-        app('fi fi-sr-envelope', 'Correo', () => openExternalUrl('mailto:?subject=' + encodeURIComponent('Invitación: ' + ev.title) + '&body=' + encodeURIComponent(plain())));
-        app('fi fi-sr-calendar-star', 'Archivo', () => {
-            const body = buildICSText([ev], { catName: 'Planes', calName: 'Plan: ' + ev.title, resolvePlaces: true });
-            const name = 'Plan - ' + (ev.title.replace(/[^a-z0-9áéíóúñü\-_ ]/gi, '').trim().slice(0, 50) || 'Plan') + '.ics';
-            const save = () => { downloadText(body, name, 'text/calendar;charset=utf-8'); showToast('Archivo de calendario guardado', 'ok'); };
-            const files = [new File([body], name, { type: 'text/calendar' })];
-            if (navigator.share && navigator.canShare && navigator.canShare({ files })) share({ files }, save); else save();
-        });
-        const paintQr = () => {
-            const grid = qrOf(ev), cv = q('canvas');
-            if (!grid) return false;
-            const s = Math.max(4, Math.ceil(600 / grid.length));
-            cv.width = cv.height = grid.length * s;
-            drawQr(cv.getContext('2d'), grid, 0, 0, cv.width);
-            return true;
-        };
-        app('fas fa-qrcode', 'Código QR', (b) => {
-            const on = !box.classList.contains('m-qr-on');
-            if (on && !paintQr()) { showToast('El evento tiene demasiado texto para un código QR'); return; }
-            box.classList.toggle('m-qr-on', on); b.setAttribute('aria-pressed', String(on));
-            q('.m-inv-card').setAttribute('aria-hidden', String(on)); q('.m-inv-qr').setAttribute('aria-hidden', String(!on));
-        }).setAttribute('aria-pressed', 'false');
-
-        q('.m-inv-link').addEventListener('click', () => copyText(link, 'Enlace copiado'));
-        const more = q('.m-inv-more'), web = q('.m-inv-web'), page = q('#mInvPage');
-        web.inert = true; page.value = inviteWebBase();
-        more.addEventListener('click', () => {
-            const open = more.getAttribute('aria-expanded') !== 'true';
-            more.setAttribute('aria-expanded', String(open)); web.inert = !open;
-            if (open) setTimeout(() => box.scrollTo({ top: box.scrollHeight, behavior: calm.matches ? 'auto' : 'smooth' }), 260);
-        });
-        page.addEventListener('input', () => { setInviteWebBase(page.value); link = inviteLinkFor(ev); if (box.classList.contains('m-qr-on')) paintQr(); });
-        page.addEventListener('change', prepare);
-
-        ov.append(box); document.body.append(ov); ov.style.display = 'flex';
-        const close = () => {
-            document.removeEventListener('keydown', onKey, true);
-            if (calm.matches) { ov.remove(); return; }
-            ov.classList.add('m-out'); setTimeout(() => ov.remove(), 240);
-        };
-        const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
-        document.addEventListener('keydown', onKey, true);
-        q('.m-inv-x').addEventListener('click', close);
-        ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
-    };
-})();
-
 // ===== Recordatorios: se quitan deslizándolos hacia arriba, como los del sistema =====
 (function () {
     'use strict';
@@ -4170,7 +3987,7 @@ window.mQr = (function () {
     'use strict';
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const EASE = 'cubic-bezier(.3, .9, .3, 1)', INK = 300, MOVE = 460, GONE = 280, MANY = 6;
-    const TITLE = '.event-title-text, .upcoming-event-item-title, .event-title-sm, .m-pl-ev b';
+    const TITLE = '.event-title-text, .upcoming-event-item-title, .event-title-sm, .m-pl-ev b, .m-note-t';
     const id = (el) => document.getElementById(el);
     const isHead = (el) => el.matches('h3, .ev-group, .m-ev-more');   // títulos de grupo: solo se recolocan
     const own = (el) => (el.__mEv ? el.__mEv.id + '|' + el.__mEv.start : isHead(el) ? 'h|' + (el.firstChild ? el.firstChild.textContent : '') : '');
@@ -4178,6 +3995,7 @@ window.mQr = (function () {
         { box: () => id('dayEventsList'), items: ':scope > .event-item', key: own, on: () => id('dayEventsModal').style.display === 'flex' && !document.body.classList.contains('m-panel-open') },
         { box: () => id('evList'), items: '.upcoming-event-item, .ev-group', key: own, on: () => sidebarOpen },
         { box: () => id('upcomingEventsList'), items: '.upcoming-event-item, .m-ev-sec h3, .m-ev-more', key: own, on: () => sidebarOpen },
+        { box: () => id('mNotesList'), items: '.m-note, h3', key: (el) => el.dataset.key || own(el), on: () => sidebarOpen && evTab === 'notes' },
         { box: () => id('agendaBody'), items: '.agenda-event-item', key: (el) => { const h = window.mFindInAgenda(el); return h ? h.id + '|' + h.day : ''; }, on: () => agendaPopupOpen },
         { box: () => document.querySelector('.m-plus .modal-content'), items: '.m-pl-row', key: (el) => el.dataset.key || '', on: () => true }
     ];
@@ -4297,7 +4115,7 @@ window.mQr = (function () {
     ['safeSave', 'applySnapshot'].forEach((n) => {
         const base = window[n];
         window[n] = function (key) {
-            if (n === 'applySnapshot' || key === 'calendarEvents') prepare();
+            if (n === 'applySnapshot' || key === 'calendarEvents' || key === 'calendarNotes') prepare();
             return base.apply(this, arguments);
         };
     });

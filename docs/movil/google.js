@@ -28,6 +28,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
 
     // ===== Contenido: colecciones, huellas y marcas =====
     const COLS = ['events', 'categories', 'folders', 'files', 'templates', 'places', 'settings', 'profile', 'devices'];
+    if (window.mNotes) COLS.push('notes');   // si pendientes.js no ha cargado, no cuentan: parecería que se han borrado todos
     const APP = COLS.slice(0, 6);   // lo que guarda la propia app; lo demás es de la cuenta y no entra en «Deshacer»
     const placeId = (p) => p.name.trim().toLowerCase();
     const readSettings = () => {
@@ -40,7 +41,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         });
         return out;
     };
-    const lists = () => ({ events, categories, folders, files, templates, places, settings: readSettings(), profile: S.profile || [], devices: S.devices || [] });
+    const lists = () => ({ events, categories, folders, files, templates, places, settings: readSettings(), profile: S.profile || [], devices: S.devices || [], notes: window.mNotes ? window.mNotes.list : [] });
     const byId = (col, list) => new Map(list.map((x) => [String(col === 'places' ? placeId(x) : x.id), x]));
 
     // Huella que no cambia por el orden de los campos ni por campos vacíos (la app los añade al abrir)
@@ -65,7 +66,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         const stock = new Map(DEFAULT_CATEGORIES.map((c) => [String(c.id), hash(c)]));
         let changed = first;
         COLS.forEach((col) => {
-            const marks = S.marks[col], items = byId(col, all[col]);
+            const marks = S.marks[col] || (S.marks[col] = {}), items = byId(col, all[col]);
             items.forEach((x, id) => {
                 const h = hash(x), m = marks[id];
                 if (m && !m.d && m.h === h) return;
@@ -130,6 +131,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         data.settings = (Array.isArray(raw.settings) ? raw.settings : []).filter((x) => x && window.mSettings.keys.includes(x.id) && typeof x.v === 'string' && x.v.length < 1000).map((x) => ({ id: x.id, v: x.v }));
         data.profile = (Array.isArray(raw.profile) ? raw.profile : []).filter((x) => x && (x.id === 'name' ? typeof x.v === 'string' && x.v.length <= 60 : x.id === 'photo' ? isPhoto(x.v) : x.id === 'since' && x.v > 0)).map((x) => ({ id: x.id, v: x.v }));
         data.devices = (Array.isArray(raw.devices) ? raw.devices : []).filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && isFinite(x.at)).slice(0, 50).map((x) => ({ id: x.id.slice(0, 40), name: x.name.slice(0, 40), at: x.at }));
+        data.notes = window.mNotes ? window.mNotes.clean(raw.notes) : [];
         COLS.forEach((col) => {
             const from = (raw.marks && raw.marks[col]) || {};
             marks[col] = {};
@@ -183,11 +185,13 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
             undoStack.forEach((s, i) => {
                 const old = JSON.parse(s);
                 APP.forEach((col) => { old[col] = patch(col, old[col] || [], diff[col]); });
+                if (old.notes) old.notes = patch('notes', old.notes, diff.notes);
                 undoStack[i] = JSON.stringify(old);
             });
             events = patch('events', events, diff.events); categories = patch('categories', categories, diff.categories);
             folders = patch('folders', folders, diff.folders); files = patch('files', files, diff.files);
             templates = patch('templates', templates, diff.templates); places = patch('places', places, diff.places);
+            if (diff.notes) window.mNotes.list = patch('notes', window.mNotes.list, diff.notes);
             S.profile = patch('profile', S.profile || [], diff.profile); S.devices = patch('devices', S.devices || [], diff.devices);
             if (diff.settings) {
                 const v = {};
@@ -197,7 +201,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
                 byId('settings', readSettings()).forEach((x, id) => { if (diff.settings.set.has(id)) S.marks.settings[id].h = hash(x); });
             }
             ensureDefaultCategories();
-            lastSnap = snapState();
+            lastSnap = window.mNotes ? window.mNotes.snap() : snapState();
             repaint();
             persistToFile();   // GitHub, si se usa, también se entera
             keep();
@@ -207,6 +211,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         if (selectedCategoryId && !categories.some((c) => c.id === selectedCategoryId)) selectedCategoryId = null;
         renderCalendar(); renderCategorySelector(); loadUpcomingEvents(); renderDocuments();
         renderTemplates(); refreshLocationList(); renderPlaces();
+        if (window.mNotes) window.mNotes.paint();
         if (agendaPopupOpen) renderAgenda();
         if ($('dayEventsModal').style.display === 'flex' && selectedDay) showDayEvents(selectedDay);
         if (isSearchActive && (searchInput.value.trim() || hasActiveSearchFilters())) searchEvents();
@@ -216,9 +221,10 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         S = null;
         if (window.ghSync && window.ghSync.active()) $('ghSyncOff').click();   // la clave de GitHub también era de quien se va, y vacío no debe subirse
         events = []; folders = []; files = []; templates = []; places = [];
+        if (window.mNotes) window.mNotes.list = [];
         categories = DEFAULT_CATEGORIES.map((c) => Object.assign({}, c));
         undoStack.length = redoStack.length = 0;
-        lastSnap = snapState();
+        lastSnap = window.mNotes ? window.mNotes.snap() : snapState();
         repaint();
         persistToFile();
         keep();
@@ -426,7 +432,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
             showToast(e.shown ? e.message : 'No se ha podido conectar con Google Drive. Vuelve a intentarlo.');
             return false;
         }
-        if (S && S.acct !== conf.id && (events.length || files.length || folders.length || templates.length)) {
+        if (S && S.acct !== conf.id && (events.length || files.length || folders.length || templates.length || (window.mNotes && window.mNotes.list.length))) {
             const what = await askOther();
             if (!what) { conf = {}; saveConf(); return false; }
             if (what === 'clean') await clean();

@@ -205,7 +205,9 @@
 
     window.store = {
         loadSync: () => cache,
-        save: (data) => { cache = data; pending = data; clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 250); return Promise.resolve(true); },
+        save: (data) => {
+            if (!data.notes && cache && cache.notes) data.notes = cache.notes;   // guardado antes de que cargue pendientes.js: que no se pierda lo apuntado
+            cache = data; pending = data; clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 250); return Promise.resolve(true); },
         flush: () => flushSave(),
         flash: () => { },
         notify: async (p) => {
@@ -369,10 +371,12 @@
         addScript('js/app.js', () => {
             addScript('movil/mobile.js');
             addScript('movil/selectores.js'); // hoja de los selectores de fecha y hora
+            addScript('movil/pendientes.js'); // «Sin fecha»: apuntar ahora y organizar después
             addScript('movil/account.js');  // pantalla de la cuenta
             addScript('movil/google.js');   // sesión y sincronización con Google Drive
             addScript('movil/posponer.js'); // posponer, agenda de la mañana y resumen de la noche
-            const last = addScript('movil/push.js', () => requestAnimationFrame(() => requestAnimationFrame(introReady)));     // avisos con la app cerrada; al acabar, se abre la animación
+            addScript('movil/push.js');     // avisos con la app cerrada
+            const last = addScript('movil/invitar.js', () => requestAnimationFrame(() => requestAnimationFrame(introReady)));     // invitar y respuestas; al acabar, se abre la animación
             last.onerror = introReady;
         });
     }
