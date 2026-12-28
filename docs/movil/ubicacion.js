@@ -245,7 +245,8 @@
     const see = link('m-map-btn m-main', 'Abrir en Maps'), go = link('m-map-btn', 'Cómo llegar');
     let at = 0, text = '';
     const early = () => Date.now() - at < 350;   // un doble toque sobre la dirección no cuenta
-    pin.innerHTML = iconPin(34); title.id = 'mMapTitle'; ask.setAttribute('aria-labelledby', 'mMapTitle');
+    pin.innerHTML = iconPin(34); title.id = 'mMapTitle'; title.tabIndex = -1; title.autofocus = true;   // el foco va al título: si no, el iPhone rodea el primer botón
+    ask.setAttribute('aria-labelledby', 'mMapTitle');
     seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Abrir con'); seg.hidden = !apple;
     [['google', 'Google Maps'], ['apple', 'Apple Maps']].forEach(([id, label]) => { const b = button('', label, () => { write(MAPS, id); paintMap(); }); b.dataset.id = id; seg.append(b); });
     function paintMap() {
@@ -274,6 +275,7 @@
         paintMap();
         at = Date.now();
         if (!ask.open) ask.showModal();
+        title.focus({ preventScroll: true });
     };
 
     // ===== Agenda (Día y 3 días): el lugar, si en el bloque queda sitio de verdad =====

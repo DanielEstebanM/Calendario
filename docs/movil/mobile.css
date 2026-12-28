@@ -2644,7 +2644,7 @@ html body .m-map.m-map .m-map-btn.m-main { background: var(--m-ink) !important; 
 html body .m-map.m-map .m-map-btn.m-plain { background: none !important; }
 .m-map button:active, .m-map a:active { opacity: .7; }
 .m-map :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-.m-map:focus { outline: 0; }
+.m-map:focus, .m-map h2:focus { outline: 0; }
 
 /* Ajustes > Tus ciudades */
 #mSettings .m-cities { padding: 2px 16px 16px; }
