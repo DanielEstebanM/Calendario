@@ -2442,3 +2442,31 @@ html body .calendar.month-anim .calendar-day { animation: none; }
 @media (prefers-reduced-motion: reduce) {
     html body .calendar-header .search-container.search-container.search-container { transform: none; transition: opacity .15s; }
 }
+
+/* ===== Campanita y notificaciones recientes (28/12/2026, movil/posponer.js) ===== */
+html body .calendar-header .calendar-nav.calendar-nav #mBell { position: relative; overflow: visible; }
+#mBell b {
+    position: absolute; top: -4px; right: -4px; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+    background: #d92d3a; color: #fff; font-size: 12px; line-height: 20px; font-weight: 800; text-align: center; pointer-events: none;
+}
+#mBell b[hidden] { display: none; }
+.m-rc-list { gap: 8px; }
+html body .m-plus.m-plus .m-rc { box-sizing: border-box; width: 100%; min-height: 68px; padding: 12px 14px 12px 12px; border-radius: 22px; background: var(--m-seg); display: flex; align-items: flex-start; gap: 12px; text-align: left; }
+.m-rc .m-pl-ic { width: 40px; height: 40px; font-size: 17px; }
+.m-rc-tx { flex: 1; min-width: 0; align-self: center; display: flex; flex-direction: column; gap: 2px; }
+.m-rc-tx b { font-size: 16px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; white-space: normal; }
+.m-rc-tx small { font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--m-ink2); overflow-wrap: anywhere; white-space: pre-line; }
+.m-rc-at { flex: none; font-size: 13px; line-height: 21px; font-weight: 700; color: var(--m-ink2); }
+.m-rc.m-new .m-rc-at::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #d92d3a; vertical-align: 1px; }
+.m-rc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Con un botón más, el mes necesita sitio: letra algo menor y, en los móviles estrechos, el año debajo */
+@media (max-width: 460px) { html body .calendar-header .month-year.month-year { font-size: 20px !important; } }
+@media (max-width: 414px) { html body .calendar-header .month-year.month-year { font-size: 18px !important; white-space: normal !important; word-spacing: 100vw; } }
+@media (max-width: 359px) {
+    html body .calendar-header .month-year.month-year { font-size: 14px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav { gap: 4px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle) { width: 36px !important; height: 36px !important; flex-basis: 36px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav #nextMonth { margin-left: -4px !important; }
+}
+/* Los nombres largos pasan a otra línea también en las hojas de Buenos días y Buenas noches: se metían debajo del botón de hecho */
+html body .m-plus.m-plus .m-pl-ev { white-space: normal; }

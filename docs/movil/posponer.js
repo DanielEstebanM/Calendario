@@ -169,6 +169,87 @@
         openSnooze(card.__mEv.id, card.__mEv.start);
     });
 
+    // ===== Notificaciones recientes: la campanita de la cabecera =====
+    // Se apuntan al salir su tarjeta. Las que llegan con la app cerrada las apunta sw.js en su caché y aquí se recogen al volver.
+    // k (qué aviso y su hora) es igual en los dos sitios: si llega por los dos, sale una vez. La lista es solo la de hoy.
+    const RECENT = 'mRecent';
+    const recent = () => { const r = json(RECENT, {}); return r.d === today() && Array.isArray(r.l) ? r.l : []; };
+    const inbox = button('nav-button', '', () => openRecent());
+    inbox.id = 'mBell'; inbox.innerHTML = '<i class="fi fi-sr-bell"></i><b hidden></b>';
+    $('calendarNav').append(inbox);
+    let panel = null, badge = null;
+    function paintBell() {
+        const n = recent().filter((x) => !x.r).length;
+        if (n === badge) return;
+        badge = n;
+        const b = inbox.querySelector('b');
+        b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
+        inbox.setAttribute('aria-label', 'Notificaciones recientes' + (n ? ', ' + n + ' sin leer' : ''));
+    }
+    const keepRecent = (l) => { write(RECENT, JSON.stringify({ d: today(), l })); paintBell(); };
+    function addRecent(items) {
+        const l = recent(), fresh = items.filter((x) => !l.some((y) => y.k === x.k));
+        if (!fresh.length) return;
+        keepRecent(l.concat(fresh));
+        if (panel && open === panel) panel.draw();
+    }
+    // Texto que sigue valiendo horas después: «Empieza en 10 min» ya no sería verdad al leerlo por la tarde
+    const steady = (ev) => cap(near(ev.start)) + (time(ev) ? ' a las ' + time(ev) : ' · todo el día') + (ev.location ? ' · ' + ev.location : '');
+    // Apunta el aviso de una tarjeta. Tocarla o cerrarla a mano cuenta como leído; si se va sola, queda sin leer
+    function logCard(card, id, date, at, title, body) {
+        const now = Date.now(), k = id + '|' + at;
+        addRecent([{ k, id, date, t: formatDate(new Date(at)) === today() ? at : now, title, body }]);
+        if (card) card.addEventListener('click', () => readRecent((x) => x.k === k));
+    }
+    function readRecent(which) {
+        const l = recent();
+        if (!l.some((x) => !x.r && which(x))) return;
+        keepRecent(l.map((x) => (which(x) ? { ...x, r: 1 } : x)));
+    }
+    async function collect() {   // lo que apuntó sw.js con la app cerrada
+        try {
+            const r = window.caches && await (await caches.open('calendario-avisos')).match('recientes'), got = r ? await r.json() : null;
+            if (!got || got.d !== today()) return;
+            addRecent(got.l.map((x) => { const ev = typeof x.id === 'number' && occurrence(x.id, x.date); return ev ? { ...x, body: steady(ev) } : x; }));
+        } catch (e) { console.error(e); }
+    }
+    function openRecent() {
+        const fresh = new Set();
+        paintBell();
+        panel = sheet('Notificaciones recientes', (me) => {
+            const list = recent().sort((a, b) => b.t - a.t), box = el('div', 'm-pl-list m-rc-list');
+            list.forEach((x) => {
+                if (!x.r) fresh.add(x.k);
+                const kind = String(x.id).split('-')[0], ev = events.find((e) => e.id === x.id), can = !!x.date;
+                const r = can ? button('m-rc', '', () => {
+                    if ((ev || /^(imp|cum)$/.test(kind)) ? !occurrence(ev ? x.id : Number(x.id.slice(4)), x.date) : typeof x.id === 'number') { showToast('Ese evento ya no está en el calendario'); return; }
+                    me.close(true); window.mOpenNotice({ eventId: x.id, date: x.date });
+                }) : el('div', 'm-rc');
+                const ic = el('span', 'm-pl-ic'), tx = el('span', 'm-rc-tx'), at = el('span', 'm-rc-at', hm(x.t));
+                ic.style.background = ev ? catColor(ev) : COLOR[kind] || '#4b5563';
+                ic.innerHTML = kind === 'fin' ? ICON.ok : ICON[kind] || '<i class="fi fi-sr-' + (kind === 'semana' ? 'calendar-clock' : 'bell') + '"></i>';
+                tx.append(el('b', '', x.title), el('small', '', x.body));
+                if (fresh.has(x.k)) { r.classList.add('m-new'); at.append(el('span', 'm-rc-sr', ', sin leer')); }
+                r.append(ic, tx, at);
+                box.append(r);
+            });
+            setTimeout(() => readRecent(() => true));
+            return [head(me, '<i class="fi fi-sr-bell"></i>', COLOR.fin, 'Notificaciones recientes', 'Hoy, ' + longDay(today())),
+                list.length ? box : el('p', 'm-pl-lead', 'Hoy todavía no ha llegado ningún aviso.')];
+        });
+        collect();
+    }
+    const basePlan = window.showWeeklyPlannerCard;
+    window.showWeeklyPlannerCard = function (monday) {
+        basePlan.apply(this, arguments);
+        const card = $('remHost').lastElementChild, day = today();
+        logCard(card, 'semana', monday, day < monday ? ms(day, '20:00') : Date.now(), card.querySelector('.rem-title').textContent, card.querySelector('.rem-when').textContent);
+    };
+    paintBell();
+    setTimeout(collect, 1200);
+    setInterval(paintBell, 15000);   // a medianoche se queda a cero
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { paintBell(); collect(); } });
+
     // ===== Tarjeta del recordatorio =====
     // Al abrir la app desde la notificación ya sale la hoja: la tarjeta del mismo aviso sobra
     const hush = {};
@@ -179,13 +260,14 @@
         document.querySelectorAll('#remHost .rem-card').forEach((c) => { if (c.dataset.of === id + '|' + day) c.querySelector('.rem-close').click(); });
     }
     const baseCard = window.showReminderCard;
-    window.showReminderCard = function (ev, startMs) {
+    window.showReminderCard = function (ev, startMs, at) {   // at: la hora del aviso, si se había pospuesto
         const day = formatDate(new Date(startMs)), key = ev.id + '|' + day, occ = occurrence(ev.id, day);
         if (hush[key] > Date.now()) return;
         baseCard.apply(this, arguments);
         const card = $('remHost').lastElementChild, shut = () => card.querySelector('.rem-close').click();
         if (!occ || !card) return;
         card.dataset.of = key;
+        logCard(card, ev.id, day, at || startMs - Number(ev.reminder) * MIN, ev.title, steady(occ));
         const act = card.querySelector('.rem-actions'), one = el('div', 'm-rm-row'), two = el('div', 'm-rm-row');
         const later = (at) => { shut(); snooze(occ, at); };
         one.append(button('', '10 min', () => later(Date.now() + 10 * MIN)), button('', '1 h', () => later(Date.now() + HOUR)),
@@ -210,11 +292,8 @@
     const dayList = (day) => getEventsForDay(day).map((e) => dayView(e, day)).sort((a, b) => (time(a) || '').localeCompare(time(b) || '') || String(a.title).localeCompare(String(b.title)));
     // Lo que se quedó sin hacer ese día: ni lo que aún no ha empezado a esa hora ni lo que sigue otros días, ni los cumpleaños
     const undone = (day, at) => dayList(day).filter((e) => !isEventDone(e) && !isBday(e) && (e.end || e.start) <= day && (!time(e) || time(e) <= at));
-    const names = (list) => {
-        const timed = list.filter(time).map((e) => time(e) + ' ' + e.title), whole = list.filter((e) => !time(e)).map((e) => e.title), max = 5;
-        const some = timed.slice(0, max), rest = whole.slice(0, Math.max(0, max - some.length)), more = list.length - some.length - rest.length;
-        return [some.join(' · '), rest.length ? 'Todo el día: ' + rest.join(', ') : ''].filter(Boolean).join('. ') + (more > 0 ? ' y ' + more + ' más' : '');
-    };
+    // Un evento por línea, con su punto, y siempre todos: plegado, el iPhone enseña unas 4 líneas; al desplegarlo, el resto
+    const names = (list) => [...list.filter(time), ...list.filter((e) => !time(e))].map((e) => '• ' + (time(e) ? time(e) + ' ' : '') + String(e.title).replace(/\s+/g, ' ').trim()).join('\n');
     function summary(kind, day) {
         if (kind === 'dia') {
             const list = dayList(day).filter((e) => !isEventDone(e));
@@ -227,7 +306,7 @@
         const next = dayList(addDaysStr(day, 1)).filter((e) => !isEventDone(e)), left = undone(day, conf('mNightAt'));
         return {
             n: next.length + left.length, title: next.length ? 'Mañana tienes ' + things(next.length) : 'Mañana no tienes nada',
-            body: [next.length ? names(next) : '', left.length ? 'Hoy sin hacer: ' + left.slice(0, 3).map((e) => e.title).join(', ') + (left.length > 3 ? ' y ' + (left.length - 3) + ' más' : '') : ''].filter(Boolean).join('. ') || 'Día libre'
+            body: [next.length ? names(next) : '', left.length ? 'Hoy sin hacer:\n' + names(left) : ''].filter(Boolean).join('\n') || 'Día libre'
         };
     }
     const wanted = (kind, day) => { const s = summary(kind, day); return s.n || (kind !== 'fin' && conf('mDayEmpty') === '1') ? s : null; };
@@ -419,14 +498,16 @@
     // Con la app abierta: una tarjeta como la de los recordatorios, una vez al día y hasta cuatro horas después de su hora
     let seen = json(SEEN, {});
     const see = (kind, day) => { seen[kind] = day || today(); write(SEEN, JSON.stringify(seen)); };
-    function dailyCard(kind, s, label, view) {
+    function dailyCard(kind, s, label, view, id, date, at) {
         const host = getRemHost(), card = el('div', 'rem-card'), top = el('div', 'rem-top'), ic = el('div', 'rem-bell'), tx = el('div', 'rem-text'), x = el('button', 'rem-close'), act = el('div', 'rem-actions');
         card.style.setProperty('--rem-color', COLOR[kind]); card.dataset.of = kind;
         ic.innerHTML = kind === 'fin' ? ICON.ok : ICON[kind] || '<i class="fi fi-sr-bell"></i>';
         tx.append(el('div', 'rem-title', s.title), el('div', 'rem-when', s.body));
+        tx.lastChild.style.whiteSpace = 'pre-line';   // un evento por línea
         x.type = 'button'; x.setAttribute('aria-label', 'Cerrar aviso'); x.innerHTML = '<i class="fas fa-xmark"></i>';
         const shut = () => { card.classList.remove('show'); setTimeout(() => card.remove(), 300); };
         x.addEventListener('click', shut);
+        logCard(card, id, date, at, s.title, s.body);
         top.append(ic, tx, x);
         act.append(button('', 'Ahora no', shut), button('rem-view', label, () => { shut(); view(); }));
         card.append(top, act); host.append(card);
@@ -441,7 +522,7 @@
             const ev = occurrence(x.id, x.date);
             x.fired = true;
             // Si hace mucho que tocaba (la app llevaba horas cerrada), ya no se enseña
-            if (ev && !isEventDone(ev) && now - x.at < 12 * HOUR) window.showReminderCard(ev, ms(x.date, time(ev) || ev.reminderTime || '09:00'));
+            if (ev && !isEventDone(ev) && now - x.at < 12 * HOUR) window.showReminderCard(ev, ms(x.date, time(ev) || ev.reminderTime || '09:00'), x.at);
         });
         if (snoozed.some((x) => x.fired)) keep();
         Object.keys(PARTS).forEach((kind) => (kind === 'fin' ? [addDaysStr(day, -1), day] : [day]).forEach((d) => {
@@ -454,7 +535,7 @@
                 return;
             }
             see(kind, d);
-            dailyCard(kind, s, { dia: 'Ver mi día', noche: 'Ver resumen', fin: 'Revisar' }[kind], () => OPEN[kind](d));
+            dailyCard(kind, s, { dia: 'Ver mi día', noche: 'Ver resumen', fin: 'Revisar' }[kind], () => OPEN[kind](d), kind, d, t);
         }));
         // Los especiales: si el móvil ya los recibe con la app cerrada, la tarjeta solo sale cuando coincide con la app abierta
         const late = read('mPush') === '1' ? 10 * MIN : 4 * HOUR;
@@ -468,7 +549,7 @@
             shown[key] = now;
             Object.keys(shown).forEach((k) => { if (now - shown[k] > 2 * 864e5) delete shown[k]; });
             write(SHOWN, JSON.stringify(shown));
-            dailyCard(x.id.split('-')[0], x, x.id === 'fiesta' ? 'Ver el día' : 'Ver evento', () => window.mOpenNotice({ eventId: x.id, date: x.date }));
+            dailyCard(x.id.split('-')[0], x, x.id === 'fiesta' ? 'Ver el día' : 'Ver evento', () => window.mOpenNotice({ eventId: x.id, date: x.date }), x.id, x.date, x.at);
         });
     }
     setInterval(tick, 15000);
@@ -478,6 +559,7 @@
     // ===== Al tocar una notificación =====
     window.mOpenNotice = function (p) {
         if (!p) return;
+        collect().then(() => readRecent((x) => x.id === p.eventId && x.date === p.date));
         if (OPEN[p.eventId]) {
             see(p.eventId, p.date);
             document.querySelectorAll('#remHost .rem-card').forEach((c) => { if (c.dataset.of === p.eventId) c.remove(); });
