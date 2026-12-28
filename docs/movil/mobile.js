@@ -4156,3 +4156,29 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
         return r;
     };
 })();
+
+// ===== Ubicación: preguntar antes de salir a Maps =====
+(function () {
+    'use strict';
+    const ok = document.getElementById('confirmDeleteBtn'), cancel = document.getElementById('confirmCancelBtn'), icon = document.getElementById('confirmIcon');
+    if (!ok || !cancel || !icon) return;
+    // «Abrir en Maps» es un enlace de verdad: el iPhone puede bloquear una ventana que se abre un momento después del toque
+    const go = document.createElement('a');
+    go.id = 'mMapGo'; go.className = 'confirm-btn confirm-btn-delete'; go.target = '_blank'; go.rel = 'noopener noreferrer'; go.textContent = 'Abrir en Maps'; go.hidden = true;
+    ok.after(go);
+    const warn = icon.innerHTML;
+    let at = 0;
+    const paint = (map) => { go.hidden = !map; ok.hidden = map; icon.innerHTML = map ? iconPin(34) : warn; };
+    const base = window.showConfirmModal;
+    window.showConfirmModal = function () { paint(false); return base.apply(this, arguments); };
+    window.openInGoogleMaps = function (place) {
+        window.showConfirmModal({ title: '¿Ver la ubicación?', message: String(place), cancelText: 'Cancelar', deleteText: 'Abrir en Maps', variant: 'save' });
+        go.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(placeAddress(place));
+        paint(true);
+        at = Date.now();
+    };
+    go.addEventListener('click', (e) => {
+        if (Date.now() - at < 350) { e.preventDefault(); return; }   // un doble toque sobre la dirección no cuenta
+        cancel.click();
+    });
+})();

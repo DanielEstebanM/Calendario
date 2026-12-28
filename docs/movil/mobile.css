@@ -2581,3 +2581,7 @@ html body #mNotesList .m-note-clear { margin: -8px -4px -8px auto; height: 44px;
 }
 /* En oscuro la app da fondo y sombra a todos los botones: aquí no */
 html body :is(.m-note, #mNotesList h3) :is(.m-note-ok, .m-note-go, .m-note-clear):not(#_) { background: none !important; box-shadow: none !important; }
+
+/* Pregunta antes de abrir una ubicación en Maps */
+#confirmModal .confirm-btn[hidden] { display: none; }
+#mMapGo { text-decoration: none; -webkit-tap-highlight-color: transparent; }
