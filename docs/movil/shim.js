@@ -371,6 +371,7 @@
         addScript('js/app.js', () => {
             addScript('movil/mobile.js');
             addScript('movil/selectores.js'); // hoja de los selectores de fecha y hora
+            addScript('movil/ubicacion.js');  // buscar lugares, tus ciudades y abrir el mapa
             addScript('movil/pendientes.js'); // «Sin fecha»: apuntar ahora y organizar después
             addScript('movil/account.js');  // pantalla de la cuenta
             addScript('movil/google.js');   // sesión y sincronización con Google Drive

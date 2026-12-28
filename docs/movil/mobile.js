@@ -556,6 +556,11 @@
         '<button type="button" class="m-birth-sel" id="mBirthDay" aria-labelledby="mBirthDayLb mBirthDay" aria-haspopup="dialog" aria-expanded="false"><b></b><i class="fas fa-chevron-down"></i></button><button type="button" class="m-birth-sel" id="mBirthMonth" aria-labelledby="mBirthMonthLb mBirthMonth" aria-haspopup="dialog" aria-expanded="false"><b></b><i class="fas fa-chevron-down"></i></button>' +
         '<div class="m-birth-art" role="group" aria-label="Adorno"></div>' +
         '<button type="button" class="m-set-main" id="mBirthSave">Guardar</button><button type="button" class="m-set-main m-set-soft" id="mBirthDrop">Quitar</button></div></div></div></section>' +
+        '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetCity" aria-expanded="false" aria-controls="mSetCityBox">' +
+        '<span class="m-set-tx"><b>Tus ciudades</b><small id="mCityTxt"></small></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetCityBox" class="m-set-fold"><div><div class="m-cities">' +
+        '<div id="mCityList"></div><input type="text" id="mCityName" maxlength="80" placeholder="Añadir una ciudad" aria-label="Añadir una ciudad" autocomplete="off"><div id="mCityFound"></div><p id="mCitySay" role="status"></p>' +
+        '<button type="button" class="m-set-main m-set-soft" id="mCityHere">Usar mi ubicación</button>' +
+        '<small class="m-set-note">Al buscar un lugar saldrán antes los de la ciudad marcada. Tu ubicación solo se pide al tocar el botón, se usa de forma aproximada y se olvida al cerrar la app.</small></div></div></div></section>' +
         '<section class="m-set-card"><button type="button" class="m-set-row m-set-adv" id="mSetNoti" aria-expanded="false" aria-controls="mSetNotiBox">' +
         '<span class="m-set-tx"><b>Notificaciones</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetNotiBox" class="m-set-fold"><div>' +
         '<button type="button" class="m-set-row" id="mSetSound" role="switch">' +
@@ -606,7 +611,7 @@
     // ---- Copia de seguridad completa: un solo .json con los datos, los Word/PDF y los ajustes ----
     // Sigue siendo el formato de siempre (version 1) con dos apartados más, así que la app del PC también lo abre.
     const MAX_DOCS = 100 * 1024 * 1024;   // con esto el archivo no pasa del máximo que admite el PC (150 MB)
-    const SETTINGS = [THEME, 'darkMode', 'bgColor', 'notifSound', 'inviteWebBase', 'mAgendaView', 'mCumple'];
+    const SETTINGS = [THEME, 'darkMode', 'bgColor', 'notifSound', 'inviteWebBase', 'mAgendaView', 'mCumple', 'mCities'];
     const isDoc = (f) => !!f && f.kind === 'attachment' && typeof f.stored === 'string';
     const here = (f) => (window.__movilDocs || new Set()).has(f.stored);
     const toBase64 = (buf) => new Promise((ok, no) => {
@@ -697,6 +702,7 @@
         if (v('inviteWebBase')) setInviteWebBase(v('inviteWebBase'));
         if (['3', '7'].includes(v('mAgendaView'))) write('mAgendaView', v('mAgendaView'));
         window.mBirthday.apply(s);
+        if (window.mCitiesApply) window.mCitiesApply(s);   // movil/ubicacion.js
         if (window.mDailyApply) window.mDailyApply(s);   // movil/posponer.js
         if (window.mInvApply) window.mInvApply(s);       // movil/invitar.js
         paint();
@@ -836,8 +842,8 @@
 
     el.querySelector('.m-set-x').addEventListener('click', () => window.mSettings.close());
 
-    // ---- Apartados plegados: Tu cumpleaños, Notificaciones y Avanzado ----
-    ['mSetBirth', 'mSetNoti', 'mSetAdv'].forEach((id) => {
+    // ---- Apartados plegados: Tu cumpleaños, Tus ciudades, Notificaciones y Avanzado ----
+    ['mSetBirth', 'mSetCity', 'mSetNoti', 'mSetAdv'].forEach((id) => {
         const head = $(id), fold = $(id + 'Box'), isOpen = () => head.getAttribute('aria-expanded') === 'true';
         fold.inert = true;
         head.addEventListener('click', () => {
@@ -2042,6 +2048,7 @@ window.mHaptic = (function () {
         }
         return { id: list[0].id, day };
     }
+    window.mAgendaHit = find;
     body.addEventListener('click', (e) => {
         const card = e.target.closest('.agenda-event-item'), hit = card && find(card);
         if (!hit) return;
@@ -4147,6 +4154,7 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
             card.classList.add('m-fit-solo');
             lines(room);
         });
+        if (window.mAgendaPlaces) window.mAgendaPlaces();   // movil/ubicacion.js
     }
     const base = window.renderAgenda;
     window.renderAgenda = function () {
@@ -4155,30 +4163,4 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
         requestAnimationFrame(fitNames);    // al abrirse, la agenda aún no tiene medidas
         return r;
     };
-})();
-
-// ===== Ubicación: preguntar antes de salir a Maps =====
-(function () {
-    'use strict';
-    const ok = document.getElementById('confirmDeleteBtn'), cancel = document.getElementById('confirmCancelBtn'), icon = document.getElementById('confirmIcon');
-    if (!ok || !cancel || !icon) return;
-    // «Abrir en Maps» es un enlace de verdad: el iPhone puede bloquear una ventana que se abre un momento después del toque
-    const go = document.createElement('a');
-    go.id = 'mMapGo'; go.className = 'confirm-btn confirm-btn-delete'; go.target = '_blank'; go.rel = 'noopener noreferrer'; go.textContent = 'Abrir en Maps'; go.hidden = true;
-    ok.after(go);
-    const warn = icon.innerHTML;
-    let at = 0;
-    const paint = (map) => { go.hidden = !map; ok.hidden = map; icon.innerHTML = map ? iconPin(34) : warn; };
-    const base = window.showConfirmModal;
-    window.showConfirmModal = function () { paint(false); return base.apply(this, arguments); };
-    window.openInGoogleMaps = function (place) {
-        window.showConfirmModal({ title: '¿Ver la ubicación?', message: String(place), cancelText: 'Cancelar', deleteText: 'Abrir en Maps', variant: 'save' });
-        go.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(placeAddress(place));
-        paint(true);
-        at = Date.now();
-    };
-    go.addEventListener('click', (e) => {
-        if (Date.now() - at < 350) { e.preventDefault(); return; }   // un doble toque sobre la dirección no cuenta
-        cancel.click();
-    });
 })();

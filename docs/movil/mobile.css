@@ -2582,6 +2582,82 @@ html body #mNotesList .m-note-clear { margin: -8px -4px -8px auto; height: 44px;
 /* En oscuro la app da fondo y sombra a todos los botones: aquí no */
 html body :is(.m-note, #mNotesList h3) :is(.m-note-ok, .m-note-go, .m-note-clear):not(#_) { background: none !important; box-shadow: none !important; }
 
-/* Pregunta antes de abrir una ubicación en Maps */
-#confirmModal .confirm-btn[hidden] { display: none; }
-#mMapGo { text-decoration: none; -webkit-tap-highlight-color: transparent; }
+/* ===== Ubicación (movil/ubicacion.js) ===== */
+/* Sugerencias: se abren debajo del campo, como los desplegables del formulario */
+.m-loc { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s cubic-bezier(.3, .8, .3, 1), visibility 0s linear .25s; }
+.m-loc.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+.m-loc > div { min-height: 0; overflow: hidden; border-radius: 18px; background: var(--m-f); }
+.m-loc.open > div { margin-top: 8px; }
+.m-loc [hidden] { display: none !important; }
+.m-loc-list { padding: 6px; }
+.m-loc-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 10px; box-sizing: border-box; border-radius: 13px; color: var(--m-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.m-loc-row:active, .m-loc-row.on { background: var(--m-f); }
+.m-loc-row i { flex: none; width: 18px; font-size: 15px; text-align: center; color: var(--m-ink); }
+.m-loc-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.m-loc-tx b { display: block; font-size: 15px; line-height: 20px; font-weight: 700; }
+html body #eventModal .m-loc-tx small { display: block; margin: 0; font-size: 13px; line-height: 18px; color: var(--m-ink2); }
+.m-loc-note { margin: 0; padding: 12px 16px; font-size: 14px; line-height: 1.4; color: var(--m-ink2); }
+.m-loc-list:not([hidden]) + .m-loc-note { padding-top: 2px; }
+.m-loc-near { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 12px; font-size: 14px; color: var(--m-ink2); }
+html body #eventModal#eventModal .m-loc-near .m-loc-chip { width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 18px; background: var(--m-f) !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-family: inherit; font-size: 14px; font-weight: 700; }
+html body #eventModal#eventModal .m-loc-near .m-loc-chip[aria-pressed="true"] { background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+html body #eventModal .m-loc-near small { margin: 0; font-size: 13px; }
+html body #eventModal .m-loc-foot { display: block; margin: 0; padding: 0 16px 10px; font-size: 12px; text-align: right; color: var(--m-ink2); }
+@media (prefers-reduced-motion: reduce) { .m-loc, .m-loc.open { transition: none; } }
+
+/* Lugares guardados: la X se toca bien y «Cancelar» no compite con «Guardar» */
+html body #eventModal .place-chip.place-chip { min-height: 38px; padding: 0 3px 0 13px; gap: 6px; box-sizing: border-box; }
+html body #eventModal#eventModal .place-chip .place-del { width: 34px; height: 34px; margin: 0; padding: 0; font-size: 13px; opacity: .7; color: inherit !important; background: none !important; box-shadow: none !important; }
+html body #eventModal .place-save-btn.place-save-btn { min-height: 38px; }
+html body #eventModal#eventModal .m-place-save button { min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 22px; box-shadow: none !important; font-size: 14px; font-weight: 700; }
+html body #eventModal#eventModal #placeNameOk { background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+html body #eventModal#eventModal #placeNameCancel { background: var(--m-f) !important; color: var(--m-ink) !important; }
+
+/* Tarjetas: la dirección entera, subrayada y con más sitio para el dedo */
+html body .event-item .event-location { overflow: visible; align-items: flex-start; }
+html body .event-item .event-location > span { margin-top: 2px; }
+html body .event-item .event-location-link { margin: -10px 0; padding: 10px 12px 10px 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; -webkit-tap-highlight-color: transparent; }
+
+/* Agenda */
+.m-ag-loc { display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0; font-size: 11.5px; line-height: 16px; opacity: .9; }
+.m-ag-loc svg { flex: none; }
+.m-ag-loc span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Pregunta antes de abrir una ubicación */
+.m-map { width: calc(100% - 40px); max-width: 380px; max-height: calc(100% - 80px); margin: auto; padding: 26px 20px 14px; box-sizing: border-box; border: 0; border-radius: 28px; background: var(--m-sheet-solid); color: var(--m-ink); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: auto; }
+.m-map::backdrop { background: rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.m-map[open] { animation: mMapIn .25s cubic-bezier(.3, .8, .3, 1); }
+@keyframes mMapIn { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .m-map[open] { animation: none; } }
+.m-map [hidden] { display: none !important; }
+.m-map-ic { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: rgba(60, 109, 240, .15); color: #3c6df0; }
+body.dark-mode .m-map-ic { color: #8fb0ff; }
+.m-map h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; font-weight: 800; }
+.m-map-name { display: block; font-size: 17px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.m-map p { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--m-ink2); overflow-wrap: anywhere; }
+.m-map-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 10px; padding: 4px; border-radius: 24px; background: var(--m-f); }
+html body .m-map.m-map .m-map-seg button { width: auto; min-height: 40px; margin: 0; padding: 0 6px; border: 0; border-radius: 20px; background: none !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-family: inherit; font-size: 15px; font-weight: 700; }
+html body .m-map.m-map .m-map-seg button[aria-pressed="true"] { background: var(--m-sheet-solid) !important; box-shadow: 0 1px 5px rgba(0, 0, 0, .16) !important; }
+html body.dark-mode .m-map.m-map .m-map-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, .2) !important; }
+html body .m-map.m-map .m-map-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 8px 0 0; padding: 0 16px; box-sizing: border-box; border: 0; border-radius: 24px; background: var(--m-f) !important; box-shadow: none !important; transform: none; color: var(--m-ink) !important; font-family: inherit; font-size: 16px; font-weight: 700; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+html body .m-map.m-map .m-map-btn.m-main { background: var(--m-ink) !important; color: var(--m-sheet-solid) !important; }
+html body .m-map.m-map .m-map-btn.m-plain { background: none !important; }
+.m-map button:active, .m-map a:active { opacity: .7; }
+.m-map :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.m-map:focus { outline: 0; }
+
+/* Ajustes > Tus ciudades */
+#mSettings .m-cities { padding: 2px 16px 16px; }
+#mSettings .m-city { display: flex; align-items: center; }
+#mSettings .m-city-pick { justify-content: flex-start; flex: 1; min-width: 0; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+#mSettings .m-city-dot { flex: none; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--m-set-ink2); border-radius: 50%; }
+#mSettings .m-city-pick[aria-pressed="true"] .m-city-dot { border: 7px solid var(--m-ink); }
+#mSettings .m-city-del { flex: none; width: 44px; height: 44px; margin-right: -12px; text-align: center; font-size: 16px; color: var(--m-set-ink2); }
+#mSettings #mCityName { display: block; width: 100%; height: 48px; margin: 4px 0 0; padding: 0 18px; box-sizing: border-box; border: 0; border-radius: 24px; background: var(--m-set-sel); box-shadow: none; color: var(--m-ink); font-family: inherit; font-size: 16px; font-weight: 600; }
+#mSettings #mCityName[hidden] { display: none; }
+#mSettings #mCityName:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink); }
+#mSettings #mCityName::placeholder { color: var(--m-set-ink2); opacity: 1; font-weight: 400; }
+#mSettings .m-city-new { display: block; width: 100%; min-height: 48px; padding: 6px 18px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+#mSettings #mCitySay { margin: 8px 4px 0; font-size: 14px; }
+#mSettings #mCitySay:empty { display: none; }
+html body #mSettings :is(.m-city-pick, .m-city-del, .m-city-new):not(#_) { background: none !important; box-shadow: none !important; }
