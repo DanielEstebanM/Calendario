@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261228140000';
+const VERSION = '20261228180000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -78,8 +78,10 @@ const FILES = [
  "movil/iconos/uicons-solid-chubby-mini.woff2",
  "movil/iconos/uicons-solid-rounded-ui.woff2",
  "movil/iconos/uicons-solid-straight-mini.woff2",
+ "movil/invitar.js",
  "movil/mobile.css",
  "movil/mobile.js",
+ "movil/pendientes.js",
  "movil/posponer.js",
  "movil/push.js",
  "movil/selectores.css",
@@ -192,7 +194,7 @@ async function dueNow() {
     let due = past.filter((x) => !seen[key(x)]);
     // El mismo aviso llega a veces dos veces: se repite con su nombre (sustituye al anterior) en vez de sacar uno sin él
     if (!due.length && past.length) { const last = Math.max(...past.map((x) => x.at)); due = past.filter((x) => x.at === last); }
-    return due.map((x) => ({ key: key(x), title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date }, item: { k: key(x), id: x.id, date: x.date, at: x.at, title: x.title || 'Calendario', body: x.body } }));
+    return due.map((x) => ({ key: key(x), fresh: !seen[key(x)], title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date }, item: { k: key(x), id: x.id, date: x.date, at: x.at, title: x.title || 'Calendario', body: x.body } }));
 }
 async function markSeen(keys) {   // después de enseñarlos: si esto falla, el aviso ya ha salido
     const seen = await note('vistos').catch(() => null) || {}, now = Date.now();
@@ -207,9 +209,29 @@ async function addRecent(items) {
     items.forEach((x) => { if (!l.some((y) => y.k === x.k)) l.push({ k: x.k, id: x.id, date: x.date, t: day(x.at) === d ? x.at : now, title: x.title, body: x.body }); });
     await putNote('recientes', { d, l });
 }
+// Respuestas a tus invitaciones (movil/invitar.js): el aviso llega vacío y aquí se pregunta al servidor quién va y quién no
+async function answers() {
+    const c = await note('invitaciones');
+    if (!c || !c.server || !c.l.length) return [];
+    const told = await note('respondidos').catch(() => null) || {}, now = Date.now(), out = [];
+    for (let i = 0; i < c.l.length; i += 40) {
+        const some = c.l.slice(i, i + 40);
+        const r = await (await fetch(c.server + '/invitados', { method: 'POST', body: JSON.stringify({ l: some.map((x) => ({ k: x.k, s: x.s })) }) })).json();
+        some.forEach((x) => ((r.l && r.l[x.k]) || []).forEach((a) => {
+            const key = a.q + '|' + a.t, id = 'inv-' + x.id;
+            if (told[key] || x.seen.includes(key)) return;
+            told[key] = now;
+            const title = a.n + (a.v ? ' va' : ' no va'), body = x.title + ' · ' + new Date(x.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+            out.push({ title, body, tag: id + '-' + a.q, data: { eventId: id, date: x.date }, item: { k: id + '|' + key, id, date: x.date, at: a.t, title, body } });
+        }));
+    }
+    if (out.length) { Object.keys(told).forEach((k) => { if (now - told[k] > 90 * 864e5) delete told[k]; }); await putNote('respondidos', told); }
+    return out;
+}
 self.addEventListener('push', (e) => {
     e.waitUntil((async () => {
         let due = await dueNow().catch(() => []);
+        if (!due.some((n) => n.fresh)) { const a = await within(8000, answers(), []); if (a.length) due = a; }
         // iOS retira el permiso si llega un aviso y no se enseña nada
         if (!due.length) due = [{ title: 'Calendario', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
         await Promise.all(due.map((n) => self.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: n.data, icon: 'movil/icon-192.png' })));

@@ -42,7 +42,7 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 
 <section>
 <h2>Dónde están tus datos</h2>
-<p>Tus eventos, notas, documentos y ajustes se guardan en tu propio dispositivo, dentro del navegador o de la app instalada. Kronos funciona sin cuenta y no tiene servidores que reciban tus eventos, notas ni documentos. Solo usa uno para los avisos con la app cerrada, si los activas. Tampoco lleva publicidad ni herramientas que midan lo que haces.</p>
+<p>Tus eventos, notas, documentos y ajustes se guardan en tu propio dispositivo, dentro del navegador o de la app instalada. Kronos funciona sin cuenta y no tiene servidores que reciban tus eventos, notas ni documentos. Solo usa uno para los avisos con la app cerrada, si los activas, y para recibir las respuestas a tus invitaciones. Tampoco lleva publicidad ni herramientas que midan lo que haces.</p>
 </section>
 
 <section>
@@ -67,13 +67,23 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 </section>
 
 <section>
+<h2>Si invitas a alguien o respondes a una invitación</h2>
+<p>Los datos del evento van dentro del propio enlace y no pasan por el servidor de Kronos. En él, alojado en Cloudflare, solo se guarda:</p>
+<ul>
+<li><b>De la invitación:</b> un código, la fecha en que caduca y, si quien invita tiene activados los avisos con la app cerrada, la dirección para avisarle.</li>
+<li><b>De cada respuesta:</b> el nombre que escriba el invitado, si va o no va y la hora.</li>
+</ul>
+<p>En la app, las respuestas solo le salen a quien ha enviado la invitación. Quien mantiene el servidor podría acceder a ellas para resolver un problema, pero no se usan para nada más. Se borran solas unos 30 días después del evento; si se repite sin fecha final, unos 400 días después de la última vez que quien invita la envía o la app la renueva. El invitado puede borrar la suya desde la misma página donde respondió, y quien invita puede quitar a cualquiera de la lista.</p>
+</section>
+
+<section>
 <h2>Con quién se comparten</h2>
 <p>Los datos de tu cuenta de Google no se venden, no se comparten con nadie y no se usan para publicidad ni para entrenar modelos de inteligencia artificial. Solo se usan para que funcione lo que ves en la app.</p>
 <p>Algunas funciones usan otros servicios, y solo cuando tú las utilizas:</p>
 <ul>
 <li><b>Buscar un lugar:</b> lo que escribes en ese campo se envía a Photon, el buscador de lugares de Komoot. Al abrir un lugar en el mapa, se abre Google Maps.</li>
 <li><b>Dictar por voz:</b> el audio lo trata el servicio de voz de tu navegador o de tu teléfono. Kronos solo recibe el texto.</li>
-<li><b>Invitar a un evento:</b> quien reciba la invitación verá los datos de ese evento.</li>
+<li><b>Invitar a un evento:</b> quien reciba la invitación verá los datos de ese evento y el nombre que pongas.</li>
 <li><b>Sincronizar con GitHub:</b> si lo activas, tus datos se guardan en el repositorio que indiques, con tu propia cuenta.</li>
 </ul>
 <p>La página está alojada en GitHub Pages, que puede registrar la dirección IP de quien la visita.</p>
@@ -101,7 +111,7 @@ footer { padding: 6px 4px; font-size: 14px; color: var(--ink2); }
 <p>Si cambia la forma de usar tus datos, se explicará en esta página y se avisará en la app.</p>
 <p>Para cualquier duda, escribe a <a href="mailto:estebanmiranda.daniel@gmail.com">estebanmiranda.daniel@gmail.com</a>.</p>
 </section>
-<footer>Última actualización: 26 de diciembre de 2026</footer>
+<footer>Última actualización: 28 de diciembre de 2026</footer>
 </main>
 </body>
 </html>
