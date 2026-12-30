@@ -492,7 +492,7 @@ body .calendar-day.holiday .m-more { color: #fff; text-shadow: 0 1px 3px rgba(0,
 }
 
 /* ---- Tablet (>= 601px): casillas como en el PC ---- */
-@media (min-width: 601px) {
+@media (min-width: 601px) and (max-width: 999.98px) {
     body .calendar { grid-auto-rows: minmax(92px, auto) !important; }
     body.m-dock .calendar { grid-auto-rows: minmax(92px, auto) !important; }
     body .weekdays { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px 12px 0; margin: 0; font-size: 13px; font-weight: 800; color: var(--m-ink2) !important; }
@@ -572,7 +572,7 @@ body #documentsSidebar .doc-search { border-radius: 20px !important; height: 46p
 body.dark-mode #documentsSidebar .doc-search { background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08) !important; }
 
 /* Tablet: como en el PC (máx. 3 eventos y los dots a la derecha, con margen) */
-@media (min-width: 601px) {
+@media (min-width: 601px) and (max-width: 999.98px) {
     body .calendar-day .extra-events-indicator {
         position: static !important; width: 100% !important; max-width: none !important; margin: 5px 0 0 !important; padding: 0 4px 0 0 !important;
         display: flex !important; justify-content: flex-end !important; align-items: center; flex-wrap: wrap; gap: 4px !important;
@@ -581,7 +581,7 @@ body.dark-mode #documentsSidebar .doc-search { background: rgba(255, 255, 255, 0
 }
 
 /* Tablet: el número del día con un poco de margen a la izquierda */
-@media (min-width: 601px) {
+@media (min-width: 601px) and (max-width: 999.98px) {
     body .calendar-day .day-header { padding-left: 5px !important; }
 }
 
@@ -676,7 +676,7 @@ body #documentsSidebar { -webkit-backdrop-filter: none !important; backdrop-filt
 body #documentsSidebar { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
 body #documentsSidebar::before { background: rgba(255, 255, 255, 0.42) !important; }
 body.dark-mode #documentsSidebar::before { background: rgba(18, 18, 20, 0.5) !important; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     body .agenda-popup { background: rgba(255, 255, 255, 0.62) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
     body.dark-mode .agenda-popup { background: rgba(18, 18, 20, 0.68) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
 }
@@ -717,7 +717,7 @@ body #eventModal .form-actions button i { margin: 0 !important; font-size: 12px;
 }
 
 /* v10: los 3 botones miden lo que mide su texto (con más aire y separación del icono) y se centran en la fila */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
   body #eventModal .form-actions { justify-content: center !important; gap: 8px !important; }
   body #eventModal .form-actions button { flex: 0 1 auto !important; width: auto !important; padding: 10px 14px 11px !important; gap: 8px !important; font-size: 12px !important; white-space: nowrap !important; }
 }
@@ -896,7 +896,7 @@ html body #documentsSidebar#documentsSidebar, #mSettings {
     -webkit-backdrop-filter: var(--m-panel-blur) !important; backdrop-filter: var(--m-panel-blur) !important;
 }
 html body #documentsSidebar#documentsSidebar::before { content: none !important; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #agendaPopup#agendaPopup, html body #upcomingSidebar#upcomingSidebar {
         background: var(--m-panel) !important;
         -webkit-backdrop-filter: var(--m-panel-blur) !important; backdrop-filter: var(--m-panel-blur) !important;
@@ -907,7 +907,7 @@ body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open 
 
 /* ===== Resultados de la búsqueda con nombre (móvil) ===== */
 #mSearchList { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     .calendar-container.search-mode #mSearchList { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 0; }
 }
 #mSearchList:empty { display: none !important; }
@@ -922,7 +922,7 @@ body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open 
 #mSearchList .m-sr-tx small { font-size: 14px; line-height: 1.35; color: var(--m-ink2); }
 
 /* ===== Nuevo evento: los botones de guardar siempre a la vista ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     body #eventModal .modal-content { padding-bottom: 0 !important; }
     body #eventModal .form-actions {
         position: sticky; bottom: 0; z-index: 5; margin: 0 -18px; background: var(--card-bg);
@@ -935,12 +935,12 @@ body.m-docs-open .container, body.m-docs-open #calendarHeader, body.m-docs-open 
 
 /* ===== Eventos, Agenda, Documentos y Ajustes entran y salen igual (dic 2026) =====
    Aparecen fundiéndose y subiendo un poco, y se van al revés. Antes Eventos entraba por la derecha. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #upcomingSidebar#upcomingSidebar { left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important; border: 0 !important; box-shadow: none !important; z-index: 1005; }
 }
 #mSettings, html body #documentsSidebar#documentsSidebar { opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0.24s !important; }
 #mSettings.open, html body #documentsSidebar#documentsSidebar.open { opacity: 1; visibility: visible; transform: none; transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s !important; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #upcomingSidebar#upcomingSidebar, html body #agendaPopup#agendaPopup {
         opacity: 0; visibility: hidden; transform: translateY(20px) !important; transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0.24s !important;
     }
@@ -1070,7 +1070,7 @@ html body #agendaPopup .agenda-nav.agenda-nav button i { color: inherit !importa
 html body #agendaPopup .agenda-nav #agendaTodayBtn { width: auto; padding: 0 8px; }
 html body #agendaPopup .agenda-nav #agendaTodayBtn.hidden { opacity: .45; pointer-events: none; }
 html body #agendaPopup .agenda-nav.agenda-nav button:active { background: var(--m-seg) !important; }
-@media (max-width: 600px) { html body #agendaPopup .agenda-header { margin-bottom: 10px; border-bottom: 0; padding-bottom: 0; } }
+@media (max-width: 600px), (min-width: 1000px) { html body #agendaPopup .agenda-header { margin-bottom: 10px; border-bottom: 0; padding-bottom: 0; } }
 
 /* Todo el día (vista de día) */
 .m-allday { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 8px 10px; border-radius: 18px; background: var(--m-seg); }
@@ -1089,7 +1089,7 @@ html body #agendaPopup .m-ad-chip.m-done { text-decoration: line-through; opacit
 #agendaBody .agenda-hour-row:active .agenda-hour-content { background: var(--m-seg); border-radius: 10px; }
 
 /* ===== Agenda semanal: las horas y los días no se van al desplazarse ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #agendaPopup .agenda-body { padding-right: 0; scrollbar-width: none; overscroll-behavior: contain; }
     html body #agendaPopup .agenda-body::-webkit-scrollbar { display: none; }
 }
@@ -1143,7 +1143,7 @@ html body #agendaPopup .m-peek.show { opacity: 1; visibility: visible; transform
 .m-ev-sec h3 span { min-width: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--m-seg); font-size: 14px; line-height: 22px; font-weight: 700; text-align: center; }
 .m-ev-sec .upcoming-event-item { margin: 0 !important; flex: none; }
 html body #upcomingSidebar .m-ev-more { align-self: stretch; display: flex; align-items: center; justify-content: center; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: var(--m-seg); box-shadow: none; transform: none; color: var(--m-ink); font-size: 14px; font-weight: 700; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     body #upcomingSidebar .ev-tab { padding: 0; height: 38px; line-height: 38px; font-size: 14px; }
     body #upcomingSidebar .ev-chip { min-height: 38px; padding-left: 13px; padding-right: 13px; border-radius: 19px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
     body #upcomingSidebar .ev-nav, body #upcomingSidebar .ev-filter-btn { width: 40px; height: 40px; }
@@ -1248,14 +1248,14 @@ html body #upcomingSidebar .m-ev-seg .ev-tab { position: relative; z-index: 1; h
 html body #upcomingSidebar .m-ev-seg .ev-tab.active { color: #1c1c20; }
 
 /* ===== Eventos del día ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body.m-dock #dayEventsModal #addEventToDay { display: none !important; }
     html body.m-dock #dayEventsModal .day-events { padding-right: 10px !important; scrollbar-width: none; }
     html body.m-dock #dayEventsModal .day-step-group { margin-right: 0; }
     html body.m-dock #dayEventsModal .day-events::-webkit-scrollbar { display: none; }
     html body.m-dock #dayEventsModal .modal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (min-width: 601px) { #mDayAdd { display: none !important; } }
+@media (min-width: 601px) and (max-width: 999.98px) { #mDayAdd { display: none !important; } }
 .m-when { margin-left: 4px; font-weight: 800; }
 .m-when::before { content: '· '; }
 
@@ -1357,14 +1357,14 @@ body.dark-mode .m-busy-b li.m-hit time { color: #ffb1a8; }
 @media (prefers-reduced-motion: reduce) { .m-busy-b, .m-busy-h[aria-expanded="true"] + .m-busy-b, .m-busy-h i { transition: none !important; } }
 
 /* ===== Nuevo / Editar evento: mismo cristal que las demás pantallas, algo más opaco porque aquí se lee y se escribe ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #eventModal { background: none !important; }
     html body #eventModal .modal-content { background: var(--m-form) !important; -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
     html body #eventModal .form-actions { z-index: 20; background: var(--m-bar); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: none; }
     html body #eventModal .form-actions::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: var(--m-bar); }
     html body #eventModal .modal-content small:not(.m-busy-t small) { color: var(--m-ink2) !important; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     /* El velo oscuro de detrás ensuciaba el cristal de las hojas (carpeta, importar…) */
     html body .modal:not(#confirmModal):not(#eventModal):not(#dayEventsModal) { background-color: rgba(0, 0, 0, .14); }
     html body.dark-mode .modal:not(#confirmModal):not(#eventModal):not(#dayEventsModal) { background-color: rgba(0, 0, 0, .35); }
@@ -1458,7 +1458,7 @@ html body #eventModal .important-checkbox label::before { top: 16px; }
 html body #eventModal .important-checkbox label::after { top: 18px; }
 
 /* ===== Carpetas de Documentos: tarjeta de cristal; el color queda en el icono ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #documentsSidebar .folder-item { border-radius: 20px; background: var(--m-glass); overflow: hidden; }
     html body #documentsSidebar .folder-header.folder-header { min-height: 64px; padding: 10px 12px; gap: 12px; background: none !important; box-shadow: none; filter: none; color: var(--m-ink) !important; }
     html body #documentsSidebar .folder-header.folder-header .folder-toggle-icon { width: 42px !important; height: 42px !important; background: var(--m-fc) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .22); font-size: 17px; }
@@ -1503,7 +1503,7 @@ html body #eventDocPicker #eventDocPickerSearch::placeholder, html body .calenda
 html body #eventDocPicker #eventDocPickerSearch:focus, html body .calendar-header .search-container .search-input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
 html body .calendar-header .search-container .close-search { width: 44px; height: 44px; }
 @media (prefers-reduced-motion: reduce) { html body #eventDocPicker, html body #eventDocPicker .modal-content, .ev-pick-row.m-new .ev-pick-check { animation-duration: .01s !important; } }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body.dark-mode #documentsSidebar .folder-item, html body.dark-mode #documentsSidebar .m-recent-card { background: var(--m-f); }
     html body .calendar-container.search-mode .calendar { margin-top: 8px; }
 }
@@ -1638,7 +1638,7 @@ html body.dark-mode #eventModal .m-exc .re-chip.m-off.m-off { background: rgba(2
 html body #eventModal .m-exc .m-exc-all.m-exc-all { width: 100%; min-height: 44px; margin: 0 0 8px; padding: 0; border: 0 !important; border-radius: 14px; background: var(--m-f) !important; box-shadow: none !important; color: var(--m-ink) !important; font-size: 14px; font-weight: 700; }
 
 /* ===== Cabecera de Inicio: mes anterior / siguiente en una sola pieza, y la X del buscador como las demás ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body .calendar-header .calendar-nav.calendar-nav { gap: 6px !important; }
     html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle) { width: 40px !important; height: 40px !important; flex: 0 0 40px !important; border: 0 !important; background: var(--m-seg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
     html body .calendar-header .calendar-nav.calendar-nav #prevMonth { border-radius: 20px 0 0 20px !important; padding-left: 3px !important; }
@@ -1745,7 +1745,7 @@ html body #docFormatBar#docFormatBar .doc-tools-menu .find-input:focus { outline
 html body :is(.doc-search, .icon-picker-toolbar, .doc-tools-menu) input::placeholder { color: var(--m-ink2) !important; opacity: .8; font-weight: 400; }
 
 /* ===== Documentos: un solo lenguaje de iconos. Carpeta = círculo de su color; documento = círculo suave de su color ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #documentsSidebar .file-item.file-item > i:first-child, html body #documentsSidebar .m-recent-card.m-recent-card > i { display: flex !important; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 36px !important; width: 36px !important; height: 36px; margin: 0 !important; padding: 0; border-radius: 50%; background: rgba(128, 128, 140, .16); background: color-mix(in srgb, currentColor 15%, transparent); font-size: 16px !important; line-height: 1; text-align: center; }
     html body #documentsSidebar .folder-files .file-item.file-item > i:first-child { margin: 0 3px !important; }
     /* Los sueltos, como las carpetas: misma tarjeta, misma columna de iconos y mismo botón de opciones */
@@ -1753,12 +1753,12 @@ html body :is(.doc-search, .icon-picker-toolbar, .doc-tools-menu) input::placeho
     html body #documentsSidebar :is(.file-item, .folder-header) .m-opt.m-opt .m-ic-opt { font-size: 16px !important; width: 16px; height: 16px; line-height: 16px; margin: -8px 0 0 -8px; }
     html body #documentsSidebar .folder-header.m-open.m-open .m-opt.m-opt, html body #documentsSidebar .folder-header.m-open.m-open .m-opt.m-opt i { color: var(--m-danger) !important; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #documentsSidebar .m-recent-card.m-recent-card { height: 120px; }
     html body #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *) { min-height: 64px; box-sizing: border-box; border: 0 !important; border-radius: 20px; padding: 10px 12px; gap: 12px; background: var(--m-glass) !important; box-shadow: none !important; }
     html body.dark-mode #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *) { background: var(--m-f) !important; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     /* Resultados de la búsqueda en oscuro: mismo brillo que dentro de las carpetas */
     html body.dark-mode #documentsSidebar .documents-content .file-item.file-item:not(.folder-files *):not(.m-loose *) > i:first-child { filter: brightness(1.7); }
 }
@@ -1841,7 +1841,7 @@ html body #mEvSort .ev-chip i { color: inherit; line-height: 1; }
 #evList .ev-group { display: flex; align-items: center; gap: 8px; margin: 18px 4px 8px; font-size: 17px; line-height: 24px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--m-ink); }
 #evList .ev-group:first-child { margin-top: 6px; }
 #evList .ev-group span { min-width: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--m-seg); font-size: 14px; line-height: 22px; font-weight: 700; text-align: center; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #eventsPanel { gap: 12px; padding-bottom: 28px; }
     html body #upcomingSidebar .ev-topbar { padding-left: 18px; }
     html body #upcomingSidebar #evSearch { margin: 0; }
@@ -1857,7 +1857,7 @@ html body #mEvSort .ev-chip i { color: inherit; line-height: 1; }
 html body #upcomingSidebar #evPager .ev-nav { width: 44px; height: 44px; background: var(--m-seg); color: var(--m-ink); }
 
 /* ===== Guardar evento, Plantilla e Invitar: pastillas de la misma altura, siempre en una línea ===== */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #eventModal#eventModal .form-actions { gap: 8px !important; padding-top: 12px; padding-left: 18px; padding-right: 18px; border-top: 0; background: linear-gradient(var(--m-bar), var(--m-bar)), var(--m-bar); }   /* doble capa: que no asome el texto del formulario bajo los botones suaves */
     html body #eventModal#eventModal .form-actions button.secondary, html body #eventModal#eventModal .form-actions button[type="submit"] {
         flex: 0 0 auto !important; height: 50px; margin: 0; padding: 0 15px !important; gap: 7px !important; border: 0 !important; border-radius: 25px !important;
@@ -2151,7 +2151,7 @@ html body .upcoming-event-item.m-done .ev-badge i:not(#_), html body .agenda-eve
 html body #agendaPopup.m-v-7 .wk-chip.m-done:not(#_) > * { display: none !important; }
 /* Calendario: el punto se queda en aro */
 .m-dots .event-dot.m-done { background: none !important; box-shadow: inset 0 0 0 2px currentColor; }
-@keyframes m-check { 0% { transform: scale(.4); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+@keyframes m-check { 0% { transform: none; } 45% { transform: scale(1.12); } 100% { transform: none; } }
 .event-item.is-done.m-just .event-actions > .event-action-btn { animation: m-check .34s ease-out; }
 @media (prefers-reduced-motion: reduce) { .event-item.is-done.m-just .event-actions > .event-action-btn { animation: none; } }
 
@@ -2405,7 +2405,7 @@ html body #dayEventsModal#dayEventsModal .holiday-modal .day-step.day-step i { c
 html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state { display: flex; justify-content: flex-start; padding: 2px 0 !important; text-shadow: none !important; }
 html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state i { display: none !important; }
 html body #dayEventsModal#dayEventsModal .holiday-modal .empty-state p { padding: 8px 14px; border-radius: 18px; background: var(--m-fp); color: var(--m-ft) !important; font-size: 15px; font-weight: 700; text-shadow: none !important; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     /* La casilla ya lleva el dibujo: el punto de festivo sobra */
     body .calendar-day.holiday .m-fest-dot.m-fest-dot { display: none; }
     /* Puntos de los eventos sobre una pastilla oscura: encima del dibujo no se distinguen */
@@ -2457,7 +2457,7 @@ html body .calendar.month-anim .calendar-day { animation: none; }
    Antes crecía la altura del campo, y en cada fotograma el móvil recolocaba el calendario entero: iba a trompicones.
    Ahora el hueco se abre de una vez y lo de debajo se desliza con transform (mobile.js), que lo mueve la gráfica.
    Cerrado, el campo espera en su mismo sitio, sin ocupar. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body .calendar-header .search-container.search-container {
         position: absolute; left: 20px; right: 16px; top: calc(100% + 10px); width: auto; max-height: none; margin: 0;
         opacity: 0; transform: translateY(-34px) scale(.82); transform-origin: 100% 0; transition: opacity .24s ease, transform .4s cubic-bezier(.45, 0, .2, 1);
@@ -2504,7 +2504,7 @@ html body .m-plus.m-plus .m-pl-ev { white-space: normal; }
 
 /* ===== Textos 1 px más grandes: nombres, horas y detalles de las listas, con su tarjeta un pelín más alta =====
    Aquí, lo que tomaba el tamaño de styles.css; lo demás está subido en su propia regla. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body .event-item .event-title { font-size: 15px; }
     html body .event-item .event-time { font-size: 12px; }
     html body .event-item :is(.event-location, .event-description) { font-size: 13px; }
@@ -2576,7 +2576,7 @@ html body .m-note .m-note-edit { display: block; width: 100%; min-height: 22px; 
 #mNotesList h3 { display: flex; align-items: center; gap: 8px; margin: 12px 4px 0; font-size: 18px; line-height: 1.4; font-weight: 800; color: var(--m-ink); }
 #mNotesList h3 span { min-width: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--m-seg); font-size: 14px; line-height: 22px; font-weight: 700; text-align: center; }
 html body #mNotesList .m-note-clear { margin: -8px -4px -8px auto; height: 44px; padding: 0 8px; border: 0; background: none; box-shadow: none; transform: none; color: var(--m-ink2); font-size: 14px; font-weight: 700; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     #mNotes { padding: 6px 18px 0; }
 }
 /* En oscuro la app da fondo y sombra a todos los botones: aquí no */
@@ -2702,7 +2702,7 @@ html body #eventModal .m-cat-tools i { margin: 0; line-height: 1; color: inherit
 
 /* ===== Textos y botones grandes (30/12): en toda la app, el tamaño de la pestaña Eventos =====
    Nombres 16 px, horas y detalles 14 px, botones de 44 px. Va al final porque sustituye los tamaños de más arriba. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     /* Calendario del mes: todos los números a la vez, también los de los festivos con letra propia */
     html body #calendar .calendar-day .day-number { zoom: 1.13; }
     html body #weekdaysMobile.weekdays-mobile > div { font-size: 14px; }
@@ -2825,7 +2825,7 @@ html body #eventModal .m-cat-tools i { margin: 0; line-height: 1; color: inherit
 /* «Todo el día» se queda fijo a la izquierda: con fondo, para que no se lea encima del evento que pasa por debajo */
 html body #agendaPopup .wk-allday .wk-gutter.wk-gutter { background: var(--m-rail) !important; }
 /* Icono de la categoría en la agenda: al lado del nombre. Flotando encima, tapaba las primeras letras */
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_) { position: static; transform: none; width: 26px !important; height: 26px !important; }
     html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_) .icon-bubble { width: 26px; height: 26px; font-size: 14px; }
     html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_):empty { display: none; }
@@ -2848,6 +2848,73 @@ html body .m-pl-ic.m-cat-ic.m-photo i { filter: drop-shadow(0 0 4px rgba(0, 0, 0
     html body #agendaPopup.m-v-3 .agenda-event-item :is(.event-time-sm, .m-ag-loc) { font-size: 11.5px; letter-spacing: -.1px; }
     html body #eventModal .m-busy-h { font-size: 15px; white-space: normal; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 1000px) {
     html body .search-filter-pop .sfp-chip:not(#_) { min-height: 44px; border-radius: 22px; }
 }
+
+/* ===== 30/12, tarde: menú principal, botón de Filtros y mes ===== */
+/* Con el buscador enfocado, el botón de Filtros pasa de círculo a la curva del buscador (18 px menos los 4 de margen: quedan paralelas).
+   El círculo va en px, no en %, para que la animación sea seguida. */
+html body .calendar-header .search-container #searchFilterBtn#searchFilterBtn:not(#_), html body #upcomingSidebar .ev-search #evFilterBtn#evFilterBtn:not(#_) {
+    border-radius: 22px !important; transition: border-radius .35s cubic-bezier(.3, .8, .3, 1), background-color .2s ease, color .2s ease !important;
+}
+html body .calendar-header .search-container #searchInput:focus ~ #searchFilterBtn#searchFilterBtn:not(#_), html body #upcomingSidebar .ev-search input:focus ~ #evFilterBtn#evFilterBtn:not(#_) { border-radius: 14px !important; }
+@media (prefers-reduced-motion: reduce) { html body #searchFilterBtn#searchFilterBtn#searchFilterBtn:not(#_), html body #evFilterBtn#evFilterBtn#evFilterBtn:not(#_) { transition: none !important; } }
+@media (max-width: 600px), (min-width: 1000px) {
+    /* Menú principal: iconos en proporción con lo demás */
+    html body .left-menu .left-menu-icon.left-menu-icon i:not(#_) { font-size: 26px !important; }
+}
+/* Mes más grande: el sitio sale de juntar un poco los botones, que siguen midiendo lo mismo */
+@media (min-width: 424px) and (max-width: 600px) {
+    html body .calendar-header.calendar-header { padding-left: 18px !important; padding-right: 12px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav { gap: 4px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav #nextMonth { margin-left: -4px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav :is(#prevMonth, #nextMonth):not(#_) { width: 38px !important; flex-basis: 38px !important; }
+    html body .calendar-header .month-year.month-year { font-size: 22px !important; }
+}
+@media (min-width: 370px) and (max-width: 414px) { html body .calendar-header .month-year.month-year { font-size: 20px !important; } }
+/* Lo hecho es de cristal: mientras baja a su sitio lleva un fondo macizo, para que no se vean pasar por debajo las rayas y los botones de las demás */
+.event-item.is-done.m-fx-move::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-pick); pointer-events: none; animation: m-solid .54s .26s linear both; }
+@keyframes m-solid { 0%, 100% { opacity: 0; } 12%, 82% { opacity: 1; } }
+/* Día sin eventos: la lista deja de ser desplazable, y así el iPhone tira la capa con las tarjetas del día anterior en vez de encogerla a la vista */
+html body.m-dock #dayEventsModal #dayEventsList:has(> .empty-state) { overflow: hidden !important; }
+@media (min-width: 415px) and (max-width: 423px) { html body .calendar-header .month-year.month-year { font-size: 18px !important; } }
+
+/* ===== Ubicación, preguntas (eliminar, copias…) y ventanas del editor: salen desde abajo como la hoja de «···». El contenido no cambia (30/12) ===== */
+html body .m-map.m-map { width: calc(100% - 24px); max-width: 480px; box-sizing: border-box; max-height: calc(100dvh - var(--m-top) - 36px - env(safe-area-inset-bottom)); margin: auto auto calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 32px; background: var(--m-note); color: var(--m-ink); box-shadow: var(--m-note-shadow); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+html body .m-map.m-map[open] { animation: m-sheet-in .32s cubic-bezier(.22, .9, .3, 1); }
+html body .m-map.m-map::backdrop { background: rgba(0, 0, 0, .14); -webkit-backdrop-filter: none; backdrop-filter: none; animation: m-veil-in .28s ease; }
+html body.dark-mode .m-map.m-map::backdrop { background: rgba(0, 0, 0, .35); }
+html body .m-map.m-map.m-out { pointer-events: none; animation: m-sheet-out .24s cubic-bezier(.5, 0, .8, .4) forwards; }
+html body .m-map.m-map.m-out::backdrop { animation: m-veil-out .24s ease forwards; }
+
+html body #confirmModal#confirmModal { align-items: flex-end; justify-content: center; padding: 0; background-color: rgba(0, 0, 0, .14); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body.dark-mode #confirmModal#confirmModal { background-color: rgba(0, 0, 0, .35); }
+html body #confirmModal#confirmModal .confirm-modal-content { width: calc(100% - 24px); max-width: 480px; box-sizing: border-box; max-height: calc(100dvh - var(--m-top) - 36px - env(safe-area-inset-bottom)); margin: 0 12px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 32px; background: var(--m-note); color: var(--m-ink); box-shadow: var(--m-note-shadow); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; transform: translateY(72px); opacity: 0; transition: transform .24s cubic-bezier(.5, 0, .8, .4), opacity .24s ease; }
+html body #confirmModal#confirmModal.open .confirm-modal-content { transform: none; opacity: 1; transition: transform .32s cubic-bezier(.22, .9, .3, 1), opacity .28s ease; }
+
+html body .doc-mini-overlay.doc-mini-overlay { align-items: flex-end; background: rgba(0, 0, 0, .14); animation: m-veil-in .28s ease; }
+html body.dark-mode .doc-mini-overlay.doc-mini-overlay { background: rgba(0, 0, 0, .35); }
+html body .doc-mini-overlay .doc-mini-dialog.doc-mini-dialog { width: calc(100% - 24px); max-width: 480px; box-sizing: border-box; max-height: calc(100dvh - var(--m-top) - 36px - max(env(safe-area-inset-bottom), var(--m-kb, 0px))); margin: 0 12px calc(12px + max(env(safe-area-inset-bottom), var(--m-kb, 0px))); border: 0; border-radius: 32px; background: var(--m-note); color: var(--m-ink); box-shadow: var(--m-note-shadow); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; animation: m-sheet-in .32s cubic-bezier(.22, .9, .3, 1); }
+@media (prefers-reduced-motion: reduce) { html body .m-map.m-map[open], html body .m-map.m-map::backdrop, html body .doc-mini-overlay.doc-mini-overlay, html body .doc-mini-overlay .doc-mini-dialog.doc-mini-dialog { animation: none; } html body #confirmModal#confirmModal .confirm-modal-content { transition: none !important; } }
+
+/* Documentos: al final de la lista queda sitio para los botones flotantes, que tapaban el último documento */
+html body #documentsSidebar .documents-content.documents-content { padding-bottom: 84px !important; }
+
+/* ===== Barra de abajo: nombre bajo el icono en la sección abierta, al mantener pulsado y la primera vez (30/12) ===== */
+html body .left-menu .left-menu-icon.left-menu-icon { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html:root body .left-menu .left-menu-icon.left-menu-icon i:not(#_) { transition: transform .32s cubic-bezier(.3, .8, .3, 1), color .2s ease !important; }
+.left-menu .m-nm {
+    position: absolute; left: 50%; bottom: 6px; font-size: 12.5px; line-height: 15px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; color: var(--m-ink); pointer-events: none;
+    opacity: 0; transform: translate(-50%, 7px) scale(.85);
+}
+html:root body .left-menu .left-menu-icon .m-nm:not(#_) { transition: transform .32s cubic-bezier(.3, .8, .3, 1), opacity .22s ease !important; }
+html body .left-menu .left-menu-icon.left-menu-icon:is(.m-sel, .m-peek) i:not(#_), html body .left-menu.m-names .left-menu-icon.left-menu-icon i:not(#_) { transform: translateY(-8px) scale(.85) !important; }
+.left-menu .left-menu-icon:is(.m-sel, .m-peek) .m-nm, .left-menu.m-names .m-nm { opacity: 1; transform: translate(-50%, 0); }
+html:root body .left-menu.m-names .left-menu-icon.left-menu-icon :is(i, .m-nm):not(#_) { transition-delay: calc(var(--i) * 60ms) !important; }
+html body .left-menu .left-menu-icon.m-peek i:not(#_) { color: var(--m-ink) !important; }
+@media (max-width: 399px) { .left-menu .m-nm { font-size: 11px; letter-spacing: -.3px; } }
+@media (prefers-reduced-motion: reduce) { html:root body .left-menu .left-menu-icon.left-menu-icon :is(i, .m-nm):not(#_) { transition: opacity .2s ease !important; } }
+/* «Documentos» es el nombre más largo: su botón es algo más ancho, para que no toque las curvas del recuadro */
+html body .left-menu #menuDocuments.left-menu-icon { flex-grow: 1.25; }
+html body .left-menu .left-menu-icon.left-menu-icon { margin: 0 1px; }

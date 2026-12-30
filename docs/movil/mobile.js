@@ -148,6 +148,8 @@
         clearTimeout(dockTimer);
         dockTimer = setTimeout(() => {
             if (!dayModal) return;
+            // En el PC la columna del día no cuenta como ventana (movil/pc.js): si ya está puesta, no se vuelve a pintar
+            if (!dayModal.classList.contains('modal') && dayModal.style.display === 'flex') return;
             const blocked = g(() => anyModalOpen()) || g(() => sidebarOpen) || g(() => documentsSidebarOpen) ||
                 g(() => agendaPopupOpen) || g(() => isSearchMode) || g(() => docEditorIsOpen()) ||
                 document.getElementById('pdfViewerPanel').classList.contains('open');
@@ -346,7 +348,7 @@
             target.stored = res.stored; target.size = res.size;
             safeSave('calendarFiles', files);
             renderDocuments();
-            showToast('Archivo añadido a este móvil', 'ok');
+            showToast('Archivo añadido a este dispositivo', 'ok');
         });
         document.body.appendChild(inp);
         inp.click();
@@ -354,9 +356,9 @@
 
     function askForFile(file) {
         showConfirmModal({
-            title: 'Archivo no disponible en este móvil',
+            title: 'Archivo no disponible en este dispositivo',
             message: '"' + file.title + '" se importó en otro dispositivo y el archivo no viaja en la copia de seguridad, ' +
-                'solo su ficha. Puedes añadir aquí el mismo archivo (.' + file.ext + ') desde los archivos de tu móvil para poder abrirlo.',
+                'solo su ficha. Puedes añadir aquí el mismo archivo (.' + file.ext + ') desde los archivos de tu dispositivo para poder abrirlo.',
             cancelText: 'Cerrar', deleteText: 'Añadir archivo', variant: 'save',
             onConfirm: () => relinkDocument(file)
         });
@@ -406,7 +408,7 @@
                 if (isMissing(file)) {
                     el.classList.add('doc-missing');
                     const d = el.querySelector('.file-description');
-                    if (d) d.textContent = 'Sin archivo en este móvil · ' + d.textContent;
+                    if (d) d.textContent = 'Sin archivo en este dispositivo · ' + d.textContent;
                 }
             } catch (e) { }
             return el;
@@ -545,7 +547,7 @@
         '<section class="m-set-card m-set-pad"><h3>Copia de seguridad</h3><p id="mSetBackupTxt"></p>' +
         '<button type="button" class="m-set-main" id="mSetBackup"><i class="fi fi-sr-file-download"></i>Guardar copia ahora</button>' +
         '<button type="button" class="m-set-main m-set-soft" id="mSetRestore">Restaurar una copia</button>' +
-        '<small class="m-set-note">Lleva tus eventos, documentos, Word, PDF y ajustes. Guárdala fuera del móvil, por ejemplo en iCloud Drive o Google Drive.</small></section>' +
+        '<small class="m-set-note">Lleva tus eventos, documentos, Word, PDF y ajustes. Guárdala fuera del dispositivo, por ejemplo en iCloud Drive o Google Drive.</small></section>' +
         '<section class="m-set-card m-set-pad"><h3>Apariencia</h3>' +
         '<div class="m-set-seg" role="group" aria-label="Tema"><span class="m-set-pill"></span>' +
         '<button type="button" data-theme-opt="light">Claro</button><button type="button" data-theme-opt="dark">Oscuro</button><button type="button" data-theme-opt="auto">Automático</button></div>' +
@@ -569,7 +571,7 @@
         '<span class="m-set-tx"><b>Avanzado</b></span><i class="fas fa-chevron-down m-set-go"></i></button><div id="mSetAdvBox" class="m-set-fold"><div>' +
         row('mSetImport', 'Importar eventos', 'Archivo .ics de Google, Apple u Outlook') +
         row('mSetExport', 'Exportar solo los eventos', 'Archivo .ics para otro calendario') +
-        row('mSetSync', 'Sincronizar con el PC', '') +
+        row('mSetSync', 'Sincronizar con otro dispositivo', '') +
         '</div></div></section></div>';
     document.body.appendChild(el);
     const $ = (id) => document.getElementById(id);
@@ -577,7 +579,7 @@
     // ---- Textos y estados ----
     function backupText() {
         const t = Number(read(LAST_BACKUP));
-        if (!t) return 'Todavía no has guardado ninguna copia en este móvil';
+        if (!t) return 'Todavía no has guardado ninguna copia en este dispositivo';
         const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
         const days = Math.round((day(new Date()) - day(d)) / 864e5);
         const when = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
@@ -646,7 +648,7 @@
         if (!b.left) { showToast(text, 'ok'); return; }
         showConfirmModal({
             title: 'Copia guardada, con una falta',
-            message: nDocs(b.left) + ' Word o PDF no ' + (b.left === 1 ? 'va' : 'van') + ' en la copia: el archivo no está en este móvil o no cabe (máximo 100 MB entre todos). Lo demás está completo.',
+            message: nDocs(b.left) + ' Word o PDF no ' + (b.left === 1 ? 'va' : 'van') + ' en la copia: el archivo no está en este dispositivo o no cabe (máximo 100 MB entre todos). Lo demás está completo.',
             cancelText: 'Cerrar', deleteText: 'Entendido', variant: 'save'
         });
     }
@@ -718,7 +720,7 @@
                 if (!r || !r.ok) failed++;
             }
         } finally { end(); }
-        if (failed) showToast(nDocs(failed) + ' Word o PDF no se ' + (failed === 1 ? 'ha' : 'han') + ' podido restaurar. Puede que falte espacio en el móvil.');
+        if (failed) showToast(nDocs(failed) + ' Word o PDF no se ' + (failed === 1 ? 'ha' : 'han') + ' podido restaurar. Puede que falte espacio en el dispositivo.');
     }
 
     const input = $('importFile'), basePlan = window.planMerge;
@@ -778,6 +780,8 @@
     }, true);
 
     $('mSetSync').addEventListener('click', () => $('syncBtn').click());
+    const ghHelp = $('ghSyncHelp');   // el texto de la página habla del PC, y el otro puede ser una tableta
+    if (ghHelp) ghHelp.innerHTML = ghHelp.innerHTML.replace('en el PC y en el móvil', 'en todos tus dispositivos');
 
     // ---- Tema y color: el aspecto anterior se funde con el nuevo ----
     // Se funden dos imágenes de la pantalla en vez de animar cada color: con desenfoques, en iOS iba a tirones
@@ -2101,7 +2105,7 @@ window.mHaptic = (function () {
         if (document.querySelector('.m-backup') || window.mSettings.isOpen() || document.body.classList.contains('m-panel-open') || getComputedStyle(document.getElementById('eventModal')).display !== 'none') { setTimeout(ask, 20000); return; }
         const el = document.createElement('div');
         el.className = 'm-backup'; el.setAttribute('role', 'status');
-        el.innerHTML = '<b></b><p>Guárdala para no perder tus eventos si le pasa algo al móvil.</p><div><button type="button" class="m-b-no">Ahora no</button><button type="button" class="m-b-yes">Guardar copia</button></div>';
+        el.innerHTML = '<b></b><p>Guárdala para no perder tus eventos si le pasa algo al dispositivo.</p><div><button type="button" class="m-b-no">Ahora no</button><button type="button" class="m-b-yes">Guardar copia</button></div>';
         el.querySelector('b').textContent = last ? 'Tu última copia es de hace ' + Math.floor((now - last) / DAY) + ' días' : 'Todavía no tienes ninguna copia';
         const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 260); };
         el.querySelector('.m-b-no').addEventListener('click', () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { } close(); });
@@ -2183,7 +2187,7 @@ window.mEmpty = function (icon, title, text, action, fn) {
         const r = origHeader.apply(this, arguments), v = view();
         seg.style.setProperty('--i', ['day', '3', '7'].indexOf(v));
         seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
-        popup.classList.toggle('m-v-3', v === '3'); popup.classList.toggle('m-v-7', v === '7'); popup.classList.toggle('m-v-day', v === 'day');
+        popup.classList.toggle('m-v-3', v === '3'); popup.classList.toggle('m-v-7', v === '7' && !document.documentElement.classList.contains('m-pc')); popup.classList.toggle('m-v-w', v === '7'); popup.classList.toggle('m-v-day', v === 'day');
         if (v !== 'day') {
             const a = parseD(weekStartOf(agendaDate)), b = parseD(addDaysStr(weekStartOf(agendaDate), 6));
             const m = (d, o) => d.toLocaleDateString('es-ES', { month: o });
@@ -2795,6 +2799,7 @@ window.mEmpty = function (icon, title, text, action, fn) {
     }
     const orig = window.showDayEvents;
     window.showDayEvents = function (day) {
+        list.scrollTop = 0;   // antes de vaciarla: acortar una lista a medio desplazar deja un momento restos en el iPhone
         const r = orig.apply(this, arguments), today = formatDate(new Date());
         const near = { [today]: 'Hoy', [addDaysStr(today, 1)]: 'Mañana', [addDaysStr(today, -1)]: 'Ayer' }[day], d = parseD(day), full = { day: 'numeric', month: 'long' };
         if (day.slice(0, 4) !== today.slice(0, 4)) full.year = 'numeric';
@@ -4060,6 +4065,14 @@ window.mQr = (function () {
         box.appendChild(g);
         return g;
     }
+    // La copia va encima mientras se desvanece: su check se veía como una raya sobre el nuevo. Se le abre un hueco justo ahí
+    function hole(g) {
+        const b = g.querySelector('.event-actions > .event-action-btn');
+        if (!b) return;
+        const c = g.getBoundingClientRect(), r = b.getBoundingClientRect(), R = r.width / 2 + 1;
+        const m = 'radial-gradient(circle at ' + (r.left - c.left + r.width / 2).toFixed(1) + 'px ' + (r.top - c.top + r.height / 2).toFixed(1) + 'px, transparent ' + R + 'px, #000 ' + (R + .5) + 'px)';
+        g.style.webkitMaskImage = m; g.style.maskImage = m;
+    }
     const run = (el, frames, opt, end) => {
         const a = el.animate(frames, Object.assign({ fill: 'backwards', easing: EASE }, opt));
         if (end) { a.onfinish = a.oncancel = end; setTimeout(end, (opt.delay || 0) + opt.duration + 400); }   // por si el móvil deja de pintar a mitad
@@ -4120,6 +4133,7 @@ window.mQr = (function () {
         // Hecho o pendiente: el aspecto anterior se funde con el nuevo, se dibuja la raya y la tarjeta viaja a su sitio
         turned.filter(([o, n]) => o.show || n.show).forEach(([o, n]) => {
             const dx = n.x - o.x, dy = n.y - o.y, far = Math.abs(dy) > 1, g = ghost(box, o);
+            hole(g);
             run(g, [{ opacity: 1 }, { opacity: 0 }], { duration: INK, easing: 'ease', fill: 'both' }, () => g.remove());
             if (n.done) strike(n.el, 40);
             if (far) {
@@ -4214,4 +4228,87 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
     const base = window.updateCategorySelection;
     window.updateCategorySelection = function () { const r = base.apply(this, arguments); paint(); return r; };
     paint();
+})();
+
+// ===== Preguntas (eliminar, cerrar sesión, copias…): salen desde abajo, como la hoja de «···» =====
+(function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id), ov = $('confirmModal'), box = ov.querySelector('.confirm-modal-content'), no = $('confirmCancelBtn');
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'confirmTitle'); box.setAttribute('aria-describedby', 'confirmMessage');
+    // Tocar fuera cancela, como en las demás hojas. Si ese botón hace algo («No guardar», «Cambiar la hora»), hay que elegirlo a propósito
+    let since = 0;
+    new MutationObserver(() => { if (ov.classList.contains('open')) since = Date.now(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    ov.addEventListener('click', (e) => { if (e.target === ov && ov.classList.contains('open') && Date.now() - since > 350 && /^(Cancelar|Cerrar|Ahora no)$/.test(no.textContent.trim())) no.click(); });
+
+    // Ventanas del editor (enlace, tabla…): suben con el teclado, para que no las tape
+    const vv = window.visualViewport;
+    const lift = () => document.documentElement.style.setProperty('--m-kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
+    if (vv) new MutationObserver((list) => {
+        const mini = (n) => n.classList && n.classList.contains('doc-mini-overlay');
+        list.forEach((m) => {
+            if ([...m.addedNodes].some(mini)) { lift(); vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
+            if ([...m.removedNodes].some(mini)) { vv.removeEventListener('resize', lift); vv.removeEventListener('scroll', lift); }
+        });
+    }).observe(document.body, { childList: true });
+})();
+
+// ===== Barra inferior: nombres de los botones =====
+// Salen debajo del icono en tres casos: en la sección abierta, al mantener pulsado (sin abrirla) y, la primera vez, los cinco unos segundos.
+(function () {
+    'use strict';
+    const menu = document.querySelector('.left-menu'), SEEN = 'mMenuNames', LONG = 350;
+    if (!menu) return;
+    const names = { menuUpcoming: 'Eventos', menuAgenda: 'Agenda', menuAddEvent: 'Añadir', menuDocuments: 'Documentos', menuSettings: 'Ajustes' };
+    const buttons = Object.keys(names).map((id) => document.getElementById(id)).filter(Boolean);
+    buttons.forEach((b, i) => {
+        const s = document.createElement('span');
+        s.className = 'm-nm'; s.textContent = names[b.id]; s.setAttribute('aria-hidden', 'true');
+        b.setAttribute('aria-label', names[b.id]); b.style.setProperty('--i', i);
+        b.appendChild(s);
+    });
+
+    // Mantener pulsado: enseña el nombre, y al deslizar el dedo pasa al de al lado. Al soltar no se abre nada
+    let timer = 0, finger = null, x0 = 0, y0 = 0, held = false, blockUntil = 0;
+    const show = (b) => buttons.forEach((o) => o.classList.toggle('m-peek', o === b));
+    const at = (x) => buttons.find((b) => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right; }) || null;
+    function drop(cancel) {
+        clearTimeout(timer);
+        if (finger === null) return;
+        finger = null;
+        if (held) { if (!cancel) blockUntil = Date.now() + 500; show(null); }
+        held = false;
+    }
+    menu.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('.left-menu-icon');
+        if (!b || !e.isPrimary || e.button) return;
+        drop(true); blockUntil = 0;
+        finger = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+        timer = setTimeout(() => { held = true; if (!b.classList.contains('m-sel')) window.mHaptic.tick(); show(b); }, LONG);
+    });
+    window.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== finger) return;
+        if (held) show(at(e.clientX)); else if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) clearTimeout(timer);
+    }, { passive: true });
+    window.addEventListener('pointerup', (e) => { if (e.pointerId === finger) drop(false); });
+    window.addEventListener('pointercancel', (e) => { if (e.pointerId === finger) drop(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) drop(true); });
+    window.addEventListener('click', (e) => {
+        if (Date.now() > blockUntil || !e.isTrusted || !menu.contains(e.target)) return;
+        blockUntil = 0; e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
+    menu.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // La primera vez, cuando termina la animación de arranque
+    let seen = false;
+    try { seen = !!localStorage.getItem(SEEN); } catch (e) { }
+    if (seen) return;
+    let tries = 0;
+    (function wait() {
+        if (document.hidden || document.getElementById('mIntro') || !document.documentElement.classList.contains('m-in')) { if (++tries < 240) setTimeout(wait, 250); return; }
+        setTimeout(() => {
+            menu.classList.add('m-names');
+            try { localStorage.setItem(SEEN, '1'); } catch (e) { }
+            setTimeout(() => menu.classList.remove('m-names'), 4500);
+        }, 500);
+    })();
 })();

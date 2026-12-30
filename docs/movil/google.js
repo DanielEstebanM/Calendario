@@ -137,7 +137,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
 
     function parseRemote(raw) {
         if (!raw || typeof raw !== 'object' || !Array.isArray(raw.events) || !Array.isArray(raw.categories)) throw Object.assign(new Error('Los datos guardados en Google Drive no se pueden leer. No se ha cambiado nada.'), { shown: true });
-        if (raw.version > 1 || raw.syncVersion > 1) throw Object.assign(new Error('Tus datos vienen de una versión más nueva de Calendario. Actualiza la app en este dispositivo.'), { shown: true });
+        if (raw.version > 1 || raw.syncVersion > 1) throw Object.assign(new Error('Tus datos vienen de una versión más nueva de Astra. Actualiza la app en este dispositivo.'), { shown: true });
         const data = validateAppData(raw, { sanitizeHtml: true }).data, marks = {};
         data.settings = (Array.isArray(raw.settings) ? raw.settings : []).filter((x) => x && window.mSettings.keys.includes(x.id) && typeof x.v === 'string' && x.v.length < 1000).map((x) => ({ id: x.id, v: x.v }));
         data.profile = (Array.isArray(raw.profile) ? raw.profile : []).filter((x) => x && (x.id === 'name' ? typeof x.v === 'string' && x.v.length <= 60 : x.id === 'photo' ? isPhoto(x.v) : x.id === 'since' && x.v > 0)).map((x) => ({ id: x.id, v: x.v }));

@@ -42,7 +42,7 @@
         return new Promise((done) => {
             const end = (ok) => { locating = false; repaint(); done(ok); };
             navigator.geolocation.getCurrentPosition((p) => { here = { lat: near(p.coords.latitude), lon: near(p.coords.longitude) }; end(true); }, (e) => {
-                showToast(e.code === 1 ? 'Sin permiso para ver tu ubicación. Se cambia en los ajustes del móvil.' : 'No se ha podido saber dónde estás');
+                showToast(e.code === 1 ? 'Sin permiso para ver tu ubicación. Se cambia en los ajustes del dispositivo.' : 'No se ha podido saber dónde estás');
                 end(false);
             }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
         });
@@ -254,19 +254,27 @@
         see.href = l.see; go.href = l.go;
         [...seg.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === on)));
     }
-    [see, go].forEach((a) => a.addEventListener('click', (e) => { if (early()) e.preventDefault(); else ask.close(); }));
+    let leaving = 0;
+    function shut() {   // se va por abajo, como la hoja de «···»
+        if (!ask.open || leaving) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ask.close(); return; }
+        ask.classList.add('m-out');
+        leaving = setTimeout(() => { leaving = 0; ask.close(); ask.classList.remove('m-out'); }, 230);
+    }
+    [see, go].forEach((a) => a.addEventListener('click', (e) => { if (early()) e.preventDefault(); else shut(); }));
     ask.append(pin, title, name, where, seg, see, go, button('m-map-btn', 'Copiar dirección', () => {
         if (early()) return;
-        ask.close();
+        shut();
         const bad = () => showToast('No se ha podido copiar');
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Dirección copiada', 'ok'), bad); else bad();
-    }), button('m-map-btn m-plain', 'Cancelar', () => { if (!early()) ask.close(); }));
+    }), button('m-map-btn m-plain', 'Cancelar', () => { if (!early()) shut(); }));
     ask.addEventListener('click', (e) => {
         if (e.target !== ask || early()) return;
         const b = ask.getBoundingClientRect();
-        if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) ask.close();
+        if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) shut();
     });
-    ask.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); });   // que no cierre también lo de debajo
+    ask.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } });   // que no cierre también lo de debajo
+    ask.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
     document.body.append(ask);
     window.openInGoogleMaps = function (place) {
         text = placeAddress(place);
@@ -274,6 +282,7 @@
         where.textContent = text;
         paintMap();
         at = Date.now();
+        clearTimeout(leaving); leaving = 0; ask.classList.remove('m-out');
         if (!ask.open) ask.showModal();
         title.focus({ preventScroll: true });
     };

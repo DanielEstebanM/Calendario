@@ -19,9 +19,9 @@
         '<div class="m-acc-top"><button type="button" class="m-acc-back" aria-label="Volver a Ajustes"><i class="fas fa-chevron-left"></i></button><h2 class="m-set-title">Tu cuenta</h2></div>' +
         '<div class="m-acc-view" id="mAccOut">' +
         '<section class="m-set-card m-acc-hero"><span class="m-acc-halo"></span><span class="m-acc-face"></span><h3>Tu calendario, en todas partes</h3>' +
-        '<p>Entra con tu cuenta de Google y tendrás lo mismo en el móvil y en el PC.</p></section>' +
+        '<p>Entra con tu cuenta de Google y tendrás lo mismo en todos tus dispositivos.</p></section>' +
         '<section class="m-set-card m-acc-list"><div><i class="fas fa-sync-alt"></i><span>Lo que apuntas en un sitio aparece en los demás</span></div>' +
-        '<div><i class="fas fa-shield-alt"></i><span>Si pierdes el móvil, tus eventos y documentos siguen a salvo</span></div>' +
+        '<div><i class="fas fa-shield-alt"></i><span>Si pierdes el dispositivo, tus eventos y documentos siguen a salvo</span></div>' +
         '<div><i class="fas fa-lock"></i><span>Se guarda en una carpeta privada de tu Google Drive. La app no ve tus otros archivos</span></div></section>' +
         '<button type="button" class="m-set-main" id="mAccLogin"><i class="fa-brands fa-google"></i>Continuar con Google</button></div>' +
         '<div class="m-acc-view" id="mAccIn">' +
@@ -78,7 +78,7 @@
     function paint() {
         const s = G() ? G().state() : NONE;
         card.querySelector('b').textContent = s.on ? s.name : 'Inicia sesión';
-        card.querySelector('small').textContent = !s.on ? 'Ten lo mismo en el móvil y en el PC' : s.problem || s.expired ? 'Toca para ponerte al día' : s.at ? 'Sincronizado ' + day(s.at) + ' a las ' + hour(s.at) : s.email;
+        card.querySelector('small').textContent = !s.on ? 'Ten lo mismo en otro dispositivo' : s.problem || s.expired ? 'Toca para ponerte al día' : s.at ? 'Sincronizado ' + day(s.at) + ' a las ' + hour(s.at) : s.email;
         settings.querySelectorAll('.m-acc-face').forEach((f) => face(f, f.closest('#mAccOut') ? NONE : s));
         if (!page.classList.contains('open')) return;
         $('mAccOut').hidden = s.on; $('mAccIn').hidden = !s.on;
@@ -114,7 +114,7 @@
         });
         box.parentNode.hidden = !s.devices.length;
         $('mAccSave').querySelector('small').textContent = window.mSettings.backupText();
-        $('mAccSince').textContent = s.since ? 'Tu cuenta en Calendario, desde el ' + new Date(s.since).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        $('mAccSince').textContent = s.since ? 'Tu cuenta en Astra, desde el ' + new Date(s.since).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     }
 
     // ---- Nombre ----

@@ -4,8 +4,10 @@
     'use strict';
 
     // ---------- Vuelta de Google (movil/google.js): el permiso llega en la dirección y se quita de ella enseguida ----------
-    if (/[#&]state=g\./.test(location.hash)) {
-        const back = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+    // Detrás de # si es el permiso de una hora; detrás de ? si es el código para la sesión que se renueva sola
+    const google = [location.hash, location.search].find((x) => /[#?&]state=g\./.test(x));
+    if (google) {
+        const back = Object.fromEntries(new URLSearchParams(google.slice(1)));
         if (window.top !== window) { window.parent.postMessage({ mGoogle: back }, location.origin); return; }   // renovación en segundo plano
         history.replaceState(null, '', location.pathname);
         window.__googleBack = back;
@@ -23,6 +25,12 @@
             return (made[k] || (made[k] = new Intl.DateTimeFormat(lang, o))).format(this);
         };
         document.addEventListener('visibilitychange', () => { made = {}; });   // por si se ha cambiado de zona horaria
+    }
+
+    // ---------- Pantalla grande (PC): otra disposición, con los estilos de movil/pc.css ----------
+    {
+        const wide = matchMedia('(min-width: 1000px)'), set = () => document.documentElement.classList.toggle('m-pc', wide.matches);
+        set(); wide.addEventListener('change', set);
     }
 
     // ---------- Icono de la pantalla de inicio: claro u oscuro según el modo del móvil al añadir la app ----------
@@ -215,8 +223,8 @@
                 if (!('Notification' in window) || Notification.permission !== 'granted') return;
                 const opts = { body: p.body || '', tag: 'ev-' + p.eventId, data: { eventId: p.eventId, date: p.date }, icon: 'movil/icon-192.png' };
                 const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
-                if (reg) reg.showNotification(p.title || 'Calendario', opts);
-                else new Notification(p.title || 'Calendario', opts);
+                if (reg) reg.showNotification(p.title || 'Astra', opts);
+                else new Notification(p.title || 'Astra', opts);
             } catch (e) { console.error(e); }
         },
         onNotificationClick: (cb) => { clickCbs.push(cb); },
@@ -377,6 +385,7 @@
             addScript('movil/google.js');   // sesión y sincronización con Google Drive
             addScript('movil/posponer.js'); // posponer, agenda de la mañana y resumen de la noche
             addScript('movil/push.js');     // avisos con la app cerrada
+            addScript('movil/pc.js');       // ratón y pantalla grande
             const last = addScript('movil/invitar.js', () => requestAnimationFrame(() => requestAnimationFrame(introReady)));     // invitar y respuestas; al acabar, se abre la animación
             last.onerror = introReady;
         });

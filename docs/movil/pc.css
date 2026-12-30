@@ -1,0 +1,175 @@
+/* Astra en pantalla grande (desde 1000 px): el estilo del móvil con el reparto del calendario de PC: el mes a todo el ancho y los paneles a la derecha.
+   Solo se descarga y se aplica ahí. El móvil no lo usa. */
+html.m-pc { --pc-g: 16px; --pc-left: 96px; --pc-side: clamp(360px, 27vw, 430px); --pc-hov: rgba(28, 28, 32, .07); --pc-hov2: rgba(28, 28, 32, .13); }
+html.m-pc body.dark-mode { --pc-hov: rgba(255, 255, 255, .09); --pc-hov2: rgba(255, 255, 255, .16); }
+
+html.m-pc:not(#_):not(#_):not(#_) body {
+    /* ---------- Página: el mes a todo el ancho. Al abrir un panel a la derecha, el mes se encoge para dejarle sitio ---------- */
+    padding: 0 !important; height: 100dvh; overflow: hidden;
+    &::before { opacity: .7; }
+    --pc-right: 28px;
+    &:is(:not(.m-dock-hidden), :has(#upcomingSidebar.open, #documentsSidebar.open, #mSettings.open)) { --pc-right: calc(var(--pc-side) + 2 * var(--pc-g)); }
+    & .calendar-header, & main { margin: 0 var(--pc-right) 0 var(--pc-left) !important; }
+    & main { padding: 0 !important; }
+    & .container { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+    & .m-hap, & #custom-scrollbar { display: none !important; }
+    & * { scrollbar-width: thin; scrollbar-color: var(--pc-hov2) transparent; }
+
+    /* ---------- Menú: la barra del móvil, en vertical a la izquierda; el nombre sale al lado al pasar el ratón ---------- */
+    & .left-menu {
+        left: var(--pc-g) !important; right: auto !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%) !important; z-index: 1010 !important;
+        width: 60px !important; height: auto !important; margin: 0 !important; padding: 5px !important; box-sizing: border-box; flex-direction: column !important; gap: 4px !important; border-radius: 30px !important; box-shadow: none !important;
+    }
+    & .left-menu .left-menu-icon { flex: none; width: 48px !important; height: 48px !important; margin: 0; border-radius: 24px !important; cursor: pointer; }
+    & .left-menu .left-menu-icon i { transform: none !important; font-size: 22px !important; }
+    & .left-menu .m-sel-pill { border-radius: 24px; }
+    & .left-menu .left-menu-icon .m-nm { left: calc(100% + 14px); top: 50%; bottom: auto; padding: 7px 13px; border-radius: 16px; background: var(--m-ink); color: var(--m-sheet-solid); font-size: 13px; line-height: 18px; letter-spacing: 0; opacity: 0; transform: translate(-6px, -50%); }
+
+    /* ---------- Cabecera y mes ---------- */
+    & .calendar-header { padding: 20px 0 0 4px !important; gap: 0 8px; }
+    & .calendar-header .month-year { font-size: 26px !important; }
+    & .calendar-header .search-container.visible { margin: 14px 0 0; }
+    & .weekdays-mobile { display: none !important; }
+    & .weekdays { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 16px 0 0; }
+    & .weekdays > * { padding: 0 0 0 12px !important; text-align: left; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--m-ink2); }
+    & .calendar { gap: 8px !important; padding: 8px 0 0 !important; }
+    & .calendar-container:not(.search-mode) .calendar { height: calc(100dvh - 64px - 34px - 24px); box-sizing: border-box; grid-auto-rows: minmax(0, 1fr) !important; }
+    & .calendar-day { min-width: 0; padding: 8px 6px 6px !important; border-radius: 16px !important; align-items: stretch; overflow: hidden; cursor: pointer; }
+    & .calendar-day .day-header { display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; min-height: 22px; padding: 0 6px; }
+    & .calendar-day .day-number { zoom: 1; font-size: 16px !important; line-height: 22px; text-align: left !important; }
+    & .calendar-day .holiday-tag { display: block !important; position: static; flex: 1; min-width: 0; margin: 0; padding: 0; background: none !important; color: var(--m-ink2) !important; font-size: 12.5px; line-height: 18px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .calendar-day.holiday .holiday-tag { display: none !important; }
+    & .calendar-day.m-pc-sel:not(.today) { box-shadow: inset 0 0 0 2px var(--pc-hov2) !important; }
+    & .calendar-day.drag-over { box-shadow: inset 0 0 0 2px var(--m-ink) !important; transform: none; }
+
+    /* Los puntos del móvil, con el nombre al lado porque aquí cabe */
+    & .calendar-day .events-container { display: flex; flex-direction: column; gap: 0; margin: 3px 0 0; min-height: 0; overflow: hidden; }
+    & .calendar-day .event.event {
+        flex: none; display: flex; align-items: center; gap: 8px; height: 23px; min-height: 0; margin: 0; padding: 0 6px; box-sizing: border-box; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; transform: none !important; opacity: 1;
+        color: var(--m-ink) !important; font-size: 14px; line-height: 23px; font-weight: 600; text-shadow: none !important;
+    }
+    & .calendar-day .event.event::before { content: "" !important; display: block !important; position: static; flex: none; width: 8px; height: 8px; margin: 0; border: 0; border-radius: 50%; background: var(--c, #999); opacity: 1; transform: none; animation: none; }
+    & .calendar-day .event.event::after { display: none !important; }
+    & .calendar-day .event :is(.event-icon, .span-days, .important-indicator) { display: none !important; }
+    & .calendar-day .event .event-text { flex: 1; min-width: 0; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: inherit !important; text-decoration: none; }
+    & .calendar-day .event.done::before { background: none; box-shadow: inset 0 0 0 2px var(--c, #999); }
+    & .calendar-day .event.done .event-text { opacity: .55; }
+    & .calendar-day .m-more { display: block; padding: 0 6px 0 22px; font-size: 13px; line-height: 22px; font-weight: 600; color: var(--m-ink2); white-space: nowrap; }
+    & .calendar-day:not(.current-month) :is(.events-container, .m-more) { opacity: .5; }
+    /* Sobre el dibujo de un festivo, la misma pastilla oscura del móvil */
+    & .calendar-day.holiday .events-container { flex: none; height: auto; min-height: 0; margin-top: auto; align-self: flex-start; max-width: 100%; border-radius: 10px; background: rgba(18, 18, 22, .66); }
+    & .calendar-day.holiday :is(.event.event, .m-more) { color: #fff !important; }
+    & .calendar-day.holiday .events-container .m-more { margin: 0; }
+
+    & .calendar-container.search-mode { height: calc(100dvh - 142px); box-sizing: border-box; padding: 0 4px 16px 0 !important; overflow-y: auto !important; display: block !important; }
+    & .calendar-container.search-mode .calendar { height: auto !important; min-height: 0 !important; grid-auto-rows: 116px !important; }
+
+    /* ---------- El día: la hoja del móvil, a la derecha. Entra al pulsar un día y se va con su botón o con Escape ---------- */
+    &.m-dock #dayEventsModal { left: auto !important; right: var(--pc-g) !important; top: var(--pc-g) !important; bottom: var(--pc-g) !important; width: var(--pc-side) !important; height: auto !important; display: block !important; visibility: visible !important; overflow: visible; z-index: 900 !important; pointer-events: none !important; }
+    &.m-dock #dayEventsModal .modal-content.modal-content {
+        width: 100% !important; height: 100% !important; max-height: none !important; margin: 0 !important; padding: 20px 16px 16px !important; border-radius: 26px !important; box-sizing: border-box; animation: none;
+        opacity: 1 !important; transform: none !important; pointer-events: auto !important; background: var(--m-glass) !important; transition: transform .3s cubic-bezier(.3, .8, .3, 1), opacity .2s ease !important;
+    }
+    &.m-dock.m-dock-hidden #dayEventsModal .modal-content.modal-content { transform: translateX(calc(100% + 40px)) !important; opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+    &.m-dock #dayEventsModal .modal-content::before { display: none; }
+    & #mDockHide i::before { content: "\f00d"; font-size: 15px; }
+
+    /* ---------- Eventos, Documentos y Ajustes: en la columna de la derecha, sobre el día ---------- */
+    & #upcomingSidebar, & #documentsSidebar, & #mSettings {
+        left: auto !important; right: var(--pc-g) !important; top: var(--pc-g) !important; bottom: var(--pc-g) !important; width: var(--pc-side) !important; max-width: none !important; height: auto !important;
+        box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; border-radius: 26px !important; overflow: hidden; box-shadow: none !important;
+    }
+    & .documents-float-buttons { left: auto !important; right: calc(var(--pc-g) + var(--pc-side) / 2) !important; bottom: calc(var(--pc-g) + 14px) !important; transform: translateX(50%); }
+
+    /* ---------- Agenda: ocupa el centro y la derecha ---------- */
+    & #agendaPopup {
+        z-index: 1005 !important;         position: fixed !important; left: var(--pc-left) !important; right: var(--pc-g) !important; top: var(--pc-g) !important; bottom: var(--pc-g) !important;
+        width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 18px 20px 0 !important; box-sizing: border-box; border-radius: 26px !important; box-shadow: none !important;
+    }
+
+    /* ---------- Formularios y preguntas: ventanas en el centro ---------- */
+    & #eventModal { align-items: center !important; justify-content: center !important; background: rgba(0, 0, 0, .22) !important; }
+    & #eventModal .modal-content { width: 640px !important; max-width: calc(100vw - 64px) !important; height: auto !important; max-height: min(860px, calc(100dvh - 48px)) !important; margin: 0 !important; border-radius: 32px !important; box-shadow: var(--m-note-shadow) !important; }
+    & .modal:not(#eventModal):not(#dayEventsModal) { align-items: center !important; justify-content: center !important; }
+    & .modal:not(#eventModal):not(#dayEventsModal) .modal-content { width: 520px !important; max-width: calc(100vw - 64px) !important; max-height: calc(100dvh - 64px) !important; margin: 0 !important; border-radius: 32px !important; border-bottom: 0; padding: 22px !important; }
+    & .modal:not(#eventModal):not(#dayEventsModal) .modal-content::before { display: none; }
+    & #confirmModal .confirm-modal-content { width: 440px; margin: 0; }
+    & .m-map { width: 440px; margin: auto; }
+    & .doc-mini-overlay { align-items: center; }
+    & .doc-mini-overlay .doc-mini-dialog { width: 440px; margin: 0; }
+    /* ---------- Lo que se abre a la derecha tapa el día, y la Agenda tapa el calendario: sin mezclarse por detrás ---------- */
+    & :is(#dayEventsModal, .calendar-header, main) { transition: opacity .22s ease; }
+    &:has(#upcomingSidebar.open, #documentsSidebar.open, #mSettings.open) #dayEventsModal { opacity: 0 !important; pointer-events: none !important; }
+    &:has(#agendaPopup.open) :is(#dayEventsModal, .calendar-header, main) { opacity: 0 !important; pointer-events: none !important; }
+    & :is(#docEditorPanel, #pdfViewerPanel):not(.open) { box-shadow: none !important; }
+
+    /* ---------- Agenda: letra más grande y todo el ancho ---------- */
+    & #agendaPopup .agenda-events-layer { width: auto !important; max-width: none !important; right: 8px; }
+    & #agendaPopup { --m-line: 18px; }
+    & #agendaPopup .agenda-body { padding-bottom: 16px !important; }
+    & #agendaPopup:not(.m-v-day) .agenda-event-item :is(.event-title-sm) { font-size: 14.5px; line-height: 18px; font-weight: 700; }
+    & #agendaPopup:not(.m-v-day) .agenda-event-item :is(.event-time-sm, .m-ag-loc) { font-size: 13px; line-height: 17px; }
+    & #agendaPopup:not(.m-v-day) .agenda-event-item .event-icon-sm { display: none; }
+    & #agendaPopup:not(.m-v-day) .agenda-event-item.m-ic-low .event-icon-sm { display: flex; left: auto; right: 6px; top: auto; bottom: 6px; }
+    & #agendaPopup .wk-day { border-radius: 14px; cursor: pointer; }
+
+    /* ---------- Documentos y PDF: ventana grande en el centro (el botón de pantalla completa sigue igual) ---------- */
+    & :is(#docEditorPanel, #pdfViewerPanel):not(.expanded):not(.fullscreen) { width: min(1120px, calc(100vw - 64px)) !important; height: calc(100dvh - 48px) !important; bottom: 24px !important; border-radius: 28px !important; }
+    & :is(#docEditorPanel, #pdfViewerPanel):not(.open) { transform: translate(-50%, calc(100% + 60px)) !important; }
+
+    & #upcomingSidebar .ev-topbar { padding: 18px 16px 12px !important; }
+    & #upcomingSidebar .events-panel { padding: 4px 16px 16px !important; }
+    & #upcomingSidebar .close-sidebar { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+    & #eventModal .modal-content { padding: 28px 32px 0 !important; }
+    & #eventModal .form-actions { margin: 0 -32px !important; padding: 14px 32px 20px !important; }
+    & #eventModal .form-actions::after { display: none; }
+    & :is(#docEditorPanel, #pdfViewerPanel) { -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+    & .doc-editor-overlay, & .pdf-viewer-overlay { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(0, 0, 0, .22) !important; }
+
+    & .close { width: 40px !important; height: 40px !important; border-radius: 50% !important; display: grid; place-items: center; }
+
+    & .m-plus .m-pl-x { display: grid !important; place-items: center; }
+    & .m-plus .m-pl-x i { margin: 0; }
+    & .toast-host { bottom: 24px !important; }
+}
+
+/* Portátil pequeño: columnas más estrechas y las casillas solo con lo importante */
+@media (max-width: 1279px) {
+    html.m-pc { --pc-g: 12px; --pc-left: 84px; --pc-side: 340px; }
+    html.m-pc:not(#_):not(#_):not(#_) body:is(:not(.m-dock-hidden), :has(#upcomingSidebar.open, #documentsSidebar.open, #mSettings.open)) {
+        & .calendar, & .weekdays { gap: 6px !important; }
+        & .calendar-day { padding-inline: 2px !important; }
+        & .calendar-day .event.event { gap: 5px; padding: 0 4px; font-size: 12.5px; letter-spacing: -.2px; }
+        & .calendar-day .event .event-text { text-overflow: clip; }
+        & .calendar-day .m-more { padding-left: 17px; font-size: 12px; }
+        & .calendar-day .holiday-tag { display: none !important; }
+    }
+}
+
+/* ---------- Ratón (solo con ratón de verdad): un velo suave sobre lo que se puede pulsar ---------- */
+@media (hover: hover) and (pointer: fine) {
+    html.m-pc:not(#_):not(#_):not(#_) body {
+        & :is(button, a[href], [role="button"], [role="tab"], .nav-button, .search-toggle, .left-menu-icon, .ev-tab, .ev-chip, .ev-nav, .sfp-chip, .category-option, .calendar-day, .event, .event-item, .upcoming-event-item, .file-item, .folder-header, .m-set-row, .close, .icon-option) { cursor: pointer; }
+        & :is(button, [role="button"], .nav-button, .search-toggle, .left-menu-icon, .ev-chip, .ev-nav, .close, .calendar-day, .folder-header, .file-item, .m-set-row, .agenda-event-item):not([aria-pressed="true"], .m-sel, .active, .selected, :disabled) { transition: box-shadow .16s ease, background-color .16s ease, opacity .16s ease; }
+        & :is(button, .nav-button, .search-toggle, .left-menu-icon, .ev-chip, .ev-nav, .close, .calendar-day, .folder-header, .m-set-row, .wk-day, .m-map a):not([aria-pressed="true"], .m-sel, .active, .selected, :disabled):hover { box-shadow: inset 0 0 0 200px var(--pc-hov) !important; }
+        & .left-menu .left-menu-icon:hover { box-shadow: none !important; }
+        & .left-menu .left-menu-icon:not(.m-sel):hover { background: var(--pc-hov) !important; }
+        & .left-menu .left-menu-icon:hover i { color: var(--m-ink) !important; }
+        & .left-menu .left-menu-icon:hover .m-nm { opacity: 1; transform: translate(0, -50%); }
+        & .calendar-day .event.event:hover { background: var(--pc-hov2) !important; filter: none; }
+        & .calendar-day.m-pc-sel:not(.today):hover { box-shadow: inset 0 0 0 2px var(--pc-hov2), inset 0 0 0 200px var(--pc-hov) !important; }
+        /* Tarjetas y casillas de color: se aclaran u oscurecen un punto, sin moverse */
+        & :is(.event, .event-item, .upcoming-event-item, .agenda-event-item, .m-recent-card) { transition: filter .16s ease; }
+        & :is(.event, .event-item, .upcoming-event-item, .agenda-event-item, .m-recent-card):hover { filter: brightness(1.06) saturate(1.05); }
+        & .file-item:hover { background: var(--pc-hov2) !important; }
+        & :is(.category-option, .ev-tab, .icon-option, .cselect-opt, .tp-row):not(.active, .selected):hover { box-shadow: inset 0 0 0 200px var(--pc-hov) !important; }
+        /* Nada se mueve ni crece (también al abrir la app desde una carpeta, donde pc.js no puede quitar los cambios antiguos) */
+        & :is(.calendar-day, .category-option, .event-action-btn, .file-item, .folder-header, .agenda-event-item, #dayEventsModal .modal-header button, .modal .close):hover { transform: none !important; }
+        /* Botones llenos (Guardar, Abrir en Maps…) */
+        & :is(button[type="submit"], button[class*="-main"], button[class*="send"], .primary, .confirm-btn-delete, #addEventToDay, #mQuickMic):hover { box-shadow: none !important; opacity: .84; }
+        & :is(button, a, [role="button"], .calendar-day):focus-visible { outline: 2px solid var(--m-ink); outline-offset: 2px; }
+    }
+}
+
+/* La ventana en sí recibe el foco al abrirse: sin contorno */
+html.m-pc:not(#_):not(#_) body :is([role="dialog"], .modal-content, .m-sheet, .m-map):focus-visible { outline: none !important; border-color: transparent; }
