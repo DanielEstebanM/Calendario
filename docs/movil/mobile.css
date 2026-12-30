@@ -2699,3 +2699,155 @@ html body #eventModal .m-cat-tools i { margin: 0; line-height: 1; color: inherit
 /* ===== Invitar: mientras se prepara el enlace corto ===== */
 #inviteShareModal .m-inv-wait :is(.m-inv-send, .m-inv-apps, .m-inv-link) { opacity: .5; pointer-events: none; }
 #inviteShareModal :is(.m-inv-send, .m-inv-apps, .m-inv-link) { transition: opacity .2s ease; }
+
+/* ===== Textos y botones grandes (30/12): en toda la app, el tamaño de la pestaña Eventos =====
+   Nombres 16 px, horas y detalles 14 px, botones de 44 px. Va al final porque sustituye los tamaños de más arriba. */
+@media (max-width: 600px) {
+    /* Calendario del mes: todos los números a la vez, también los de los festivos con letra propia */
+    html body #calendar .calendar-day .day-number { zoom: 1.13; }
+    html body #weekdaysMobile.weekdays-mobile > div { font-size: 14px; }
+
+    /* Listado del día */
+    html body .event-item .event-title { font-size: 16px; line-height: 1.3; }
+    html body .event-item .event-title-text { font-weight: 700; }
+    html body .event-item :is(.event-time, .event-location, .event-description) { font-size: 14px; line-height: 1.4; }
+    html body .event-item :is(.event-doc-chip, .event-doc-more) { min-height: 34px; box-sizing: border-box; font-size: 14px; }
+    html body .event-item .event-desc-toggle { position: relative; font-size: 14px; }
+    html body .event-item .event-desc-toggle::after { content: ''; position: absolute; inset: -14px -12px; }
+    html body .event-item { min-height: 66px; padding-top: 12px; padding-bottom: 12px; }
+    html body.m-dock #dayEventsModal .modal-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; font-size: 18px !important; }
+    html body.m-dock #dayEventsModal .day-step-group { gap: 6px; }
+    html body.m-dock #dayEventsModal .day-step { width: 44px; height: 44px; flex: none; font-size: 16px; }
+
+    /* Documentos */
+    html body #documentsSidebar .file-item .file-title { font-size: 16px; font-weight: 700; }
+    html body #documentsSidebar .file-item .file-description { font-size: 14px; }
+    html body #documentsSidebar .no-files-message { font-size: 16px; }
+    html body #documentsSidebar .folder-header .folder-count { font-size: 16px; }
+    html body #documentsSidebar :is(.file-item .file-action-btn, .folder-header .folder-action-btn):not(#_) { width: 44px !important; height: 44px !important; font-size: 17px !important; }
+    html body #documentsSidebar .file-item .file-actions.m-acts, html body #documentsSidebar .folder-header .folder-actions.m-acts { flex-basis: 44px; width: 44px; }
+    html body #documentsSidebar .folder-header .folder-actions.m-acts { height: 44px; }
+    html body #documentsSidebar .file-item .file-actions.m-acts .m-opt { flex-basis: 44px; }
+    html body #documentsSidebar .file-item .file-actions.m-acts .file-action-btn:not(.m-opt) { margin-top: -22px; }
+    html body #documentsSidebar .file-item.m-open .file-actions.m-acts, html body #documentsSidebar .folder-header.m-open .folder-actions.m-acts { flex-basis: 144px; width: 144px; }
+    html body #documentsSidebar .file-item.m-open .file-actions.m-acts.m-two { flex-basis: 94px; width: 94px; }
+    html body #documentsSidebar :is(.file-item, .folder-header).m-open .m-acts .m-a1:not(#_) { transform: translateX(-50px) !important; }
+    html body #documentsSidebar :is(.file-item, .folder-header).m-open .m-acts .m-a2:not(#_) { transform: translateX(-100px) !important; }
+    html body #documentsSidebar :is(.file-item, .folder-header) .m-opt.m-opt i.m-ic-opt { font-size: 19px !important; width: 20px; height: 20px; line-height: 20px; margin: -10px 0 0 -10px; }
+    html body #documentsSidebar :is(.file-item, .folder-header) .m-opt.m-opt i.m-ic-del { font-size: 17px !important; width: 18px; height: 18px; line-height: 18px; margin: -9px 0 0 -9px; }
+    html body #folderModal .folder-icon-actions .file-input-label, html body #folderModal #removeFolderIconBtn, html body #editCategoryModal .folder-icon-actions :is(.file-input-label, button) { min-height: 44px; font-size: 15px !important; }
+    html body .m-drop-h > b { font-size: 16px; }
+
+    /* Editor de documentos */
+    html body #docEditorPanel :is(.doc-style-menu, .doc-actions-menu, .doc-export-submenu) button { min-height: 44px; font-size: 16px; }
+    html body #docEditorPanel .doc-align-menu button { width: 44px; height: 44px; font-size: 17px; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button { height: 44px; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button i { font-size: 17px !important; }
+    html body #docFormatBar#docFormatBar .m-fmt-g .doc-style-btn { font-size: 16px; }
+    html body #docFormatBar#docFormatBar .m-fmt-g { border-radius: 24px; }
+    html body #docFormatBar#docFormatBar .m-fmt-g button { border-radius: 22px; }
+    html body :is(#docControlButtons, .pdf-viewer-topbar .doc-control-buttons) > .doc-control-btn { width: 44px; height: 44px; font-size: 17px; }
+
+    /* Ajustes y Tu cuenta */
+    html body #mSettings .m-set-tx b { font-size: 18px; }
+    html body #mSettings :is(.m-set-tx small, .m-set-note, #mSetBackupTxt, .m-acc-legal) { font-size: 16px; }
+    html body #mSettings .m-set-seg button { font-size: 16px; }
+
+    /* Nuevo evento y Editar evento */
+    html body #eventModal#eventModal :is(.form-group, .time-group) > label { font-size: 17px; }
+    html body #eventModal :is(.form-group, .time-group) small, html body #eventModal .event-docs-empty { font-size: 15px; }
+    html body #eventModal .template-chip { min-height: 44px; box-sizing: border-box; padding: 0 4px 0 15px; font-size: 16px; }
+    html body #eventModal .template-chip .template-del { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 44px; margin: 0; padding: 0; font-size: 20px; }
+    html body #eventModal .category-option { min-height: 44px; font-size: 16px; }
+    html body #eventModal .place-chip.place-chip, html body #eventModal .place-save-btn.place-save-btn { min-height: 44px; font-size: 16px; }
+    html body #eventModal#eventModal .place-chip .place-del { width: 40px; height: 44px; font-size: 16px; }
+    html body #eventModal .ev-doc-chip, html body #eventModal#eventModal #eventDocsAddBtn#eventDocsAddBtn { min-height: 44px; font-size: 16px; }
+    html body #eventModal .clear-time-btn.clear-time-btn::after { content: ''; position: absolute; inset: -8px; }
+    html body #eventModal #mQuickMic { width: 44px; height: 44px; }
+    html body #eventDocPicker .ev-pick-name { font-size: 16px; }
+    html body #eventModal .m-loc-tx b { font-size: 16px; }
+    html body #eventModal :is(.m-loc-tx small, .m-loc-near small, .m-loc-note, .m-loc-near) { font-size: 14px; }
+    html body #eventModal#eventModal .m-loc-near .m-loc-chip { min-height: 44px; border-radius: 22px; font-size: 15px; }
+    html body #eventModal .m-loc-foot { font-size: 13px; }
+
+    /* Editar categoría */
+    html body .modal .icon-chip { min-height: 44px; font-size: 15px; }
+    html body .modal .appearance-option { font-size: 16px; }
+    html body .modal :is(.icon-count, .icon-picker-more), html body #editCategoryModal .icon-upload-container small { font-size: 14px; }
+
+    /* Botón de guardar y hojas que salen desde abajo */
+    html body .m-sheet .m-save > button[type="submit"] { font-size: 17px !important; }
+    html body .m-pl-tx p, html body .m-pl-foot button { font-size: 16px; }
+    html body .m-pl-grid > small { font-size: 15px; }
+    html body .m-rc-tx small { font-size: 16px; }
+    html body .m-rc-at { font-size: 15px; }
+    html body #inviteShareModal :is(.m-inv-when, .m-inv-place, .m-inv-name > span) { font-size: 16px; }
+    html body #inviteShareModal :is(.m-inv-link > small, .m-inv-more > span, .m-inv-web > label, .m-inv-web > p) { font-size: 15px; }
+    html body #inviteShareModal .m-inv-apps > small { font-size: 14px; }
+
+    /* Buscador y filtros */
+    html body #mSearchList .m-sr-count { font-size: 15px; }
+    html body .calendar-header .search-container #searchFilterBtn#searchFilterBtn:not(#_), html body #upcomingSidebar .ev-search #evFilterBtn#evFilterBtn:not(#_) { width: 44px !important; height: 44px !important; right: 4px; font-size: 16px; }
+
+    /* Pestañas de Eventos y de la agenda */
+    html body #upcomingSidebar .ev-tabs.m-ev-seg .ev-tab { height: 44px; line-height: 44px; border-radius: 22px; font-size: 15px; }
+    html body #upcomingSidebar .ev-tabs.m-ev-seg, html body .agenda-header .agenda-nav, html body .m-ag-seg { border-radius: 25px; }
+    html body .m-ag-seg.m-ag-seg button.m-hap-host, html body .m-ag-seg.m-ag-seg button { height: 44px; border-radius: 22px; font-size: 15px; }
+    html body .m-ag-pill { height: 44px; border-radius: 22px; }
+    html body #agendaPopup .agenda-nav.agenda-nav button { height: 44px; min-width: 40px; font-size: 15px; }
+
+    /* Agenda. --m-line es el alto de una línea del nombre: mobile.js cuenta con él las que caben */
+    html body #agendaPopup { --m-line: 20px; }
+    html body #agendaPopup.m-v-3 { --m-line: 17px; }
+    html body #agendaPopup .agenda-hour-label { font-size: 14px; letter-spacing: 0; }
+    html body #agendaPopup .m-ad-cap { width: 48px; font-size: 14px; line-height: 17px; }
+    html body #agendaPopup .m-ad-chip:not(#_) { min-height: 44px; padding: 11px 16px; font-size: 16px; }
+    html body #agendaPopup.m-v-day .agenda-event-item .event-title-sm { font-size: 16px; line-height: 20px; font-weight: 700; }
+    html body #agendaPopup.m-v-day .agenda-event-item :is(.event-time-sm, .m-ag-loc) { font-size: 14px; line-height: 18px; }
+    html body #agendaPopup.m-v-day .agenda-event-item.agenda-event-stacked { padding: 9px 14px 6px; }
+    html body #agendaPopup.m-v-3 .agenda-event-item .event-title-sm.event-title-sm { font-size: 14px; line-height: 17px; font-weight: 700; }
+    html body #agendaPopup.m-v-3 .agenda-event-item :is(.event-time-sm, .m-ag-loc) { font-size: 12.5px; line-height: 16px; }
+    html body #agendaPopup.m-v-3 .agenda-event-item.agenda-event-stacked { padding: 6px 8px 4px; }
+    html body #agendaPopup .agenda-event-item.m-fit:not(#_) .event-title-sm, html body #agendaPopup:not(.m-v-7) .wk-chip .event-title-sm:not(#_) { line-height: var(--m-line); }
+    html body #agendaPopup :is(.wk-gutter, .wk-day span) { font-size: 13px; }
+    html body #agendaPopup .wk-gutter { padding-right: 5px; }
+    html body #agendaPopup .wk-day b { font-size: 17px; }
+    html body #agendaPopup .wk-allday .wk-gutter { font-size: 12px; line-height: 14px; }
+    html body #agendaPopup .m-wk-l { font-size: 16px; line-height: 18px; }
+    html body #agendaPopup.m-v-7 .wk .event-icon-sm.event-icon-sm { width: 24px !important; height: 24px !important; }
+}
+@media (min-width: 415px) and (max-width: 600px) {
+    html body .calendar-header .calendar-nav.calendar-nav :is(.nav-button, .search-toggle) { width: 44px !important; height: 44px !important; flex-basis: 44px !important; }
+    html body .calendar-header .calendar-nav.calendar-nav :is(#prevMonth, #nextMonth):not(#_) { width: 40px !important; flex-basis: 40px !important; }
+    html body .calendar-header .month-year.month-year { font-size: 19.5px !important; }
+    html body #eventModal#eventModal .form-actions button:is(.secondary, [type="submit"]):not(#_) { font-size: 15px !important; }
+}
+/* «Todo el día» se queda fijo a la izquierda: con fondo, para que no se lea encima del evento que pasa por debajo */
+html body #agendaPopup .wk-allday .wk-gutter.wk-gutter { background: var(--m-rail) !important; }
+/* Icono de la categoría en la agenda: al lado del nombre. Flotando encima, tapaba las primeras letras */
+@media (max-width: 600px) {
+    html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_) { position: static; transform: none; width: 26px !important; height: 26px !important; }
+    html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_) .icon-bubble { width: 26px; height: 26px; font-size: 14px; }
+    html body #agendaPopup.m-v-day .agenda-event-item .event-icon-sm:not(#_):empty { display: none; }
+    html body #agendaPopup.m-v-3 .agenda-event-item .event-icon-sm:not(#_) { display: none; }
+    html body #agendaPopup.m-v-3 .agenda-event-item.m-ic-low .event-icon-sm:not(#_) { display: flex; left: auto; right: 6px; top: auto; bottom: 6px; }
+}
+/* Menú «···»: el icono de la categoría, con el color que se lee sobre el suyo */
+html body .m-pl-ic.m-cat-ic { overflow: hidden; }
+html body .m-pl-ic.m-cat-ic i { color: inherit; }
+html body .m-pl-ic.m-cat-ic .icon-img { width: 100%; height: 100%; object-fit: contain; }
+html body .m-pl-ic.m-cat-ic.m-photo i { filter: drop-shadow(0 0 4px rgba(0, 0, 0, .7)); }
+@media (max-width: 414px) {
+    html body.m-dock #dayEventsModal .day-step-group { gap: 4px; }
+    html body.m-dock #dayEventsModal .day-step { width: 40px; height: 40px; }
+    html body.m-dock #dayEventsModal .modal-title { font-size: 17px !important; }
+}
+@media (max-width: 414px) {
+    html body .calendar-day .m-fest-dot { top: 5px; right: 4px; width: 6px; height: 6px; }
+    html body .m-ag-seg.m-ag-seg button.m-hap-host, html body .m-ag-seg.m-ag-seg button { font-size: 14px; }
+    html body #agendaPopup.m-v-3 .agenda-event-item :is(.event-time-sm, .m-ag-loc) { font-size: 11.5px; letter-spacing: -.1px; }
+    html body #eventModal .m-busy-h { font-size: 15px; white-space: normal; }
+}
+@media (max-width: 600px) {
+    html body .search-filter-pop .sfp-chip:not(#_) { min-height: 44px; border-radius: 22px; }
+}

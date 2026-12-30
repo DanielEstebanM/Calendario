@@ -4148,9 +4148,10 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
 // ---------- Agenda (Día y 3 días): el nombre largo ocupa las líneas que caben en su bloque, sin agrandarlo ----------
 // Solo se tocan los bloques con el nombre cortado. Si aun así no cabe, se quita la hora de dentro (ya la marca su sitio en la agenda).
 (() => {
-    const popup = document.getElementById('agendaPopup'), LINE = 15;
+    const popup = document.getElementById('agendaPopup');
     function fitNames() {
         if (popup.classList.contains('m-v-7')) return;
+        const LINE = parseFloat(getComputedStyle(popup).getPropertyValue('--m-line')) || 15;   // alto de línea, en mobile.css
         const cut = (t) => t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 1;
         popup.querySelectorAll('.agenda-event-item:not(.wk-chip):not(.agenda-event-short):not(.wk-ev-narrow)').forEach((card) => {
             const t = card.querySelector('.event-title-sm'), time = card.querySelector('.event-time-sm');
@@ -4168,6 +4169,11 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
             lines(room);
         });
         if (window.mAgendaPlaces) window.mAgendaPlaces();   // movil/ubicacion.js
+        // En 3 días no hay ancho para el icono: va abajo, y solo si queda sitio debajo del texto
+        popup.querySelectorAll('.wk-ev').forEach((card) => {
+            const tx = card.querySelector('.event-text-sm');
+            card.classList.toggle('m-ic-low', !!tx && card.getBoundingClientRect().bottom - tx.getBoundingClientRect().bottom > 30);
+        });
     }
     const base = window.renderAgenda;
     window.renderAgenda = function () {

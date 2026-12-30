@@ -27,6 +27,16 @@
     const things = (n) => n + (n === 1 ? ' evento' : ' eventos');
     const time = (ev) => (ev.startTime ? ev.startTime.substring(0, 5) : '');
     const catColor = (ev) => { const c = ev.categoryId ? categories.find((x) => x.id === ev.categoryId) : null; return (c && c.color) || '#8a8a91'; };
+    // Cabecera del menú «···»: el icono de la categoría. Si la categoría no tiene, se queda el del calendario
+    function catHead(node, ev) {
+        const c = ev.categoryId && categories.find((x) => x.id === ev.categoryId), ic = node.querySelector('.m-pl-ic');
+        if (!c || !ic) return node;
+        ic.classList.add('m-cat-ic');
+        if (c.type === 'image' && c.backgroundImage) { ic.style.background = 'center / cover url("' + c.backgroundImage + '")'; ic.classList.add('m-photo'); }
+        else ic.style.color = getContrastColor(catColor(ev), false);
+        if (c.icon) { ic.innerHTML = ''; applyIconColor(ic, c.icon, ic.style.color || '#fff'); }
+        return node;
+    }
     const occurrence = (id, day) => { const ev = events.find((e) => e.id === id); return ev ? eventOccurrences(ev, day, day).find((o) => o.start === day) || null : null; };
     const pushNow = () => { if (window.mPushSync) window.mPushSync(); };
 
@@ -184,7 +194,7 @@
             row('fas fa-paper-plane', 'Invitar', who, () => window.openInviteShare(saved));
             if (!isEventDone(ev)) row('fi fi-sr-bell', 'Posponer el aviso', waiting(id, day) ? 'Te avisaré ' + spoken(waiting(id, day).at) : '', () => openSnooze(id, day));
             row('fi fi-sr-trash', 'Eliminar', '', remove, 'm-ev-del');
-            return [head(me, '<i class="fi fi-sr-calendar-star"></i>', catColor(ev), ev.title, remWhenText(ms(day, time(ev) || '09:00'), ev)), list];
+            return [catHead(head(me, '<i class="fi fi-sr-calendar-star"></i>', catColor(ev), ev.title, remWhenText(ms(day, time(ev) || '09:00'), ev)), ev), list];
         });
     };
 
