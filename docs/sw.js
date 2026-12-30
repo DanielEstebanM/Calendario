@@ -1,6 +1,6 @@
 /* Calendario (versión móvil) — funciona sin conexión.
    La versión y la lista de archivos las rellena generar.js */
-const VERSION = '20261230120000';
+const VERSION = '20261230200000';
 const CACHE = 'calendario-movil-' + VERSION;
 const FILES = [
  "./",
@@ -81,6 +81,8 @@ const FILES = [
  "movil/iconos/uicons-solid-straight-mini.woff2",
  "movil/invitar.js",
  "movil/mobile.css",
+ "movil/pc.css",
+ "movil/pc.js",
  "movil/mobile.js",
  "movil/pendientes.js",
  "movil/posponer.js",
@@ -196,7 +198,7 @@ async function dueNow() {
     let due = past.filter((x) => !seen[key(x)]);
     // El mismo aviso llega a veces dos veces: se repite con su nombre (sustituye al anterior) en vez de sacar uno sin él
     if (!due.length && past.length) { const last = Math.max(...past.map((x) => x.at)); due = past.filter((x) => x.at === last); }
-    return due.map((x) => ({ key: key(x), fresh: !seen[key(x)], title: x.title || 'Calendario', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date }, item: { k: key(x), id: x.id, date: x.date, at: x.at, title: x.title || 'Calendario', body: x.body } }));
+    return due.map((x) => ({ key: key(x), fresh: !seen[key(x)], title: x.title || 'Astra', body: (now - x.at > 180000 ? x.late : x.body) + (typeof x.id === 'number' ? '\nToca para posponer o marcar hecho' : ''), tag: 'ev-' + x.id, data: { eventId: x.id, date: x.date }, item: { k: key(x), id: x.id, date: x.date, at: x.at, title: x.title || 'Astra', body: x.body } }));
 }
 async function markSeen(keys) {   // después de enseñarlos: si esto falla, el aviso ya ha salido
     const seen = await note('vistos').catch(() => null) || {}, now = Date.now();
@@ -235,7 +237,7 @@ self.addEventListener('push', (e) => {
         let due = await dueNow().catch(() => []);
         if (!due.some((n) => n.fresh)) { const a = await within(8000, answers(), []); if (a.length) due = a; }
         // iOS retira el permiso si llega un aviso y no se enseña nada
-        if (!due.length) due = [{ title: 'Calendario', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
+        if (!due.length) due = [{ title: 'Astra', body: 'Tienes un aviso. Toca para abrir tu calendario', tag: 'aviso' }];
         await Promise.all(due.map((n) => self.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: n.data, icon: 'movil/icon-192.png' })));
         await within(2000, Promise.all([markSeen(due.map((n) => n.key).filter(Boolean)), addRecent(due.map((n) => n.item).filter(Boolean))]));
     })());

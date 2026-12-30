@@ -321,9 +321,9 @@
   }
   if (ios) {   // el iPhone no deja que una web abra una app instalada desde Safari: se copia el enlace y se dice dónde pegarlo
     var steps = el('ol', 'steps'); steps.hidden = true;
-    var mineBtn = button('btn', 'Tengo la app Calendario', function () {
+    var mineBtn = button('btn', 'Tengo la app Astra', function () {
       function tell(first) {
-        steps.replaceChildren.apply(steps, [first, 'Abre Calendario desde tu pantalla de inicio.', 'Entra en Ajustes y toca «Añadir invitación».', 'Toca «Pegar».'].map(function (t) { return el('li', '', t); }));
+        steps.replaceChildren.apply(steps, [first, 'Abre Astra desde tu pantalla de inicio.', 'Entra en Ajustes y toca «Añadir invitación».', 'Toca «Pegar».'].map(function (t) { return el('li', '', t); }));
         steps.hidden = false; steps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
       if (!navigator.clipboard) { tell('Copia el enlace del mensaje.'); return; }
@@ -332,7 +332,7 @@
     steps.setAttribute('role', 'status');
     acts.append(mineBtn, steps);
   } else {
-    var open = el('a', 'btn', 'Tengo la app Calendario'); open.href = appLink(); acts.append(open);
+    var open = el('a', 'btn', 'Tengo la app Astra'); open.href = appLink(); acts.append(open);
     open.addEventListener('click', function () { open.href = appLink(); });
   }
   add.append(el('h2', '', 'Guárdalo en tu calendario'), acts, hint);

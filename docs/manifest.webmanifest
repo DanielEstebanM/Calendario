@@ -1,6 +1,6 @@
 {
-  "name": "Calendario",
-  "short_name": "Calendario",
+  "name": "Astra",
+  "short_name": "Astra",
   "description": "Calendario, agenda y documentos",
   "start_url": "./index.html",
   "scope": "./",
