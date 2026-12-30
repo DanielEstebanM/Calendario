@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Te han invitado a un plan</title>
+<meta name="description" content="Ábrelo para ver el plan, decir si vas y añadirlo a tu calendario.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Te han invitado a un plan">
+<meta property="og:description" content="Ábrelo para ver el plan, decir si vas y añadirlo a tu calendario.">
+<meta property="og:image" content="https://danielestebanm.github.io/Calendario/movil/icon-512.png">
+<link rel="icon" href="https://danielestebanm.github.io/Calendario/movil/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --text: #1c1c20; --light: #55555f;
+    --glass: rgba(255,255,255,.6); --field: rgba(255,255,255,.72); --line: rgba(90,90,110,.28);
+    --ink: #18181b; --ink-text: #fff; --yes: #1f8a3b;
+    --tone: 220,30,30; --deep: .5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121214; --text: #f4f4f6; --light: #c3c3cb;
+      --glass: rgba(24,24,27,.62); --field: rgba(255,255,255,.1); --line: rgba(255,255,255,.2);
+      --ink: #f4f4f6; --ink-text: #121214; --deep: .38;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    background: var(--bg); color: var(--text);
+    font-family: 'Nunito', -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.45;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  /* La luz del fondo es del color que usa quien invita */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 65% 0%, rgba(var(--tone), var(--deep)) 0%, rgba(var(--tone), 0) 58%),
+      radial-gradient(ellipse at 10% 95%, rgba(var(--tone), calc(var(--deep) * .5)) 0%, rgba(var(--tone), 0) 50%);
+  }
+  .card {
+    width: 100%; max-width: 440px; padding: clamp(18px, 5vw, 26px);
+    background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-radius: 30px; animation: rise .45s cubic-bezier(.2,.8,.3,1) both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } .btn, .rsvp button { transition: none !important; } }
+
+  .from { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+  .from img { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+  .plan { display: flex; gap: 16px; align-items: flex-start; }
+  .day { flex: none; width: 72px; padding: 9px 0 10px; text-align: center; background: var(--field); border-radius: 20px; }
+  .day small { display: block; font-size: 14px; line-height: 1.2; font-weight: 700; color: var(--light); }
+  .day b { display: block; font-size: 32px; line-height: 1.1; font-weight: 800; }
+  .info { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: clamp(22px, 6.4vw, 27px); line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; text-wrap: balance; }
+  .meta { margin: 6px 0 0; color: var(--light); overflow-wrap: anywhere; }
+  .meta + .meta { margin-top: 2px; }
+  .meta a { color: inherit; text-underline-offset: 3px; }
+  .desc { margin: 18px 0 0; padding-top: 16px; border-top: 1px dashed var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+  input {
+    display: block; width: 100%; height: 52px; padding: 0 18px; border: 0; border-radius: 20px;
+    background: var(--field); color: var(--text); font-family: inherit; font-size: 18px; line-height: 1.2; font-weight: 700;
+  }
+  input::placeholder { color: var(--light); opacity: 1; font-weight: 600; }
+  .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  button, .btn { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rsvp button { height: 56px; border: 0; border-radius: 28px; background: var(--field); color: var(--text); font-size: 18px; font-weight: 800; transition: transform .15s ease, opacity .15s ease; }
+  .rsvp .yes { background: var(--yes); color: #fff; }
+  .rsvp button:disabled { opacity: .55; }
+  .said { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .link { display: inline-block; min-height: 44px; margin: 0 16px 0 0; padding: 0; border: 0; background: none; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .note { margin: 10px 0 0; font-size: 15px; font-weight: 600; }
+  .note:empty { display: none; }
+
+  .actions { display: grid; gap: 10px; }
+  .steps { margin: 4px 0 0; padding: 14px 18px 14px 38px; border-radius: 20px; background: var(--field); font-weight: 600; }
+  .steps li + li { margin-top: 6px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 8px 18px; border: 0; border-radius: 26px;
+    background: var(--field); color: var(--text); font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; transition: transform .15s ease;
+  }
+  .btn.main { background: var(--ink); color: var(--ink-text); }
+  .btn:active, .rsvp button:active { transform: scale(.98); }
+  /* Pregunta antes de abrir el mapa */
+  dialog { width: calc(100% - 40px); max-width: 380px; padding: 24px 20px 20px; border: 0; border-radius: 30px; background: var(--bg); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog h2 { margin: 0 0 8px; font-size: 20px; }
+  dialog p { margin: 0 0 20px; color: var(--light); overflow-wrap: anywhere; }
+  dialog div { display: grid; gap: 8px; }
+  dialog .btn { padding: 8px 10px; }
+  dialog .btn:not(.main) { background: rgba(127,127,135,.17); }
+  dialog .btn.plain { background: none; }
+  :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  dialog:focus, dialog h2:focus { outline: 0; }
+  .foot { margin: 18px 0 0; font-size: 14px; color: var(--light); }
+  .foot a { color: inherit; }
+</style>
+</head>
+<body>
+<main class="card" id="card"><h1 id="load">Abriendo la invitación…</h1><noscript><p>Para ver la invitación hay que tener JavaScript activado.</p></noscript></main>
+<script>
+(function () {
+  'use strict';
+  // Si cambia la dirección del servidor o de la app, se cambia aquí
+  var SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';
+  var APP = 'https://danielestebanm.github.io/Calendario/';
+  var TONES = { rojo: '220,30,30', rosa: '255,80,160', amarillo: '255,210,50', azul: '50,130,255', verde: '50,200,100', naranja: '255,150,50', morado: '150,50,255', cian: '50,210,255' };
+  var CODE = /^[A-Za-z0-9_-]{16,64}$/, SAID = 'mInvR';   // la misma clave que usa la app
+  var card = document.getElementById('card');
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+  function button(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function str(v, n) { return typeof v === 'string' ? v.trim().slice(0, n) : ''; }
+  function isDay(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(date(v)) && iso(date(v)) === v; }
+  function isTime(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function date(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function plus(s, n) { var d = date(s); d.setDate(d.getDate() + n); return iso(d); }
+  function say(s, o) { return date(s).toLocaleDateString('es-ES', o); }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function dec(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); })); }
+
+  // Dos clases de enlace: el largo lleva el plan dentro (#d=…); el corto, solo la clave (#clave) con la que se abre el que guarda el servidor,
+  // que lo tiene cifrado: lo que va detrás de # no sale nunca de este navegador
+  var all = location.hash + location.search, m = /[#&?]d=([A-Za-z0-9_-]+)/.exec(all), key = m ? '' : (/^#(?:i=)?([A-Za-z0-9_-]{16})$/.exec(location.hash) || [])[1] || '';
+  window.addEventListener('hashchange', function () { location.reload(); });
+  function stop(title, text, again) {
+    card.replaceChildren(el('h1', '', title), el('p', 'meta', text));
+    if (again) { var b = button('btn main', 'Reintentar', function () { location.reload(); }); b.style.marginTop = '20px'; card.append(b); }
+  }
+  function b64(buf) { var s = ''; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); }
+  async function fetchPlan() {
+    var id = b64(await sha('plan|' + key)).slice(0, 22);
+    var r = await (await fetch(SERVER + '/plan/ver', { method: 'POST', body: JSON.stringify({ i: id }) })).json();
+    if (r.nada) return null;
+    if (!r.d) throw 0;
+    var raw = Uint8Array.from(atob(r.d.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
+    var k = await crypto.subtle.importKey('raw', await sha('clave|' + key), 'AES-GCM', false, ['decrypt']);
+    return b64(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)));
+  }
+  if (key) fetchPlan().then(function (d) {
+    if (d) show(d); else stop('Esta invitación ya no está disponible', 'Puede que el plan ya haya pasado o que el enlace se haya cortado al copiarlo.');
+  }, function () { stop('No se ha podido abrir la invitación', 'Comprueba la conexión y vuelve a intentarlo.', true); });
+  else show(m ? m[1] : '');
+
+  function show(data) {
+  var o;
+  try { o = JSON.parse(dec(data)); if (!str(o.t, 120) || !isDay(o.s)) throw 0; }
+  catch (e) { stop('Este enlace no es válido', 'Puede que se haya cortado al copiarlo. Pide que te lo envíen otra vez.'); return; }
+
+  // ---- Datos del plan. Los enlaces antiguos no llevan nombre, repetición, aviso ni código ----
+  var p = { title: str(o.t, 120), start: o.s, end: isDay(o.e) && o.e > o.s ? o.e : '', from: isTime(o.st) ? o.st : '', place: str(o.l, 200), desc: typeof o.d === 'string' ? o.d.slice(0, 1000) : '', host: str(o.n, 40), code: CODE.test(o.k || '') ? o.k : '' };
+  p.to = p.from && isTime(o.et) && (p.end || o.et > p.from) ? o.et : '';
+  p.rep = !p.end && { d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY', mw: 'WEEKLY' }[o.r] || '';
+  p.until = o.r === 'mw' ? iso(new Date(+p.start.slice(0, 4), +p.start.slice(5, 7), 0)) : p.rep && isDay(o.ru) && o.ru >= p.start ? o.ru : '';
+  p.skip = p.rep && Array.isArray(o.x) ? o.x.filter(function (n) { return Number.isInteger(n) && n > 0 && n < 40000; }).slice(0, 60).map(function (n) { return plus(p.start, n); }) : [];
+  p.alarm = [0, 5, 10, 15, 30, 60, 120, 1440].indexOf(o.a) >= 0 ? o.a : null;
+  p.alarmAt = isTime(o.ah) ? o.ah : '09:00';
+
+  if (Object.prototype.hasOwnProperty.call(TONES, o.c)) document.documentElement.style.setProperty('--tone', TONES[o.c]);
+  document.title = (p.host ? p.host + ' te invita: ' : 'Invitación: ') + p.title;
+
+  function whenText() {
+    if (!p.end) return cap(say(p.start, { weekday: 'long', day: 'numeric', month: 'long' }));
+    var f = { weekday: 'long', day: 'numeric', month: 'long' };
+    return 'Del ' + say(p.start, f) + (p.from ? ', ' + p.from : '') + ', al ' + say(p.end, f) + (p.to ? ', ' + p.to : '');
+  }
+  function repText() {
+    if (!p.rep) return '';
+    var wd = say(p.start, { weekday: 'long' }), days = /s$/.test(wd) ? wd : wd + 's', n = p.skip.length;
+    var base = { d: 'Todos los días', w: 'Todos los ' + days, m: 'Cada mes, el día ' + date(p.start).getDate(), y: 'Cada año', mw: 'Todos los ' + days + ' de ' + say(p.start, { month: 'long' }) }[o.r];
+    return base + (p.until && o.r !== 'mw' ? ' hasta el ' + say(p.until, { day: 'numeric', month: 'long', year: 'numeric' }) : '') + (n ? ', menos ' + n + (n === 1 ? ' día' : ' días') : '');
+  }
+
+  // Un toque sin querer no saca de la página: antes de abrir el mapa se pregunta
+  function askMap(link) {
+    var d = el('dialog'), title = el('h2', '', '¿Ver la ubicación?'), q = encodeURIComponent(p.place), at = 0, isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    if (!d.showModal) return;   // navegadores antiguos: el enlace se abre como siempre
+    function early() { return Date.now() - at < 350; }   // un doble toque no cuenta
+    function go(cls, text, href) {
+      var a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.addEventListener('click', function (e) { if (early()) e.preventDefault(); else d.close(); });
+      return a;
+    }
+    title.id = 'mapTitle'; title.tabIndex = -1; title.autofocus = true;   // el foco va al título: si no, el iPhone rodea el primer botón
+    d.setAttribute('aria-labelledby', 'mapTitle');
+    var row = el('div'), copy = button('btn', 'Copiar dirección', function () {
+      if (!navigator.clipboard) { copy.textContent = 'No se ha podido copiar'; return; }
+      navigator.clipboard.writeText(p.place).then(function () { copy.textContent = 'Copiada'; }, function () { copy.textContent = 'No se ha podido copiar'; });
+    });
+    row.append(go('btn main', isApple ? 'Abrir en Google Maps' : 'Abrir en Maps', link.href));
+    if (isApple) row.append(go('btn', 'Abrir en Apple Maps', 'https://maps.apple.com/?q=' + q));
+    row.append(go('btn', 'Cómo llegar', 'https://www.google.com/maps/dir/?api=1&destination=' + q), copy, button('btn plain', 'Cancelar', function () { d.close(); }));
+    d.append(title, el('p', '', p.place), row);
+    d.addEventListener('click', function (e) { if (e.target === d && !early()) { var b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) d.close(); } });
+    document.body.append(d);
+    link.addEventListener('click', function (e) { e.preventDefault(); copy.textContent = 'Copiar dirección'; at = Date.now(); d.showModal(); title.focus({ preventScroll: true }); });
+  }
+
+  // ---- La tarjeta ----
+  var from = el('p', 'from'), logo = el('img'), plan = el('div', 'plan'), day = el('div', 'day'), info = el('div', 'info');
+  logo.src = APP + 'movil/icon-192.png'; logo.alt = ''; logo.onerror = function () { logo.remove(); };
+  from.append(logo, el('span', '', p.host ? p.host + ' te invita' : 'Te han invitado a un plan'));
+  day.append(el('small', '', say(p.start, { month: 'short' }).replace('.', '')), el('b', '', String(date(p.start).getDate())));
+  info.append(el('h1', '', p.title), el('p', 'meta', whenText()));
+  if (!p.end) info.append(el('p', 'meta', p.from ? (p.to ? 'De ' + p.from + ' a ' + p.to : 'A las ' + p.from) : 'Todo el día'));
+  if (p.rep) info.append(el('p', 'meta', repText()));
+  if (p.place) {
+    var where = el('p', 'meta'), map = el('a', '', p.place);
+    map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.place); map.target = '_blank'; map.rel = 'noopener noreferrer';
+    where.append(map); info.append(where); askMap(map);
+  }
+  plan.append(day, info);
+  card.replaceChildren(from, plan);
+  if (p.desc) card.append(el('p', 'desc', p.desc));
+
+  // ---- Responder ----
+  var store = {}; try { store = JSON.parse(localStorage.getItem(SAID)) || {}; } catch (e) { }
+  var mine = store[p.code] || null, host = p.host || 'quien te invita', editing = false, busy = false, box = el('section');
+  function random() { return btoa(String.fromCharCode.apply(null, crypto.getRandomValues(new Uint8Array(15)))).replace(/\+/g, '-').replace(/\//g, '_'); }
+  function keep(v) { mine = v; if (v) store[p.code] = v; else delete store[p.code]; try { localStorage.setItem(SAID, JSON.stringify(store)); } catch (e) { } }
+  function send(body) {
+    return fetch(SERVER + '/respuesta', { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) { if (r.error) throw { say: r.error }; });
+  }
+  function paint() {
+    var note = el('p', 'note'); note.setAttribute('role', 'status');
+    function fail(e) { busy = false; box.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); note.textContent = e && e.say ? e.say + '.' : 'No se ha podido enviar. Comprueba la conexión y vuelve a intentarlo.'; }
+    function lock() { busy = true; note.textContent = ''; box.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); }
+    if (mine && !editing) {
+      box.replaceChildren(el('h2', '', mine.v ? '¡Vas!' : 'No vas'), el('p', 'said', 'Le hemos dicho a ' + host + ' que ' + mine.n + (mine.v ? ' va.' : ' no va.')),
+        button('link', 'Cambiar la respuesta', function () { editing = true; paint(); }),
+        button('link', 'Borrarla', function () {
+          if (busy) return; lock();
+          send({ k: p.code, q: mine.q, fuera: true }).then(function () { busy = false; keep(null); paint(); }, fail);
+        }), note);
+      order();
+      return;
+    }
+    var name = el('input');
+    name.type = 'text'; name.maxLength = 40; name.placeholder = 'Tu nombre'; name.autocomplete = 'given-name'; name.setAttribute('aria-label', 'Tu nombre');
+    name.value = mine ? mine.n : (box.querySelector('input') || {}).value || '';
+    function answer(v) {
+      var n = name.value.trim();
+      if (!n) { note.textContent = 'Escribe tu nombre para que ' + host + ' sepa quién eres.'; name.focus(); return; }
+      if (busy) return; lock();
+      var q = mine ? mine.q : random();
+      send({ k: p.code, q: q, n: n, v: v }).then(function () { busy = false; editing = false; keep({ q: q, v: v, n: n }); paint(); }, fail);
+    }
+    var row = el('div', 'rsvp');
+    row.append(button('yes', 'Voy', function () { answer(1); }), button('', 'No voy', function () { answer(0); }));
+    box.replaceChildren(el('h2', '', '¿Vas a ir?'), name, row, note);
+    order();
+  }
+
+  // ---- Añadirlo al calendario ----
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = ios || /Android/.test(navigator.userAgent);
+  function flat(s) { return s.replace(/-/g, ''); }
+  function stamp(d, t) { return flat(d) + 'T' + t.replace(':', '') + '00'; }
+  function range() {   // sin hora de fin, una hora
+    if (!p.from) return [flat(p.start), flat(plus(p.end || p.start, 1))];
+    if (p.to) return [stamp(p.start, p.from), stamp(p.end || p.start, p.to)];
+    if (p.end) return [stamp(p.start, p.from), stamp(plus(p.end, 1), '00:00')];
+    var h = +p.from.slice(0, 2) + 1;
+    return [stamp(p.start, p.from), stamp(h > 23 ? plus(p.start, 1) : p.start, pad(h % 24) + p.from.slice(2))];
+  }
+  function rule() { return p.rep ? 'FREQ=' + p.rep + (p.until ? ';UNTIL=' + flat(p.until) + (p.from ? 'T235959' : '') : '') : ''; }
+  function esc(t) { return t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function fold(line) {   // como mucho 75 bytes por línea, sin partir letras
+    var out = '', n = 0;
+    Array.from(line).forEach(function (c) { var b = new TextEncoder().encode(c).length; if (n + b > 74) { out += '\r\n '; n = 1; } out += c; n += b; });
+    return out;
+  }
+  function ics() {
+    var r = range(), v = p.from ? ':' : ';VALUE=DATE:', now = new Date();
+    // El mismo plan lleva siempre el mismo UID: si se vuelve a añadir, el calendario puede reconocerlo
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + (p.code || data.slice(-40)) + '@calendario',
+      'DTSTAMP:' + now.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SEQUENCE:' + Math.floor(now / 60000 - 29000000), 'DTSTART' + v + r[0], 'DTEND' + v + r[1], 'SUMMARY:' + esc(p.title)];
+    if (p.rep) L.push('RRULE:' + rule());
+    p.skip.forEach(function (d) { L.push('EXDATE' + (p.from ? ':' + stamp(d, p.from) : ';VALUE=DATE:' + flat(d))); });
+    if (p.place) L.push('LOCATION:' + esc(p.place));
+    if (p.desc) L.push('DESCRIPTION:' + esc(p.desc));
+    L.push('CATEGORIES:Planes');
+    if (p.alarm !== null) {
+      var off = p.from ? -p.alarm : +p.alarmAt.slice(0, 2) * 60 + +p.alarmAt.slice(3) - p.alarm;
+      L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(p.title), 'TRIGGER:' + (off < 0 ? '-' : '') + 'PT' + Math.abs(off) + 'M', 'END:VALARM');
+    }
+    L.push('END:VEVENT', 'END:VCALENDAR');
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+  function google() {
+    var r = range();
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(p.title) + '&dates=' + r[0] + '/' + r[1] +
+      (p.place ? '&location=' + encodeURIComponent(p.place) : '') + (p.desc ? '&details=' + encodeURIComponent(p.desc) : '') + (p.rep ? '&recur=' + encodeURIComponent('RRULE:' + rule()) : '');
+  }
+  // Para la app: el mismo plan y, si ya se ha respondido, la respuesta, para no contar a la misma persona dos veces
+  function appLink() { return APP + (key ? '#i=' + key : '#d=' + data) + (mine ? '&q=' + mine.q + '&r=' + mine.v : ''); }
+
+  var add = el('section'), acts = el('div', 'actions'), hint = el('p', 'note'); hint.setAttribute('role', 'status');
+  acts.append(button('btn main', ios ? 'Añadir al calendario del iPhone' : 'Añadir a mi calendario', function () {
+    var a = el('a'), u = URL.createObjectURL(new Blob([ics()], { type: 'text/calendar;charset=utf-8' }));
+    a.href = u; a.download = 'plan.ics'; document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    if (!phone) hint.textContent = 'Se ha descargado plan.ics. Ábrelo para añadirlo a tu calendario.';
+  }));
+  if (!p.skip.length) {   // el enlace de Google no admite días sueltos excluidos
+    var g = el('a', 'btn', 'Añadir a Google Calendar'); g.href = google(); g.target = '_blank'; g.rel = 'noopener noreferrer'; acts.append(g);
+  }
+  if (ios) {   // el iPhone no deja que una web abra una app instalada desde Safari: se copia el enlace y se dice dónde pegarlo
+    var steps = el('ol', 'steps'); steps.hidden = true;
+    var mineBtn = button('btn', 'Tengo la app Calendario', function () {
+      function tell(first) {
+        steps.replaceChildren.apply(steps, [first, 'Abre Calendario desde tu pantalla de inicio.', 'Entra en Ajustes y toca «Añadir invitación».', 'Toca «Pegar».'].map(function (t) { return el('li', '', t); }));
+        steps.hidden = false; steps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      if (!navigator.clipboard) { tell('Copia el enlace del mensaje.'); return; }
+      navigator.clipboard.writeText(appLink()).then(function () { mineBtn.textContent = 'Enlace copiado'; tell('El enlace ya está copiado.'); }, function () { tell('Copia el enlace del mensaje.'); });
+    });
+    steps.setAttribute('role', 'status');
+    acts.append(mineBtn, steps);
+  } else {
+    var open = el('a', 'btn', 'Tengo la app Calendario'); open.href = appLink(); acts.append(open);
+    open.addEventListener('click', function () { open.href = appLink(); });
+  }
+  add.append(el('h2', '', 'Guárdalo en tu calendario'), acts, hint);
+  if (!phone) { var pc = el('p', 'foot'), l = el('a', '', 'Abrirlo en el programa de PC'); l.href = 'calendario://plan?d=' + data; pc.append(l); add.append(pc); }
+
+  // Si no va, guardarlo sobra
+  function order() { add.hidden = !!(mine && !mine.v && !editing); }
+  if (p.code) {
+    card.append(box, add); paint();
+    var foot = el('p', 'foot', 'Tu nombre y tu respuesta son para ' + host + ' y se borran un tiempo después del plan. '), more = el('a', '', 'Privacidad');
+    more.href = APP + 'privacidad.html'; foot.append(more); card.append(foot);
+  } else card.append(add);
+  }
+})();
+</script>
+</body>
+</html>
