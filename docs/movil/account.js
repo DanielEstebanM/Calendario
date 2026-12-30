@@ -68,9 +68,10 @@
     function stateText(s) {   // [texto, color del punto]
         if (s.busy) return ['Sincronizando…', 'busy'];
         if (s.problem) return [s.problem, 'warn'];
-        if (s.expired) return [(s.dirty ? 'Hay cambios sin subir. ' : '') + 'Toca «Sincronizar ahora» para ponerte al día', 'warn'];
+        if (s.expired) return [(s.dirty ? 'Hay cambios sin subir. ' : '') + ({ semana: 'Google cierra la sesión cada 7 días porque la app está en «Testing». ', retirado: 'Google ha retirado el permiso. ', servidor: 'La última vez el servidor no contestó y el permiso duró una hora. ' }[s.why] || '') + 'Toca «Sincronizar ahora» para entrar otra vez', 'warn'];
         if (s.dirty) return ['Subiendo tus últimos cambios…', 'busy'];
-        return [s.at ? 'Al día. Última vez, ' + day(s.at) + ' a las ' + hour(s.at) : 'Todavía sin sincronizar', s.at ? 'ok' : 'warn'];
+        const keep = s.week ? '. Google cerrará la sesión cada 7 días: la app está en «Testing»' : s.auto ? '. La sesión se renueva sola' : '';
+        return [s.at ? 'Al día. Última vez, ' + day(s.at) + ' a las ' + hour(s.at) + keep : 'Todavía sin sincronizar', s.at && !s.week ? 'ok' : 'warn'];
     }
     const DEVICE_ICON = { iPhone: 'fa-mobile-alt', 'Móvil Android': 'fa-mobile-alt', iPad: 'fa-tablet-alt', 'Tableta Android': 'fa-tablet-alt' };
 

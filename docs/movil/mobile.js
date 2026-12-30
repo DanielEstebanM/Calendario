@@ -1595,9 +1595,22 @@ window.mHaptic = (function () {
     window.addEventToDayList = function (ev, target) {
         const r = origDay.apply(this, arguments);
         const el = (target || document.getElementById('dayEventsList')).lastElementChild;
-        if (el) { el.__mEv = ev; el.classList.add('m-swipe'); }
+        if (el) { el.__mEv = ev; el.classList.add('m-swipe'); bigButtons(el, ev); }
         return r;
     };
+    // Dos botones grandes: hecho y «···». Editar, invitar, posponer y eliminar van en la hoja que abre el segundo (movil/posponer.js)
+    function bigButtons(el, ev) {
+        const more = el.querySelector('.event-actions-more'), done = el.querySelector('.event-actions > .event-action-btn');
+        if (!more || !done || !more.lastElementChild) return;
+        const remove = more.lastElementChild, dots = done.cloneNode(false);   // con los colores de los demás y sin sus acciones
+        dots.innerHTML = '<i class="fas fa-ellipsis"></i>';
+        dots.type = 'button'; dots.title = 'Más opciones'; dots.classList.add('m-dots-btn');
+        dots.setAttribute('aria-label', 'Más opciones de ' + ev.title); dots.setAttribute('aria-haspopup', 'dialog');
+        done.setAttribute('aria-label', done.title);
+        dots.addEventListener('click', (e) => { e.stopPropagation(); window.mEventMenu(ev.id, ev.start, () => remove.click()); });
+        more.before(dots);
+        more.hidden = true;
+    }
     const origCard = window.evBuildCard;
     window.evBuildCard = function (ev) {
         const el = origCard.apply(this, arguments);
@@ -4163,4 +4176,36 @@ document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
         requestAnimationFrame(fitNames);    // al abrirse, la agenda aún no tiene medidas
         return r;
     };
+})();
+
+// ===== Editar y borrar la categoría elegida: junto al título, siempre en el mismo sitio y con el mismo color =====
+// Encima de la propia categoría tapaban el nombre y, según el color, no se veían.
+(function () {
+    'use strict';
+    const box = document.getElementById('categorySelector'), label = box && box.parentElement.querySelector(':scope > label');
+    if (!label) return;
+    const head = document.createElement('div'), tools = document.createElement('div');
+    head.className = 'm-cat-head'; tools.className = 'm-cat-tools';
+    label.before(head); head.append(label, tools);
+    const chosen = () => categories.find((c) => c.id === selectedCategoryId);
+    const make = (icon, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.innerHTML = '<i class="' + icon + '"></i>';
+        b.addEventListener('click', () => { const c = chosen(); if (c) fn(c); });
+        tools.append(b);
+        return b;
+    };
+    const edit = make('fa-solid fa-marker', (c) => { previousModal = 'event'; editCategory(c.id); });
+    const del = make('fi fi-sr-trash', (c) => deleteCategory(c.id));
+    const paint = () => {
+        const c = chosen();
+        tools.classList.toggle('m-off', !c); tools.inert = !c;
+        if (!c) return;
+        edit.setAttribute('aria-label', 'Editar la categoría ' + c.name);
+        del.setAttribute('aria-label', 'Eliminar la categoría ' + c.name);
+        del.hidden = isLockedCategory(c);   // las predeterminadas no se borran
+    };
+    const base = window.updateCategorySelection;
+    window.updateCategorySelection = function () { const r = base.apply(this, arguments); paint(); return r; };
+    paint();
 })();

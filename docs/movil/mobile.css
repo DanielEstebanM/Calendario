@@ -2661,3 +2661,41 @@ html body .m-map.m-map .m-map-btn.m-plain { background: none !important; }
 #mSettings #mCitySay { margin: 8px 4px 0; font-size: 14px; }
 #mSettings #mCitySay:empty { display: none; }
 html body #mSettings :is(.m-city-pick, .m-city-del, .m-city-new):not(#_) { background: none !important; box-shadow: none !important; }
+
+/* ===== Semana y 3 días: en «Todo el día», cada día reparte solo su propio alto ===== */
+html body #agendaPopup .wk-allday-row { align-items: stretch; }
+html body #agendaPopup .wk-allday .agenda-event-item.wk-chip:not(#_):not(#_) { flex: 1 0 auto; height: auto; min-height: 26px; }
+
+/* ===== Tarjeta del evento: hecho y «···», de 44 px y separados ===== */
+html body .event-item .event-actions:not(#_) { flex-direction: row; align-items: center; gap: 10px; }
+html body .event-item .event-actions > .event-action-btn:not(#_) { flex: none; width: 44px; height: 44px; font-size: 17px; }
+html body .event-item .event-actions > .event-action-btn i:not(#_) { font-size: 17px !important; margin: 0 !important; line-height: 1; }
+html body .event-item .event-actions-more[hidden]:not(#_) { display: none !important; }
+html body .event-item.is-done .event-actions > .event-action-btn:not(.m-dots-btn):not(#_) { background-size: 26px !important; }
+html body .event-item.is-done .event-actions > .m-dots-btn.m-dots-btn:not(#_):not(#_) { background: var(--m-seg) !important; color: var(--m-done-ink) !important; animation: none; }
+.event-item.is-done .event-actions > .m-dots-btn i:not(#_) { visibility: visible; }
+html body .event-item .event-actions > .event-action-btn:active:not(#_) { opacity: .7; }
+/* La hoja que abre «···» */
+.m-ev-menu { display: flex; flex-direction: column; gap: 8px; }
+html body .m-plus.m-plus .m-ev-menu button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 18px; border-radius: 20px; text-align: left; }
+.m-ev-menu i { flex: none; width: 24px; font-size: 18px; line-height: 1; text-align: center; color: inherit; }
+.m-ev-menu span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-ev-menu b { font-size: 17px; line-height: 1.3; font-weight: 700; }
+.m-ev-menu small { font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--m-ink2); overflow-wrap: anywhere; }
+html body .m-plus.m-plus .m-ev-menu .m-ev-del { color: #b3261e; }
+html body.dark-mode .m-plus.m-plus .m-ev-menu .m-ev-del { color: #ffb1a8; }
+
+/* ===== Editar y borrar la categoría elegida, junto al título ===== */
+html body #eventModal .category-actions { display: none !important; }
+html body #eventModal .m-cat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; }
+html body #eventModal .m-cat-head > label { margin: 0; }
+.m-cat-tools { flex: none; display: flex; gap: 8px; transition: opacity .2s ease; }
+.m-cat-tools.m-off { opacity: 0; }
+html body #eventModal .m-cat-tools button:not(#_) { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--m-f) !important; color: var(--m-ink) !important; box-shadow: none; font-size: 16px; }
+html body #eventModal .m-cat-tools button[hidden]:not(#_) { display: none; }
+html body #eventModal .m-cat-tools button:active:not(#_) { opacity: .7; }
+html body #eventModal .m-cat-tools i { margin: 0; line-height: 1; color: inherit !important; }
+
+/* ===== Invitar: mientras se prepara el enlace corto ===== */
+#inviteShareModal .m-inv-wait :is(.m-inv-send, .m-inv-apps, .m-inv-link) { opacity: .5; pointer-events: none; }
+#inviteShareModal :is(.m-inv-send, .m-inv-apps, .m-inv-link) { transition: opacity .2s ease; }

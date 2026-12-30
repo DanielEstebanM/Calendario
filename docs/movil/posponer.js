@@ -168,6 +168,26 @@
         return true;
     }
 
+    // ===== «···» de la tarjeta: lo que antes eran botones pequeños, y además invitar y posponer =====
+    window.mEventMenu = (id, day, remove) => {
+        if (!occurrence(id, day)) return;
+        sheet('Opciones del evento', (me) => {
+            const ev = occurrence(id, day);
+            if (!ev) { setTimeout(() => me.close(true)); return []; }
+            const list = el('div', 'm-ev-menu'), saved = events.find((e) => e.id === id), who = window.mInvTally(id);
+            const row = (icon, text, sub, fn, cls) => {
+                const b = button(cls || '', '', () => { me.close(true); fn(); }), i = el('i', icon), tx = el('span');
+                tx.append(el('b', '', text)); if (sub) tx.append(el('small', '', sub));
+                b.append(i, tx); list.append(b);
+            };
+            row('fa-solid fa-marker', 'Editar', '', () => editEvent(id));
+            row('fas fa-paper-plane', 'Invitar', who, () => window.openInviteShare(saved));
+            if (!isEventDone(ev)) row('fi fi-sr-bell', 'Posponer el aviso', waiting(id, day) ? 'Te avisaré ' + spoken(waiting(id, day).at) : '', () => openSnooze(id, day));
+            row('fi fi-sr-trash', 'Eliminar', '', remove, 'm-ev-del');
+            return [head(me, '<i class="fi fi-sr-calendar-star"></i>', catColor(ev), ev.title, remWhenText(ms(day, time(ev) || '09:00'), ev)), list];
+        });
+    };
+
     // Tocar un evento en la lista del día. Los botones, el lugar y los documentos de la tarjeta siguen haciendo lo suyo
     document.addEventListener('click', (e) => {
         const card = e.target.closest && e.target.closest('.event-item');

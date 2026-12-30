@@ -1,6 +1,8 @@
 /* Calendario (versión móvil) — invitar a un evento y saber quién va.
-   El evento viaja entero dentro del enlace (…#d=…): al servidor (servidor/avisos.js) solo llegan un código, cuándo caduca y las respuestas.
-   La página que abre el invitado es invitacion.html, en el repositorio InvitacionCalendario. Los enlaces de antes siguen valiendo. */
+   El enlace es corto (…/Calendario/i/#clave): el evento se guarda en el servidor (servidor/avisos.js) cifrado con esa clave, que va detrás
+   de # y por eso nunca le llega. Si no se puede guardar, se usa el enlace largo de siempre, con el evento dentro (…#d=…).
+   La página que abre el invitado es InvitacionCalendario/invitacion.html; en la web de la app va copiada como i/index.html.
+   La del repositorio InvitacionCalendario sirve para los enlaces largos. Todos los enlaces de antes siguen valiendo. */
 (function () {
     'use strict';
     const LOGO = 'movil/icon-192.png', calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,6 +73,40 @@
         o.c = bgColorName;
         return b64uEnc(JSON.stringify(o));
     };
+    // ===== Enlace corto =====
+    const LONG = inviteWebBase, PAGE = new URL('i/', location.href.split(/[?#]/)[0]).href, HERE = 'mInvPage';
+    const SHORT = /(?:\/i\/(?:index\.html)?#|[#?&]i=)([A-Za-z0-9_-]{16})(?![A-Za-z0-9_-])/;
+    const b64 = (buf) => { let s = ''; new Uint8Array(buf).forEach((b) => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+    const sha = (t) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    const planId = async (c) => b64(await sha('plan|' + c)).slice(0, 22);   // igual que en invitacion.html
+    const planKey = async (c, use) => crypto.subtle.importKey('raw', await sha('clave|' + c), 'AES-GCM', false, [use]);
+    // La clave sale de la semilla y del número del evento: el mismo evento tiene siempre el mismo enlace, y al volver a enviarlo se actualiza
+    async function shortLink(id, ev) {
+        if (LONG() !== DEFAULT_INVITE_PAGE) return '';   // página propia: puede que no entienda los enlaces cortos
+        if (read(HERE) !== '1') {   // que la página esté ya subida
+            const r = await fetch(PAGE, { method: 'HEAD', cache: 'no-store' });
+            if (!r.ok) return '';
+            write(HERE, '1');
+        }
+        const c = (await derive('c', id)).slice(0, 16), iv = crypto.getRandomValues(new Uint8Array(12));
+        const box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await planKey(c, 'encrypt'), new TextEncoder().encode(b64uDec(invitePayload(ev)))));
+        const all = new Uint8Array(12 + box.length);
+        all.set(iv); all.set(box, 12);
+        const r = await post('/plan', { i: await planId(c), s: await derive('p', id), d: b64(all), hasta: until(byId(id) || ev) });
+        return r.ok ? PAGE + '#' + c : '';
+    }
+    // Deja cualquier enlace como uno largo, que es lo que lee parse(). null: ya no existe
+    async function expand(text) {
+        const m = SHORT.exec(text);
+        if (!m) return text;
+        const r = await post('/plan/ver', { i: await planId(m[1]) });
+        if (r.nada) return null;
+        if (!r.d) throw new Error(r.error || 'sin datos');
+        const all = Uint8Array.from(atob(r.d.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
+        const plan = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await planKey(m[1], 'decrypt'), all.slice(12));
+        const said = /[?#&]q=[A-Za-z0-9_-]{16,64}&r=[01]/.exec(text);
+        return '#d=' + b64(plan) + (said ? '&' + said[0].slice(1) : '');
+    }
     // De un enlace, de un mensaje entero que lo lleve o de los de antes. null si no hay invitación
     function parse(text) {
         const m = /[?#&]d=([A-Za-z0-9_-]+)/.exec(String(text));
@@ -106,12 +142,14 @@
     let mine = json(MINE);
     const keep = () => write(MINE, JSON.stringify(mine));
     const byId = (id) => events.find((e) => e.id === Number(id));
-    async function keys(id) {
-        if (mine[id]) return mine[id];
+    async function derive(kind, id) {
         let seed = read(SEED);
         if (!CODE.test(seed || '')) { seed = random(18); write(SEED, seed); }
-        const make = async (kind) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seed + '|' + kind + '|' + id))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        const k = (await make('k')).slice(0, 20), s = await make('s');
+        return b64(await sha(seed + '|' + kind + '|' + id));
+    }
+    async function keys(id) {
+        if (mine[id]) return mine[id];
+        const k = (await derive('k', id)).slice(0, 20), s = await derive('s', id);
         return { k, s, on: false, l: [] };
     }
     const post = (path, o) => fetch(SERVER + path, { method: 'POST', body: JSON.stringify(o), keepalive: true }).then((r) => r.json());
@@ -193,7 +231,7 @@
         return lines.join('\n') + (ev.__k ? '\n\nDime si vienes y añádelo a tu calendario:\n' : '\n\nAñádelo a tu calendario:\n') + link;
     }
     // Para el QR se deja fuera la descripción: con menos texto se lee mejor
-    const qrOf = (ev) => window.mQr(inviteLinkFor(Object.assign({}, ev, { description: '' })));
+    const qrOf = (ev, link) => window.mQr(SHORT.test(link) ? link : inviteLinkFor(Object.assign({}, ev, { description: '' })));
     function drawQr(ctx, grid, x, y, size) {
         const n = grid.length, s = Math.floor(size / n), o = Math.floor((size - s * n) / 2);
         ctx.fillStyle = '#111114';
@@ -219,8 +257,8 @@
         return out;
     }
     // La invitación como imagen, para mandarla con el logo y el código QR
-    async function picture(ev) {
-        const W = 1080, d = details(ev), logo = await image(LOGO), grid = qrOf(ev), color = (bgColors[bgColorName] || bgColors.azul).color2;
+    async function picture(ev, link) {
+        const W = 1080, d = details(ev), logo = await image(LOGO), grid = qrOf(ev, link), color = (bgColors[bgColorName] || bgColors.azul).color2;
         try { await Promise.all([500, 700].map((w) => document.fonts.load(w + ' 40px Nunito'))); } catch (e) { }
         const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), font = (w, s) => { ctx.font = w + ' ' + s + 'px Nunito, -apple-system, sans-serif'; };
         cv.width = W;
@@ -315,8 +353,7 @@
             if (nameIn.hidden) return;
             write(NAME, nameIn.value.trim() || null);
             nameIn.hidden = true; nameBtn.hidden = false;
-            paintName(); link = inviteLinkFor(ev); prepare();
-            if (box.classList.contains('m-qr-on')) paintQr();
+            paintName(); relink();
         };
         nameIn.addEventListener('blur', named);
         nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); named(); } });
@@ -346,13 +383,26 @@
         if (mine[saved.id]) refresh();
 
         // La imagen se prepara al abrir: el iPhone solo deja compartir justo después del toque
-        let link = inviteLinkFor(ev), pic = null, turn = 0;
+        let link = inviteLinkFor(ev), pic = null, turn = 0, asked = 0;
         const prepare = () => {
             const me = ++turn;
             pic = null;
-            picture(ev).then((b) => { if (b && me === turn) pic = new File([b], 'Invitacion.png', { type: 'image/png' }); }).catch((e) => console.error(e));
+            picture(ev, link).then((b) => { if (b && me === turn) pic = new File([b], 'Invitacion.png', { type: 'image/png' }); }).catch((e) => console.error(e));
         };
-        prepare();
+        // Mientras se guarda para tener el enlace corto (medio segundo), los botones esperan; si no se puede, sale el largo
+        async function relink() {
+            const me = ++asked, wait = (on) => { box.classList.toggle('m-inv-wait', on); box.setAttribute('aria-busy', String(on)); };
+            link = inviteLinkFor(ev);
+            if (key) {
+                wait(true);
+                const got = await Promise.race([shortLink(saved.id, ev).catch((e) => { console.warn('Enlace corto:', e); return ''; }), new Promise((ok) => setTimeout(ok, 4000, ''))]);
+                if (me !== asked) return;
+                if (got) link = got;
+                wait(false);
+            }
+            prepare();
+            if (box.classList.contains('m-qr-on')) paintQr();
+        }
         const text = () => message(ev, link), flat = () => text().replace('*' + ev.title + '*', '«' + ev.title + '»');
 
         const share = (data, instead) => navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') instead(); });
@@ -378,7 +428,7 @@
             if (navigator.share && navigator.canShare && navigator.canShare({ files })) share({ files }, save); else save();
         });
         const paintQr = () => {
-            const grid = qrOf(ev), cv = q('canvas');
+            const grid = qrOf(ev, link), cv = q('canvas');
             if (!grid) return false;
             const s = Math.max(4, Math.ceil(600 / grid.length));
             cv.width = cv.height = grid.length * s;
@@ -401,8 +451,9 @@
             more.setAttribute('aria-expanded', String(open)); web.inert = !open;
             if (open) setTimeout(() => box.scrollTo({ top: box.scrollHeight, behavior: calm.matches ? 'auto' : 'smooth' }), 260);
         });
-        page.addEventListener('input', () => { setInviteWebBase(page.value); link = inviteLinkFor(ev); if (box.classList.contains('m-qr-on')) paintQr(); });
-        page.addEventListener('change', prepare);
+        page.addEventListener('input', () => { setInviteWebBase(page.value); asked++; link = inviteLinkFor(ev); });
+        page.addEventListener('change', relink);
+        relink();
     };
 
     // Los invitados de un evento: desde el evento, la campanita o una notificación
@@ -472,9 +523,24 @@
             '<button type="button" class="m-inv-soft m-inv-get"><i class="fas fa-paste"></i><span>Pegar</span></button></div><p class="m-inv-note" role="status"></p><div class="m-inv-got"></div>');
         const q = (s) => box.querySelector(s), area = q('textarea'), say = q('.m-inv-note'), out = q('.m-inv-got');
         q('.m-inv-paste').hidden = !!text;
-        const show = (t) => {
-            const inv = parse(t);
+        let turn = 0;
+        const show = async (t) => {
+            const me = ++turn;
             out.replaceChildren();
+            if (SHORT.test(t)) {
+                say.textContent = 'Abriendo la invitación…';
+                try { t = await expand(t); } catch (e) {
+                    console.warn('Invitación:', e);
+                    if (me !== turn) return;
+                    say.textContent = 'No se ha podido abrir. Comprueba la conexión.';
+                    const again = el('button', 'm-inv-send', 'Reintentar'), was = t;
+                    again.type = 'button'; again.addEventListener('click', () => show(was)); out.append(again);
+                    return;
+                }
+                if (me !== turn) return;
+                if (t === null) { say.textContent = 'Esta invitación ya no está disponible. Pide que te la envíen otra vez.'; return; }
+            }
+            const inv = parse(t);
             say.textContent = inv || !t.trim() ? '' : 'Aquí no hay ninguna invitación. Copia el enlace entero, sin cortarlo.';
             if (inv) { q('.m-inv-paste').hidden = true; q('h2').textContent = 'Te han invitado'; area.blur(); preview(inv, out, say, close); }
         };
@@ -540,7 +606,7 @@
     window.importInviteLink = (url) => openReceived(String(url));
     function fromAddress() {
         const all = location.hash + location.search;
-        if (!/[#?&]d=[A-Za-z0-9_-]+/.test(all)) return;
+        if (!/[#?&]d=[A-Za-z0-9_-]+/.test(all) && !SHORT.test(all)) return;
         try { history.replaceState(null, '', location.pathname); } catch (e) { }
         openReceived(all);
     }

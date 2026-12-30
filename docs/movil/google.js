@@ -16,15 +16,26 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
     const write = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { } };
 
-    // conf: la conexión de este dispositivo { on, id, email, gname, gphoto, token, exp, at }
+    // conf: la conexión de este dispositivo { on, id, email, gname, gphoto, token, exp, refresh, at, asked, why, week }
+    //    token dura una hora; refresh (solo si se entró con el servidor) sirve para pedir otro sin volver a entrar
+    //    why: por qué hay que volver a entrar (solo si no hay refresh); week: Google cierra la sesión cada 7 días («Testing»)
     let conf = read(CONF) || {};
-    const saveConf = () => write(CONF, conf);
+    // La app puede estar abierta a la vez en otra ventana, o seguir viva la de antes al volver de Google: la que no sabe
+    // que ya se ha entrado no puede guardar encima, o se perdería el permiso duradero y habría que entrar otra vez.
+    function adopt() {
+        const was = read(CONF) || {};
+        if (conf.on && !was.on) { conf = {}; return; }   // se ha cerrado la sesión en otra ventana
+        if (!conf.on || was.id !== conf.id) return;
+        if (was.refresh && was.refresh !== conf.refresh) { conf.refresh = was.refresh; conf.week = was.week; delete conf.why; }
+        if (was.token && (was.exp || 0) > (conf.exp || 0)) { conf.token = was.token; conf.exp = was.exp; }
+    }
+    const saveConf = (own) => { if (!own) adopt(); write(CONF, conf); };   // own: lo de aquí manda (entrar, salir, permiso retirado)
     // S: lo que este dispositivo sabe de cada elemento { acct, email, md5, dirty, fresh, profile, devices, marks: { events: { id: { t, h } | { t, d: 1 } } } }
     //    t = cuándo se cambió, h = huella de su contenido, d = borrado. Viaja DENTRO de los datos guardados: así nunca van
     //    por un lado los eventos y por otro sus marcas (un cierre a medias se leería como un borrado).
     let S = (window.store.loadSync() || {}).google || null;
     const newMarks = () => ({ acct: conf.id, email: conf.email, profile: [], devices: [], marks: null, fresh: true });   // fresh: aún no se ha unido nunca con lo de Drive
-    let problem = '', running = null, again = false, applying = false, leaving = false, timer = null, nudged = false, rev = 0;
+    let problem = '', running = null, again = false, applying = false, leaving = false, timer = null, rev = 0;
 
     // ===== Contenido: colecciones, huellas y marcas =====
     const COLS = ['events', 'categories', 'folders', 'files', 'templates', 'places', 'settings', 'profile', 'devices'];
@@ -283,8 +294,15 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
     async function api(path, opt) {
         const o = Object.assign({ cache: 'no-store' }, opt);
         o.headers = Object.assign({ Authorization: 'Bearer ' + conf.token }, o.headers);
-        const r = await fetch(/^https:/.test(path) ? path : 'https://www.googleapis.com/' + path, o);
-        if (r.status === 401) { conf.token = null; saveConf(); throw Object.assign(new Error('Google pide que vuelvas a entrar.'), { expired: true }); }
+        const go = () => fetch(/^https:/.test(path) ? path : 'https://www.googleapis.com/' + path, o);
+        let r = await go();
+        if (r.status === 401 && conf.refresh) {   // caducó antes de tiempo: se renueva y se repite una vez
+            conf.token = null; saveConf(true);
+            const again = await renew();
+            if (again === null) throw Object.assign(new Error(LATER), { shown: true });
+            if (again) { o.headers.Authorization = 'Bearer ' + conf.token; r = await go(); }
+        }
+        if (r.status === 401) { conf.token = null; saveConf(true); throw Object.assign(new Error('Google pide que vuelvas a entrar.'), { expired: true }); }
         if (!r.ok) throw Object.assign(new Error(await explain(r)), { shown: true });
         return r;
     }
@@ -370,6 +388,19 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
     // ===== Entrar con Google =====
     // Se va a la página de Google y se vuelve, en lugar de abrir una ventana: en la app instalada del iPhone las ventanas no pueden devolver el permiso
     const home = () => new URL('./', location.href.split(/[?#]/)[0]).href;
+    // Con el servidor de avisos (servidor/avisos.js, con la clave GOOGLE_SECRET puesta) la sesión se renueva sola. Sin él,
+    // Google solo da permiso para una hora y en el iPhone hay que volver a tocar «Sincronizar» cada vez.
+    const LATER = 'No se ha podido renovar la sesión de Google. Se volverá a intentar';
+    async function server(path, body, ms) {   // null: no contesta
+        for (let i = 0; i < 50 && window.PUSH_SERVER === undefined; i++) await new Promise((ok) => setTimeout(ok, 100));   // push.js se carga después de este archivo
+        const url = (window.PUSH_SERVER || '').trim().replace(/\/+$/, '');
+        if (!url) return null;
+        const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+        try { return await (await fetch(url + path, Object.assign({ signal: stop.signal, cache: 'no-store' }, body ? { method: 'POST', body: JSON.stringify(body) } : {}))).json(); }
+        catch (e) { return null; }
+        finally { clearTimeout(t); }
+    }
+    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     function authUrl(state, extra) {
         const p = Object.assign({ client_id: window.GOOGLE_CLIENT_ID.trim(), redirect_uri: home(), response_type: 'token', scope: SCOPES, state }, extra);
         return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(p);
@@ -380,19 +411,43 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         if (!navigator.onLine) { showToast('Necesitas conexión para entrar en Google'); return; }
         window.dispatchEvent(new Event('beforeunload'));   // la app guarda lo que tenga pendiente
         await window.store.flush();
-        const state = newState();
-        write(STATE, { state, t: Date.now() });
-        location.assign(authUrl(state, conf.on && conf.email ? { login_hint: conf.email } : { prompt: 'select_account' }));
+        const state = newState(), who = conf.on && conf.email ? { login_hint: conf.email } : { prompt: 'select_account' };
+        // Si el servidor tarda, se insiste: entrar sin él deja un permiso de una hora y mañana habría que repetirlo
+        const end = busyStart('Conectando con Google…', 600);
+        let s = null;
+        for (let i = 0; i < 3 && !s; i++) { if (i) await new Promise((ok) => setTimeout(ok, 800)); s = await server('/google', null, 5000); }
+        end();
+        if (s && s.listo) {
+            // «consent»: Google solo da el permiso duradero cuando enseña la pantalla de permisos
+            const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
+            Object.assign(who, {
+                response_type: 'code', access_type: 'offline', prompt: who.prompt ? who.prompt + ' consent' : 'consent',
+                code_challenge: b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))), code_challenge_method: 'S256'
+            });
+            write(STATE, { state, t: Date.now(), verifier });
+        } else write(STATE, { state, t: Date.now() });
+        location.assign(authUrl(state, who));
     }
     function takeToken(back) {
         conf.token = back.access_token;
         conf.exp = Date.now() + (Number(back.expires_in) || 3600) * 1000;
+        if (back.refresh_token) { conf.refresh = back.refresh_token; conf.week = back.semana ? 1 : 0; delete conf.why; }
     }
     const valid = () => !!conf.token && conf.exp - Date.now() > MIN;
-    // Chrome y Edge pueden renovar el permiso sin preguntar. Safari no lo permite: allí hay que tocar «Sincronizar»
+    // Sin servidor, Chrome y Edge pueden renovar el permiso sin preguntar. Safari no lo permite: allí hay que tocar «Sincronizar»
     const canRenew = /Chrome\//.test(navigator.userAgent) && window.top === window;
     let renewAfter = 0;
-    function renew() {
+    // true: renovado; false: hay que volver a entrar; null: ahora no se puede, se reintenta más tarde
+    async function renew() {
+        if (conf.refresh) {
+            const r = await server('/google/renovar', { r: conf.refresh }, 10000);
+            if (r && r.access_token) { takeToken(r); saveConf(true); return true; }
+            if (!r || !r.caducado) return null;
+            delete conf.refresh; conf.why = conf.week ? 'semana' : 'retirado'; saveConf(true);   // se retiró el permiso, o lleva seis meses sin usarse
+        }
+        return renewHidden();
+    }
+    function renewHidden() {
         if (!canRenew || !conf.email || Date.now() < renewAfter) return Promise.resolve(false);
         return new Promise((done) => {
             const f = document.createElement('iframe'), state = newState();
@@ -400,7 +455,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
             const on = (e) => {
                 const b = e.origin === location.origin && e.source === f.contentWindow && e.data && e.data.mGoogle;
                 if (!b || b.state !== state) return;
-                if (b.access_token) { takeToken(b); saveConf(); }
+                if (b.access_token) { takeToken(b); saveConf(true); }
                 finish(!!b.access_token);
             };
             const t = setTimeout(() => finish(false), 8000);
@@ -414,6 +469,11 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         const sent = read(STATE);
         write(STATE, null);
         if (!sent || sent.state !== back.state || Date.now() - sent.t > 60 * MIN) return false;
+        if (back.code && sent.verifier) {
+            let r = null;
+            for (let i = 0; i < 3 && !r; i++) r = await server('/google/entrar', { code: back.code, verifier: sent.verifier }, 15000);
+            back = r && r.access_token ? r : { error: 'el servidor no responde' };
+        }
         if (!back.access_token) { showToast(back.error === 'access_denied' ? 'No has dado permiso: no se ha conectado nada' : 'Google no ha dejado entrar (' + String(back.error || 'sin respuesta').slice(0, 40) + ')'); return false; }
         if (!String(back.scope || '').split(' ').includes(SCOPE)) { showToast('Falta marcar la casilla de Google Drive. Vuelve a intentarlo.'); return false; }
         const old = Object.assign({}, conf);
@@ -421,25 +481,27 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         try {
             const u = await (await api('oauth2/v3/userinfo')).json();
             if (old.on && old.id && old.id !== u.sub) {
-                conf = Object.assign(old, { token: null }); saveConf();
+                conf = Object.assign(old, { token: null }); saveConf(true);
                 showToast('Has elegido otra cuenta. Este dispositivo sincroniza con ' + old.email);
                 return false;
             }
             Object.assign(conf, { id: u.sub, email: u.email || '', gname: String(u.name || '').slice(0, 60) });
             loadGooglePhoto(u.picture, u.sub);
         } catch (e) {
-            conf = Object.assign(old, { token: null }); saveConf();
+            conf = Object.assign(old, { token: null }); saveConf(true);
             showToast(e.shown ? e.message : 'No se ha podido conectar con Google Drive. Vuelve a intentarlo.');
             return false;
         }
         if (S && S.acct !== conf.id && (events.length || files.length || folders.length || templates.length || (window.mNotes && window.mNotes.list.length))) {
             const what = await askOther();
-            if (!what) { conf = {}; saveConf(); return false; }
+            if (!what) { conf = {}; saveConf(true); return false; }
             if (what === 'clean') await clean();
         }
         conf.on = true;
         if (!S || S.acct !== conf.id) S = newMarks();
-        saveConf();
+        if (!conf.refresh) conf.why = 'servidor';
+        delete conf.asked;
+        saveConf(true);
         return true;
     }
     // En este dispositivo hay datos de otra cuenta: no se mezclan sin preguntar
@@ -459,19 +521,24 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         } catch (e) { }
         if (conf.id === id) { conf.gphoto = v; saveConf(); paint(); }
     }
-    function nudge() {   // un solo aviso cada vez que se abre la app
-        if (nudged) return;
-        nudged = true;
-        showToast(S && S.dirty ? 'Tienes cambios sin subir a Google' : 'Toca para ponerte al día con Google', 'ok', { label: 'Sincronizar', fn: login });
+    function nudge() {   // como mucho una vez al día: en Ajustes se ve siempre que falta sincronizar
+        if (Date.now() - (conf.asked || 0) < DAY) return;
+        conf.asked = Date.now(); saveConf();
+        showToast(conf.why === 'semana' ? 'Google ha cerrado la sesión: la app sigue en «Testing»' : canRenew ? 'Entra otra vez en Google para seguir al día' : 'Entra una vez más en Google. Después se renovará sola', 'ok', { label: 'Entrar', fn: login });
     }
 
     // ===== Cuándo se sincroniza =====
     function schedule(ms) { clearTimeout(timer); timer = setTimeout(() => sync(false), ms); }
     async function run(manual) {
+        adopt();
         if (!conf.on) return;
         if (!S) S = newMarks();   // el navegador borró los datos: se recuperan de Drive
         if (!navigator.onLine) { problem = 'Sin conexión: se hará al recuperarla'; if (manual) showToast('Sin conexión. Tus cambios se subirán al recuperarla.'); return; }
-        if (!valid() && (manual || !(await renew()))) { if (manual) return login(); nudge(); return; }
+        if (!valid()) {
+            const ok = manual && !conf.refresh ? false : await renew();
+            if (ok === null) { problem = LATER; if (manual) showToast(LATER + '.'); return; }
+            if (!ok) { problem = ''; if (manual) return login(); nudge(); return; }
+        }
         const end = manual ? busyStart('Sincronizando…', 0) : null;
         try {
             const ok = await round(manual);
@@ -495,12 +562,12 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         paint();
         return running;
     }
-    let seen = Date.now();
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { seen = Date.now(); if (S && S.dirty && valid()) sync(false); return; }
-        if (Date.now() - seen > 30 * MIN) nudged = false;
+        if (document.hidden) { if (S && S.dirty && valid()) sync(false); return; }
         if (conf.on) schedule(600);
     });
+    window.addEventListener('storage', (e) => { if (e.key === CONF) { adopt(); paint(); } });   // se ha entrado o salido en otra ventana
+    window.addEventListener('pageshow', (e) => { if (e.persisted && conf.on) schedule(300); });   // al volver de Google con «Atrás»
     window.addEventListener('online', () => { if (conf.on) schedule(1000); });
     setInterval(() => { if (conf.on && !document.hidden && navigator.onLine && !running) sync(false); }, MIN);
 
@@ -510,7 +577,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         let safe = !!S && !S.dirty;
         try {
             if (running) await running;
-            if (S && valid() && navigator.onLine) {   // última subida, y este dispositivo sale de la lista
+            if (S && navigator.onLine && (valid() || (conf.refresh && await renew()))) {   // última subida, y este dispositivo sale de la lista
                 leaving = true;
                 const last = round(false);
                 running = last.catch(() => 0).then(() => { running = null; });
@@ -519,19 +586,19 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
             }
             if (clear && !safe) { showToast('No se ha borrado nada: hay cambios sin subir. Sincroniza y vuelve a intentarlo.'); return; }
             clearTimeout(timer);
-            conf = {}; saveConf(); problem = '';
+            conf = {}; saveConf(true); problem = '';
             if (clear) await clean();
         } finally { end(); paint(); }
         showToast('Sesión cerrada', 'ok');
     }
     async function eraseCloud() {
-        if (!valid()) return login();
+        if (!valid() && !(conf.refresh && await renew())) return login();
         const end = busyStart('Eliminando…', 0);
         try {
             if (running) await running;
             clearTimeout(timer);
             for (const f of await listFiles()) await remove(f.id);
-            conf = {}; saveConf(); problem = ''; S = null;
+            conf = {}; saveConf(true); problem = ''; S = null;
             keep();
             showToast('Datos eliminados de Google Drive', 'ok');
         } catch (e) { showToast(e.shown ? e.message : 'No se ha podido eliminar todo. Vuelve a intentarlo.'); }
@@ -554,7 +621,7 @@ window.GOOGLE_CLIENT_ID = '363123434678-psbejviof4ithqf2asu0staq6bto8u16.apps.go
         state: () => ({
             on: !!conf.on, email: conf.email || '', name: own('name') || conf.gname || (conf.email || '').split('@')[0], photo: own('photo') || conf.gphoto || '',
             ownPhoto: !!own('photo'), since: own('since') || 0, devices: (S && S.devices) || [], device: deviceId(), at: conf.at || 0,
-            busy: !!running, problem, dirty: !!(S && S.dirty), expired: !valid() && !canRenew
+            busy: !!running, problem, dirty: !!(S && S.dirty), expired: !valid() && !canRenew && !conf.refresh, auto: !!conf.refresh, week: !!conf.week, why: conf.why || ''
         }),
         login, signOut, eraseCloud, dropDevice, setName: (v) => setProfile('name', v), setPhoto: (v) => { if (!v || isPhoto(v)) setProfile('photo', v); },
         sync: () => { if (running) running.then(() => sync(true)); else sync(true); }
