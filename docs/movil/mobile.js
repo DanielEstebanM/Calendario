@@ -3328,7 +3328,7 @@ window.mEmpty = function (icon, title, text, action, fn) {
         chips.forEach((c, i) => {
             const a = was.get(now[i]), b = c.getBoundingClientRect();
             if (!a) c.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 60, easing: EASE, fill: 'backwards' });
-            else if (a.left !== b.left || a.top !== b.top) c.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px)' }, { transform: 'none' }], { duration: 260, easing: EASE });
+            else if (a.left !== b.left || a.top !== b.top) c.animate([{ transform: 'translate(' + (a.left - b.left) / (c.currentCSSZoom || 1) + 'px,' + (a.top - b.top) / (c.currentCSSZoom || 1) + 'px)' }, { transform: 'none' }], { duration: 260, easing: EASE });
         });
         const none = list.querySelector('.event-docs-empty');
         if (none) none.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
@@ -4030,11 +4030,12 @@ window.mQr = (function () {
     function look(list) {   // cada tarjeta: su sitio dentro de la lista y si está hecha
         const box = list.on() && list.box();
         if (!box || !box.offsetWidth) return null;
-        const b = box.getBoundingClientRect(), all = new Map();
+        const b = box.getBoundingClientRect(), all = new Map(), Z = box.currentCSSZoom || 1;   // en el PC los paneles van algo reducidos
         box.querySelectorAll(list.items).forEach((el) => {
             if (el.classList.contains('m-fx-ghost')) return;
             const r = el.getBoundingClientRect(), k = seen(r, b) || r.height ? list.key(el) : '';
-            if (k && !all.has(k)) all.set(k, { el, x: r.left - b.left + box.scrollLeft, y: r.top - b.top + box.scrollTop, w: r.width, h: r.height, show: seen(r, b) && r.right > b.left + 4, done: isDone(el), head: isHead(el) });
+            const on = k && seen(r, b), c = on && getComputedStyle(el);
+            if (k && !all.has(k)) all.set(k, { el, bg: c ? c.backgroundImage + ' center ' + c.backgroundColor : 'none', x: (r.left - b.left) / Z + box.scrollLeft, y: (r.top - b.top) / Z + box.scrollTop, w: r.width / Z, h: r.height / Z, show: seen(r, b) && r.right > b.left + 4, done: isDone(el), head: isHead(el) });
         });
         return { box, all };
     }
@@ -4065,13 +4066,13 @@ window.mQr = (function () {
         box.appendChild(g);
         return g;
     }
-    // La copia va encima mientras se desvanece: su check se veía como una raya sobre el nuevo. Se le abre un hueco justo ahí
-    function hole(g) {
-        const b = g.querySelector('.event-actions > .event-action-btn');
-        if (!b) return;
-        const c = g.getBoundingClientRect(), r = b.getBoundingClientRect(), R = r.width / 2 + 1;
-        const m = 'radial-gradient(circle at ' + (r.left - c.left + r.width / 2).toFixed(1) + 'px ' + (r.top - c.top + r.height / 2).toFixed(1) + 'px, transparent ' + R + 'px, #000 ' + (R + .5) + 'px)';
-        g.style.webkitMaskImage = m; g.style.maskImage = m;
+    // Al marcar, el color anterior se desvanece DETRÁS del contenido. Antes se ponía encima una copia de la tarjeta y recortaba el check mientras crecía
+    function fade(n, o) {
+        const v = document.createElement('span');
+        v.className = 'm-fx-veil'; v.setAttribute('aria-hidden', 'true');
+        if (n.done) { v.style.background = o.bg; v.style.backgroundSize = 'cover'; }
+        n.el.classList.add('m-fx-under'); n.el.prepend(v);
+        run(v, [{ opacity: 1 }, { opacity: 0 }], { duration: INK, easing: 'ease', fill: 'both' }, () => { v.remove(); n.el.classList.remove('m-fx-under'); });
     }
     const run = (el, frames, opt, end) => {
         const a = el.animate(frames, Object.assign({ fill: 'backwards', easing: EASE }, opt));
@@ -4088,7 +4089,7 @@ window.mQr = (function () {
         if (getComputedStyle(t).display !== 'inline') {
             const r = document.createRange(); r.selectNodeContents(t);
             const tops = []; [...r.getClientRects()].forEach((q) => { if (!tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top); });
-            w = Math.min(t.clientWidth, r.getBoundingClientRect().width) + 'px';
+            w = Math.min(t.clientWidth, r.getBoundingClientRect().width / (t.currentCSSZoom || 1)) + 'px';
             const h = t.clientHeight, line = parseFloat(getComputedStyle(t).lineHeight) || h;
             n = Math.max(1, Math.min(tops.length, Math.round(h / line)));
             if (n > 1) {    // nombre en varias líneas: una raya por línea
@@ -4132,9 +4133,8 @@ window.mQr = (function () {
         });
         // Hecho o pendiente: el aspecto anterior se funde con el nuevo, se dibuja la raya y la tarjeta viaja a su sitio
         turned.filter(([o, n]) => o.show || n.show).forEach(([o, n]) => {
-            const dx = n.x - o.x, dy = n.y - o.y, far = Math.abs(dy) > 1, g = ghost(box, o);
-            hole(g);
-            run(g, [{ opacity: 1 }, { opacity: 0 }], { duration: INK, easing: 'ease', fill: 'both' }, () => g.remove());
+            const dx = n.x - o.x, dy = n.y - o.y, far = Math.abs(dy) > 1;
+            fade(n, o);
             if (n.done) strike(n.el, 40);
             if (far) {
                 n.el.classList.add('m-fx-move');

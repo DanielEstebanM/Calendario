@@ -2270,6 +2270,9 @@ html:not(.m-in)::before { content: ''; position: fixed; inset: 0; z-index: 21474
 /* ===== Eventos que se marcan como hechos o se borran (las mueve el final de mobile.js) ===== */
 .m-fx-ghost { position: absolute !important; margin: 0 !important; pointer-events: none !important; box-sizing: border-box !important; z-index: 3; transition: none !important; animation: none !important; }
 .m-fx-move { position: relative; z-index: 2; }
+.m-fx-under { isolation: isolate; }
+.m-fx-under:not([class*="agenda"]) { position: relative; }
+.m-fx-under > .m-fx-veil { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-pick); pointer-events: none; }
 /* La raya se dibuja de izquierda a derecha; al acabar queda la de siempre */
 html body .m-fx-strike.m-fx-strike:not(#_#_) { text-decoration-color: transparent !important; background-image: linear-gradient(currentColor, currentColor) !important; background-position: 0 56% !important; background-repeat: no-repeat !important; background-size: 0 1.5px; }
 
@@ -2771,7 +2774,7 @@ html body #eventModal .m-cat-tools i { margin: 0; line-height: 1; color: inherit
     html body #eventModal .m-loc-foot { font-size: 13px; }
 
     /* Editar categoría */
-    html body .modal .icon-chip { min-height: 44px; font-size: 15px; }
+    html body .modal .icon-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; }
     html body .modal .appearance-option { font-size: 16px; }
     html body .modal :is(.icon-count, .icon-picker-more), html body #editCategoryModal .icon-upload-container small { font-size: 14px; }
 
@@ -2918,3 +2921,22 @@ html body .left-menu .left-menu-icon.m-peek i:not(#_) { color: var(--m-ink) !imp
 /* «Documentos» es el nombre más largo: su botón es algo más ancho, para que no toque las curvas del recuadro */
 html body .left-menu #menuDocuments.left-menu-icon { flex-grow: 1.25; }
 html body .left-menu .left-menu-icon.left-menu-icon { margin: 0 1px; }
+
+/* ===== Submenú «+» de un documento: más ancho, para que quepa «Reemplazar todo», y con las medidas del resto de la app (30/12) ===== */
+html body #docFormatBar#docFormatBar .doc-align-menu.doc-tools-menu { width: min(328px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px; border-radius: 26px; max-height: calc(100dvh - 190px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+html body #docFormatBar .doc-tools-menu .tools-view { gap: 6px; }
+html body #docFormatBar .doc-tools-menu .tools-title { padding: 8px 6px 2px; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--m-ink2); opacity: 1; }
+html body #docFormatBar .doc-tools-menu .tools-title:first-child { padding-top: 0; }
+html body #docFormatBar .doc-tools-menu .tools-row { gap: 6px; padding: 0; }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu button { width: 100%; height: 46px; padding: 0 12px; border-radius: 16px; font-size: 15px; font-weight: 600; color: var(--m-ink); }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu :is(.tools-row, .find-body) button { background: var(--m-f); justify-content: center; }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu button i { opacity: 1; color: var(--m-ink); }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu > .tools-views .tools-view > button { padding: 0 8px; }
+html body #docFormatBar .doc-tools-menu .find-body { gap: 8px; margin: 0; padding: 4px 0 2px; border: 0; }
+html body #docFormatBar .doc-tools-menu .find-body :is(.find-field, .find-actions) { gap: 8px; }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu .find-actions button { flex: 1 1 0; min-width: 0; padding: 0 6px; gap: 8px; white-space: nowrap; }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu .find-actions button span { margin: 0; }
+html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu .find-body button.sq { flex: 0 0 52px; width: 52px; height: 52px; padding: 0; border-radius: 18px; }
+html body #docFormatBar .doc-tools-menu .find-count { right: 14px; font-size: 14px; color: var(--m-ink2); opacity: 1; }
+html body #docFormatBar .doc-tools-menu .find-input-wrap .find-input { padding-right: 58px; }
+html body #docFormatBar .doc-tools-menu .find-hint { padding: 0 6px; font-size: 13px; line-height: 1.35; color: var(--m-ink2); opacity: 1; }

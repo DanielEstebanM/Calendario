@@ -27,6 +27,17 @@
         for (const s of document.styleSheets) if (/css\/styles\.css|movil\/(mobile|selectores)\.css/.test(s.href || '')) try { walk(s); } catch (e) { }
     }
 
+    // Tarjetas de color: al pasar el ratón, velo blanco si el texto es oscuro y negro si es claro. Así el texto siempre se lee mejor
+    const CARD = '.event, .event-item, .upcoming-event-item, .agenda-event-item, .category-option, .sfp-chip.m-cat';
+    document.addEventListener('mouseover', (e) => {
+        const c = on() && e.target.closest && e.target.closest(CARD);
+        if (!c || c.contains(e.relatedTarget)) return;
+        const t = c.querySelector('.event-title, .upcoming-event-item-title, .agenda-event-title, .event-text') || c;
+        const v = (getComputedStyle(t).color.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+        const g = getComputedStyle(c), clear = g.backgroundImage === 'none' && +((g.backgroundColor.match(/rgba\(.*, ([\d.]+)\)/) || [0, 1])[1]) < .5;   // sin color propio: el gris de siempre
+        c.style.setProperty('--pc-v', clear ? 'var(--pc-hov)' : v[0] * .3 + v[1] * .59 + v[2] * .11 < 140 ? 'rgba(255, 255, 255, .24)' : 'rgba(0, 0, 0, .15)');
+    }, true);
+
     // El día abierto queda señalado en el mes
     function mark() {
         document.querySelectorAll('#calendar .m-pc-sel').forEach((x) => x.classList.remove('m-pc-sel'));
@@ -36,12 +47,11 @@
     new MutationObserver(mark).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     ['showDayEvents', 'renderCalendar'].forEach((k) => { const f = window[k]; window[k] = function () { const r = f.apply(this, arguments); mark(); return r; }; });
 
-    // Casillas: el punto de color y el nombre de cada evento, tantos como quepan, y cuántos quedan
+    // Casillas: el nombre entero (se corta donde acabe el sitio) y tantos eventos como quepan
     const chip = window.createEventChip;
     window.createEventChip = function (ev, text) {
         const el = chip.call(this, ev, on() ? ev.title : text);
         if (on()) {
-            el.style.setProperty('--c', el.style.backgroundColor || '#999');
             el.title = ev.title + (ev.startTime ? ' · ' + ev.startTime.slice(0, 5) + (ev.endTime ? ' a ' + ev.endTime.slice(0, 5) : '') : '');
         }
         return el;
@@ -50,26 +60,19 @@
     window.createDayElement = function () {
         const el = cellOf.apply(this, arguments);
         if (!on()) return el;
-        const box = el.querySelector('.events-container'), more = el.querySelector('.extra-events-indicator'), fest = el.querySelector('.holiday-tag');
+        const more = el.querySelector('.extra-events-indicator'), fest = el.querySelector('.holiday-tag');
         if (fest) el.title = fest.textContent;
-        if (more && box) {
-            const t = document.createElement('span');
-            let left = more.querySelectorAll('.event-dot').length + (parseInt((more.querySelector('.additional-count') || {}).textContent, 10) || 0);
-            if (box.children.length > 1) { box.lastElementChild.remove(); left++; }
-            t.className = 'm-more'; t.textContent = left + ' más';
-            more.remove(); box.appendChild(t);
-        }
+        if (more) el.querySelector('.day-header').append(more);   // los que no caben, junto al número
         return el;
     };
     function rows() {
         const cell = document.querySelector('#calendar .calendar-day');
-        const n = on() && cell && !isSearchMode ? Math.max(1, Math.min(9, Math.floor((cell.clientHeight - 14 - 22 - 3) / 23))) : 3;
-        if (n !== SPAN_MAX_ROWS) { SPAN_MAX_ROWS = n; renderCalendar(); }
+        const n = on() && cell ? Math.max(1, Math.min(9, Math.floor((cell.offsetHeight - 11 - 21 + 3) / 24))) : 3;
+        if (n !== SPAN_MAX_ROWS) { SPAN_MAX_ROWS = n; if (isSearchMode) searchEvents(); else renderCalendar(); }
     }
     let timer = 0;
     const fit = () => { clearTimeout(timer); timer = setTimeout(rows, 120); };
     addEventListener('resize', fit);
-    new MutationObserver(fit).observe(document.querySelector('.calendar-container'), { attributes: true, attributeFilter: ['class'] });
 
     // Al arrastrar un evento a otro día, el panel del día abierto también se pone al día
     const move = window.moveEventByDays;
