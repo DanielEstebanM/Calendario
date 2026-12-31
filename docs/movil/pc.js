@@ -38,6 +38,35 @@
         c.style.setProperty('--pc-v', clear ? 'var(--pc-hov)' : v[0] * .3 + v[1] * .59 + v[2] * .11 < 140 ? 'rgba(255, 255, 255, .24)' : 'rgba(0, 0, 0, .15)');
     }, true);
 
+    // Los iconos de la app van dibujados y centrados en pc.css. El de una categoría puede ser cualquiera de la colección: se dibuja aquí, igual de centrado
+    const drawn = new Set();
+    function centerIcons() {
+        if (!on()) return;
+        categories.forEach((k) => {
+            const m = /^<i[^>]*class=["']([^"']+)/.exec(k.icon || ''), key = m && m[1].split(/\s+/).filter((c) => /^(fi|fa)-/.test(c)).pop();
+            if (!key || drawn.has(key)) return;
+            drawn.add(key);
+            const i = document.createElement('i');
+            i.className = m[1]; i.style.cssText = 'position:fixed;left:-99px;font-size:200px';
+            document.body.append(i);
+            const s = getComputedStyle(i, '::before'), ch = s.content.replace(/^"|"$/g, ''), font = s.fontWeight + ' 200px ' + s.fontFamily;
+            i.remove();
+            if (!ch || s.content === 'none' || s.content === 'normal') return;   // ya está en pc.css
+            document.fonts.load(font, ch).then((f) => {
+                if (!f.length) return;
+                const c = document.createElement('canvas'), x = c.getContext('2d');
+                x.font = font;
+                const t = x.measureText(ch), w = Math.ceil(Math.max(200, t.width)), l = t.actualBoundingBoxLeft, r = t.actualBoundingBoxRight, a = t.actualBoundingBoxAscent, d = t.actualBoundingBoxDescent;
+                c.width = w; c.height = 200; x.font = font;
+                x.fillText(ch, (w + l - r) / 2, (200 + a - d) / 2);
+                const st = document.createElement('style'), url = 'url(' + c.toDataURL() + ') center / 100% 100% no-repeat';
+                st.textContent = 'html.m-pc:not(#_):not(#_):not(#_) body .' + CSS.escape(key) + '::before { content: "" !important; display: inline-block; width: ' + w / 200 + 'em; height: 1em; vertical-align: top; background: currentColor; -webkit-mask: ' + url + '; mask: ' + url + '; }';
+                document.head.append(st);
+            }).catch(() => { drawn.delete(key); });
+        });
+    }
+    centerIcons();
+
     // El día abierto queda señalado en el mes
     function mark() {
         document.querySelectorAll('#calendar .m-pc-sel').forEach((x) => x.classList.remove('m-pc-sel'));
@@ -45,7 +74,46 @@
         if (c) c.classList.add('m-pc-sel');
     }
     new MutationObserver(mark).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    ['showDayEvents', 'renderCalendar'].forEach((k) => { const f = window[k]; window[k] = function () { const r = f.apply(this, arguments); mark(); return r; }; });
+    ['showDayEvents', 'renderCalendar'].forEach((k) => { const f = window[k]; window[k] = function () { const r = f.apply(this, arguments); mark(); centerIcons(); return r; }; });
+
+    // Qué panel hay a la derecha. Si uno sustituye a otro, el anterior se marca (m-pc-out, en pc.css) para que el nuevo lo vaya tapando
+    const SIDES = ['agendaPopup', 'upcomingSidebar', 'documentsSidebar', 'mSettings'].map($), found = $('mSearchList');
+    let side = null, outT = 0;
+    const leave = (x) => {
+        [day, found, ...SIDES].forEach((y) => y.classList.toggle('m-pc-out', y === x));
+        clearTimeout(outT); outT = setTimeout(() => x.classList.remove('m-pc-out'), 520);
+    };
+    // Con el ratón se marca antes de abrir: si no, el anterior ya habría empezado a irse por su cuenta
+    document.addEventListener('click', (e) => {
+        if (!side || !on() || !e.target.closest) return;
+        const b = e.target.closest('.left-menu-icon'), c = e.target.closest('.calendar-day, .m-sr-item');
+        if (b ? b.id !== 'menuAddEvent' && !b.classList.contains('m-sel') : c && side !== day) leave(side);
+    }, true);
+    // Si lo que se cierra dejaba el día detrás, no lo tapa nadie: sale el panel y luego entra el día (m-pc-back)
+    let backT = 0;
+    const back = () => { document.body.classList.add('m-pc-back'); clearTimeout(backT); backT = setTimeout(() => document.body.classList.remove('m-pc-back'), 760); };
+    const swap = () => {
+        const now = on() ? SIDES.find((x) => x.classList.contains('open')) || (dayOpen() ? day : isSearchMode && found.childElementCount ? found : null) : null;
+        if (now === side) return;
+        const gone = side && side.classList.contains('m-pc-out');
+        if (now !== day || gone) { clearTimeout(backT); document.body.classList.remove('m-pc-back'); }
+        // Al cambiar de panel hay un instante en que solo queda el día: el que se está yendo sigue siendo el primero
+        const going = document.querySelector('.m-pc-out');
+        if (now && side && !gone && (!going || going === now)) { if (now === day && side !== found) back(); else leave(side); }
+        side = now;
+    };
+    [document.body, ...SIDES].forEach((x) => new MutationObserver(swap).observe(x, { attributes: true, attributeFilter: ['class'] }));
+    new MutationObserver(swap).observe(found, { childList: true });
+    // Al buscar o filtrar se cierra el día: los resultados salen en su sitio
+    const seek = () => { if (on() && dayOpen() && ($('searchInput').value.trim() || isSearchMode)) hideDay(); };
+    $('searchInput').addEventListener('input', seek);
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.search-filter-pop') && searchContainer.classList.contains('visible') && !sidebarOpen) setTimeout(seek); });
+
+    // Filtros del buscador: cuando el calendario se estrecha o se ensancha, van pegados al buscador en cada paso de la animación
+    const pop = $('searchFilterPop');
+    new ResizeObserver(() => { if (on() && pop.classList.contains('open')) positionSearchFilterPop(); }).observe($('calendarHeader'));
+    // Cerrar el listado del día es una X
+    if (on() && $('mDockHide')) $('mDockHide').firstElementChild.className = 'fas fa-times';
 
     // Casillas: el nombre entero (se corta donde acabe el sitio) y tantos eventos como quepan
     const chip = window.createEventChip;
@@ -95,6 +163,34 @@
         const b = day.querySelector('.event-item[data-event-id="' + x.dataset.eventId + '"] .m-dots-btn');
         if (b) b.click();
     });
+
+    // Agenda: se marca la hora por la que pasa el ratón. Cada hora tiene su recuadro, que aparece al entrar y se apaga al salir
+    const agBody = $('agendaBody');
+    let hour = null, hourKey = '';
+    const unhour = () => {
+        if (hour) { const x = hour; x.classList.remove('on'); setTimeout(() => x.remove(), 320); }
+        agBody.querySelectorAll('.m-pc-h').forEach((x) => x.classList.remove('m-pc-h'));
+        hour = null; hourKey = '';
+    };
+    agBody.addEventListener('mousemove', (e) => {
+        if (!on()) return;
+        const col = e.target.closest('.wk-col'), grid = col || e.target.closest('.agenda-grid');
+        if (!grid || e.target.closest('.agenda-event-item')) { unhour(); return; }
+        const H = AGENDA_HOUR_HEIGHT, n = Math.floor((e.clientY - grid.getBoundingClientRect().top) / H);
+        if (n < 0 || n > 23) { unhour(); return; }
+        const key = (col ? [...col.parentElement.children].indexOf(col) : 'd') + '|' + n;
+        if (key === hourKey && hour.isConnected) return;
+        unhour(); hourKey = key;
+        const layer = col ? null : grid.querySelector('.agenda-events-layer');
+        hour = document.createElement('div');
+        hour.className = 'm-pc-hour';
+        hour.style.cssText = 'top:' + (n * H + 2) + 'px;height:' + (H - 3) + 'px;left:' + (layer ? layer.offsetLeft : 2) + 'px;right:' + (layer ? 8 : 2) + 'px';
+        grid.prepend(hour);
+        const label = col ? grid.parentElement.firstElementChild.children[n] : (grid.querySelectorAll('.agenda-hour-row')[n] || grid).firstElementChild;
+        if (label) label.classList.add('m-pc-h');
+        void hour.offsetWidth; hour.classList.add('on');
+    });
+    agBody.addEventListener('mouseleave', unhour);
 
     // Agenda: en el PC se abre en la última vista usada, y la primera vez en Semana
     const VIEW = 'mPcAgenda', seg = popup.querySelector('.m-ag-seg');

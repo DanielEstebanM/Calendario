@@ -160,15 +160,16 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
     row.innerHTML = '<span class="m-set-tx"><b>Avisos con la app cerrada</b><small></small></span><span class="m-set-switch"></span>';
     sound.after(row);
     let working = false;
+    const pc = document.documentElement.classList.contains('m-pc');   // en ordenador los permisos están en el navegador
     function paint() {
         const blocked = Notification.permission === 'denied', on = isOn() && !blocked;
         row.setAttribute('aria-checked', String(on));
-        row.querySelector('small').textContent = working ? 'Un momento…' : blocked ? 'Bloqueados en los ajustes del móvil'
+        row.querySelector('small').textContent = working ? 'Un momento…' : blocked ? 'Bloqueados en los ajustes del ' + (pc ? 'navegador' : 'móvil')
             : !on ? 'Desactivados en este dispositivo' : failed || !sub ? 'Pendientes de enviar: hace falta conexión' : 'Activados en este dispositivo';
     }
     async function turnOn() {
         if (await Notification.requestPermission() !== 'granted') {
-            showToast('El móvil tiene bloqueados los avisos. Permítelos en los ajustes del móvil, en Notificaciones.');
+            showToast(pc ? 'El navegador tiene bloqueados los avisos. Permítelos en el icono que hay junto a la dirección, en Notificaciones.' : 'El móvil tiene bloqueados los avisos. Permítelos en los ajustes del móvil, en Notificaciones.');
             return;
         }
         sub = await subscribe();
@@ -177,7 +178,7 @@ window.PUSH_SERVER = 'https://avisos.estebanmiranda-daniel.workers.dev';   // di
         await sync(true);
         if (failed) { write(ON, null); throw new Error('sin respuesta'); }
         showConfirmModal({
-            title: 'Avisos activados', message: 'Cierra la app: en uno o dos minutos te llegará un aviso de prueba. El servidor solo recibe las horas, no tus eventos.',
+            title: 'Avisos activados', message: 'Cierra la app' + (pc ? ' y deja el navegador abierto' : '') + ': en uno o dos minutos te llegará un aviso de prueba. El servidor solo recibe las horas, no tus eventos.',
             cancelText: 'Cerrar', deleteText: 'Entendido', variant: 'save'
         });
     }

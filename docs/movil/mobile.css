@@ -2940,3 +2940,16 @@ html body #docFormatBar#docFormatBar .doc-tools-menu.doc-tools-menu .find-body b
 html body #docFormatBar .doc-tools-menu .find-count { right: 14px; font-size: 14px; color: var(--m-ink2); opacity: 1; }
 html body #docFormatBar .doc-tools-menu .find-input-wrap .find-input { padding-right: 58px; }
 html body #docFormatBar .doc-tools-menu .find-hint { padding: 0 6px; font-size: 13px; line-height: 1.35; color: var(--m-ink2); opacity: 1; }
+
+/* ===== Plantillas, Guardar lugar y Adjuntar documento: el mismo botón, el de Plantilla e Invitar, sin sombra (30/12) ===== */
+html body #eventModal#eventModal#eventModal :is(.place-save-btn, #eventDocsAddBtn, .template-chip) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px; width: auto; min-height: 44px; box-sizing: border-box; margin: 0; padding: 0 17px !important; border: 0 !important; border-radius: 22px !important;
+    background: var(--m-seg) !important; color: var(--m-ink) !important; box-shadow: none !important; font-size: 15px !important; line-height: 1.2; font-weight: 700; opacity: 1;
+}
+html body #eventModal#eventModal#eventModal :is(.place-save-btn, #eventDocsAddBtn) i { margin: 0; font-size: 14px !important; line-height: 1; color: inherit !important; }
+html body #eventModal#eventModal#eventModal .place-chip { border: 0; background: var(--m-seg); font-size: 15px; font-weight: 700; }
+html body #eventModal#eventModal#eventModal .place-chip.on { background: var(--m-ink); }
+html body #eventModal#eventModal#eventModal .template-chip { padding: 0 7px 0 16px !important; }
+html body #eventModal#eventModal#eventModal .template-chip .template-del { position: relative; flex: none; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; font-size: 0; opacity: .65; }
+.template-chip .template-del::before, .template-chip .template-del::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 2px; margin: -1px 0 0 -5.5px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
+.template-chip .template-del::after { transform: rotate(-45deg); }

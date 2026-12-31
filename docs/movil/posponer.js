@@ -553,6 +553,8 @@
         playChime();
     }
     const SHOWN = 'mNoticesShown', told = {}, shown = json(SHOWN, {});
+    // En ordenador, con la app a la vista pero detrás de otra ventana, la tarjeta no se ve: se avisa también con el sistema
+    const behind = () => document.documentElement.classList.contains('m-pc') && !document.hasFocus();
     function tick() {
         const now = Date.now(), day = today();
         snoozed.filter((x) => !x.fired && x.at <= now).forEach((x) => {
@@ -572,6 +574,7 @@
                 return;
             }
             see(kind, d);
+            if (behind()) window.store.notify({ title: s.title, body: s.body, eventId: kind, date: d });
             dailyCard(kind, s, { dia: 'Ver mi día', noche: 'Ver resumen', fin: 'Revisar' }[kind], () => OPEN[kind](d), kind, d, t);
         }));
         // Los especiales: si el móvil ya los recibe con la app cerrada, la tarjeta solo sale cuando coincide con la app abierta
@@ -584,6 +587,7 @@
                 return;
             }
             shown[key] = now;
+            if (behind()) window.store.notify({ title: x.title, body: x.body, eventId: x.id, date: x.date });
             Object.keys(shown).forEach((k) => { if (now - shown[k] > 2 * 864e5) delete shown[k]; });
             write(SHOWN, JSON.stringify(shown));
             dailyCard(x.id.split('-')[0], x, x.id === 'fiesta' ? 'Ver el día' : 'Ver evento', () => window.mOpenNotice({ eventId: x.id, date: x.date }), x.id, x.date, x.at);
